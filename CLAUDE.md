@@ -1,0 +1,345 @@
+# CLAUDE.md — Proje Anayasası
+
+> Bu dosya Claude Code'un her oturumda otomatik okuduğu bağlam dosyasıdır.
+> Repo kökünde durur. Buradaki kurallar **bağlayıcıdır**, öneri değildir.
+> Değiştirmek istediğinde önce bir ADR yaz.
+
+---
+
+## 1. Proje kimliği
+
+**Wayfare** (geçici kod adı), rota tabanlı bir sosyal keşif uygulamasıdır. Kullanıcılar
+harita üzerinde yürüyüş/bisiklet/scooter rotaları oluşturur, paylaşır, birbirlerinin
+rotalarını keşfeder, yıldızlar ve yorumlar.
+
+**Ne DEĞİLDİR:** Bir navigasyon uygulaması değildir. Google Maps ile yarışmıyoruz.
+Navigasyon "yeterince iyi" olmalı; **keşif ve içerik kalitesi mükemmel** olmalı.
+Bir özellik hangi kovaya girdiğini bilerek önceliklendir.
+
+> **İsim durumu:** Ürün adı henüz kesinleşmedi; `Wayfare` geçici kod adıdır
+> (bkz. `docs/adr/0006-urun-adi-ertelendi.md`). Görünen ad (display name) ARB
+> dosyalarından gelir, istenildiği zaman değişir.
+> **Bundle ID / applicationId ürün adını İÇERMEZ** — ilk store yayınından sonra
+> asla değiştirilemez. Nötr reverse-DNS kullan (`com.<soyad>dev.routes` gibi).
+> Ürün adını koda hardcode etme; her yerde `AppLocalizations.of(context).appName`
+> üzerinden oku.
+
+**Mevcut faz:** Faz 0 (Temel kurulum)
+**v1 kapsamı:** Sadece iOS + Android. Web, akıllı saat, araç navigasyonu ve sokak
+görünümü **kapsam dışıdır** — bunlarla ilgili kod yazma, öneri getirme.
+
+---
+
+## 2. Mutlak kurallar (asla ihlal etme)
+
+1. **Faz dışı özellik yazma.** Kullanıcı Faz 3 özelliği isterse ve şu an Faz 1'deysek,
+   uyar ve `docs/backlog.md`'ye eklemeyi öner.
+2. **`packages/core` içinde `flutter` import'u YASAK.** Saf Dart. Analyzer bunu zorlar.
+3. **Para her zaman `int`, minör birimde (kuruş).** `double`/`num` ile para **asla**.
+4. **Harita widget'ı konum/heading provider'ını `watch` etmez.** Sadece `ref.listen` +
+   imperatif controller çağrısı. Bu kural ihlal edilirse PR reddedilir.
+5. **Her yeni tabloda RLS.** `ENABLE` + `FORCE` + en az bir SELECT ve bir INSERT
+   politikası. RLS'siz tablo migration'ı üretme.
+6. **Sır (secret) hiçbir zaman kaynak koda girmez.** `--dart-define-from-file` veya
+   sunucu tarafı env. `service_role` anahtarı istemcide **asla**.
+7. **İstemciden gelen hiçbir hesaplanmış değere güvenme.** Mesafe, süre, bakiye,
+   sayaçlar sunucuda hesaplanır.
+8. **Yayınlanan rota geometrisinin ilk/son 150 m'si budanır** (`publish_geometry()`).
+   Ev adresi mahremiyeti. İstisnası yok.
+9. **`git push --force` `main`'e yasaktır.**
+10. **Test olmadan domain mantığı merge edilmez.**
+
+---
+
+## 3. Teknoloji yığını — sürümler kilitli
+
+```yaml
+# Bu sürümler ADR ile kilitlenmiştir. Değiştirmeden önce ADR güncelle.
+flutter:  3.44.7          # FVM ile pinli — .fvmrc
+dart:     3.12.x
+platform:
+  ios:     min 13.0          # Flutter 3.44 tabanı. Bazı paketler 14/15 dayatabilir —
+                             # en yüksek gereksinimi al, Podfile'da tek yerden yönet.
+  android: minSdk 24, targetSdk 36, compileSdk 36
+  # ⚠️ 31 Ağustos 2026: Google Play yeni app ve güncellemelerde API 36 (Android 16)
+  #    zorunlu kılıyor. Mevcut app'ler için minimum API 35. Baştan 36 hedefle.
+
+dependencies:              # pubspec.yaml'da CARET (^) KULLANMA, kesin sürüm yaz
+  flutter_riverpod:        3.x        # state management
+  riverpod_annotation:     3.x        # codegen
+  drift:                   2.x        # lokal DB (Isar/Hive ASLA — bakımsız)
+  sqlcipher_flutter_libs:  0.6.x      # şifreli SQLite
+  supabase_flutter:        2.x        # auth + db + storage + realtime
+  maplibre_gl:             0.x        # harita render
+  geolocator:              en güncel stable   # konum (PoC — üretimde
+                             # flutter_background_geolocation lisansı değerlendirilecek)
+  sensors_plus:            6.x        # ivmeölçer/jiroskop/manyetometre
+  flutter_secure_storage:  9.x        # Keychain / Keystore
+  freezed / json_serializable         # model codegen
+  go_router:               en güncel stable   # navigasyon
+  dio:                     5.x        # HTTP (interceptor + retry için)
+  sentry_flutter:          en güncel stable   # crash reporting
+
+# ⚠️ "x" ve "en güncel stable" yazan yerlerde Claude Code kesin sürümü
+#    pub.dev üzerinden DOĞRULAYIP pubspec'e yazmalı ve bana bildirmelidir.
+#    Sürüm uydurma. Kesin sürüm yazıldıktan sonra bu dosyayı güncelle.
+
+dev_dependencies:
+  build_runner, custom_lint, riverpod_lint, very_good_analysis, mocktail, patrol
+
+backend:
+  supabase:   Postgres 16 + PostGIS 3.4 + pgcrypto + pgvector + pg_trgm + pg_cron
+  api:        Python 3.12 + FastAPI + Pydantic v2 + asyncpg   (Docker)
+  routing:    Valhalla (ghcr.io/gis-ops/docker-valhalla)      (Docker)
+  tiles:      MapTiler (dev) → Protomaps .pmtiles (prod)
+
+araçlar:
+  fvm, melos, gitleaks, lefthook (git hooks), fastlane
+```
+
+**Yasaklı bağımlılıklar ve sebepleri:**
+
+| Paket | Sebep |
+|---|---|
+| `isar`, `hive` | Orijinal geliştirici tarafından terk edildi, bakımsız |
+| `get` (GetX) | Anti-pattern teşvik eder, derleme zamanı güvenliği yok |
+| Google Maps SDK | 2026 SKU fiyatlaması + vendor lock-in (bkz. ADR-0004) |
+| AGPL/GPL lisanslı her şey | Kapalı kaynak store uygulaması |
+
+---
+
+## 4. Repo yapısı
+
+```
+<repo>/
+├── CLAUDE.md                      ← bu dosya
+├── melos.yaml
+├── .fvmrc                         ← Flutter sürüm pin
+├── apps/
+│   └── mobile/                    ← Flutter uygulaması
+│       └── lib/
+│           ├── main.dart
+│           ├── app/               ← router, tema, DI kökü
+│           └── features/          ← FEATURE-FIRST, katman-first DEĞİL
+│               ├── auth/
+│               │   ├── domain/        entity, value object, port (arayüz)
+│               │   ├── application/   use case, servis, state notifier
+│               │   ├── data/          repository impl, DTO, mapper
+│               │   └── presentation/  screen, widget, controller
+│               ├── route_editor/
+│               ├── discovery/
+│               ├── navigation/
+│               └── profile/
+├── packages/
+│   ├── core/                      ← SAF DART. flutter import YASAK
+│   │   └── lib/
+│   │       ├── domain/            ortak entity'ler, Result<T,F>, sealed hatalar
+│   │       ├── ports/             RoutingPort, LocationPort, MapPort, PaymentPort
+│   │       └── logic/             ranking, mesafe, costing eşlemesi, geo yardımcıları
+│   ├── design_system/             ← Wf* widget'ları, token'lar, tema
+│   └── adapters/                  ← port implementasyonları (Valhalla, MapLibre, ...)
+├── services/
+│   └── api/                       ← FastAPI, Dockerfile
+├── infra/
+│   ├── docker-compose.yml
+│   ├── supabase/migrations/       ← sıralı .sql dosyaları
+│   └── valhalla/
+├── docs/
+│   ├── adr/                       ← mimari karar kayıtları
+│   ├── backlog.md                 ← faz dışı fikirler buraya
+│   └── runbook.md
+└── .github/workflows/
+```
+
+**Feature-first neden:** Bir özellik üzerinde çalışırken tek klasörde kalırsın.
+Katman-first (`lib/models/`, `lib/screens/`, `lib/services/`) yapıda tek bir özellik
+değişikliği 6 farklı klasöre dokunur. Solo geliştiricide bu navigasyon maliyeti gerçektir.
+
+---
+
+## 5. Mimari kurallar
+
+### Bağımlılık yönü — tek yönlü, istisnasız
+
+```
+presentation ──► application ──► domain ◄── data
+                                   ▲
+                            (domain hiçbir şeyi bilmez)
+```
+
+`domain` katmanı Flutter, Supabase, HTTP, SQLite — hiçbirini bilmez.
+İhlal edersen test edilemez hale gelir.
+
+### Kullanılacak tasarım desenleri (ve nerede)
+
+| Desen | Nerede | Neden |
+|---|---|---|
+| **Repository** | Her `data/` katmanında | Veri kaynağını soyutlar; offline-first ve test için şart |
+| **Ports & Adapters** | `core/ports` + `adapters/` | Valhalla→GraphHopper geçişi tek dosya olsun |
+| **Result / Either** | Tüm katman sınırları | Exception katmanlar arası uçmaz. `sealed class Result<T,F>` |
+| **Strategy** | `TravelModeStrategy` | Her ulaşım modunun costing'i, ikonu, hız varsayımı farklı |
+| **State (sealed FSM)** | `NavState` | Navigasyon gerçek bir sonlu durum makinesi; exhaustive `switch` derleyici garantisi verir |
+| **Command** | Rota editörü undo/redo | `AddWaypointCommand`, `MoveWaypointCommand`... Kullanıcı harita üstünde hata yapacak |
+| **Factory** | `RouteFactory` | Rota 3 kaynaktan gelir: kullanıcı çizimi, AI, GPX import |
+| **Observer** | Riverpod provider'ları | Zaten framework veriyor |
+| **Outbox** | Senkronizasyon | Offline yazmaların kaybolmaması |
+| **Adapter** | Harita/rota/ödeme SDK sarmalayıcıları | Vendor değişimi |
+
+### Anti-pattern'ler — bunları görürsen düzelt
+
+- Widget `build()` içinde iş mantığı
+- Tanrı provider (tüm uygulama state'i tek notifier'da)
+- Singleton (`GetIt` yerine Riverpod DI kullan)
+- Katmanlar arası exception fırlatma (`Result` kullan)
+- `setState` ile paylaşılan state yönetimi
+- `dynamic` tip (analyzer bunu hata sayar)
+- Ham SQL string interpolasyonu (parametreli sorgu kullan)
+- Erken mikroservisleştirme
+
+---
+
+## 6. Kod standartları
+
+```yaml
+# analysis_options.yaml — very_good_analysis tabanı + ek sertlikler
+errors:
+  avoid_dynamic_calls: error
+  prefer_const_constructors: error
+  always_declare_return_types: error
+```
+
+- **Sınıflar:** `final class` varsayılan. Genişletilecekse açıkça `base`/`sealed`/`abstract`.
+- **Null safety:** `!` operatörü yasak sayılır. Kullanacaksan yanına neden yorumu yaz.
+- **İsimlendirme:** Dart konvansiyonu. Değişken/yorum/commit **İngilizce**;
+  kullanıcıya görünen metin **ARB dosyalarında** (`tr`, `en`).
+- **Dosya boyutu:** >300 satır = böl.
+- **Fonksiyon:** >40 satır veya >3 iç içe seviye = böl.
+- **Yorum:** *Ne* yaptığını değil, *neden* yaptığını yaz.
+- **`// TODO:` yasak.** Ya yap ya `docs/backlog.md`'ye yaz.
+
+---
+
+## 7. Git iş akışı
+
+```
+main ──●────●────●────●──►   her zaman yeşil, her zaman release'e hazır
+        \    \
+         ●    ●   feat/* — MAKS 72 SAAT
+```
+
+**Branch:** `feat/WF-12-route-drawing` · `fix/WF-31-ios-bg-location` · `chore/...` · `spike/...`
+
+**Commit (Conventional Commits, İngilizce):**
+```
+feat(route-editor): add undo/redo via command stack
+fix(nav): stop map rebuild on location tick
+perf(discovery): return simplified geometry in list endpoint
+docs(adr): add ADR-0007 valhalla vs graphhopper
+```
+
+**Ne zaman commit:** Her mantıksal birim bittiğinde. "Gün sonu" değil.
+**Ne zaman push:** Her commit'ten sonra. Lokal repo yedek değildir.
+**Ne zaman PR:** Branch 72 saati doldurmadan önce, mutlaka.
+**Merge:** Squash. CI yeşil olmadan asla.
+
+**Definition of Done — hepsi işaretlenmeden PR açma:**
+- [ ] `melos run analyze` temiz (0 uyarı)
+- [ ] `melos run test` geçiyor
+- [ ] Yeni domain mantığının unit testi var
+- [ ] Yeni tablo varsa RLS politikası + pgTAP testi var
+- [ ] Kullanıcıya görünen metin ARB'de (hardcoded string yok)
+- [ ] Gerçek cihazda (simülatör değil) manuel doğrulama yapıldı
+- [ ] Sır sızıntısı yok (`gitleaks detect`)
+- [ ] Geri döndürülemez karar varsa ADR yazıldı
+
+---
+
+## 8. Sık kullanılan komutlar
+
+```bash
+# Kurulum
+fvm install && fvm use 3.44.7
+dart pub global activate melos && melos bootstrap
+
+# Geliştirme
+melos run gen            # build_runner watch
+fvm flutter run -d <device> --dart-define-from-file=config/dev.json
+docker compose -f infra/docker-compose.yml up -d
+
+# Kalite
+melos run analyze
+melos run test
+melos run format
+gitleaks detect --no-banner
+
+# Performans — ASLA debug modda ölçme
+fvm flutter run --profile --trace-startup
+fvm flutter build apk --analyze-size
+
+# Veritabanı
+supabase migration new <ad>
+supabase db push
+supabase db lint
+
+# Release
+fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
+    --dart-define-from-file=config/prod.json
+```
+
+---
+
+## 9. Claude Code için çalışma protokolü
+
+### Her görevde bu sırayı izle
+
+1. **Anla** — İstek hangi faza ait? Faz dışıysa uyar, yapma.
+2. **Keşfet** — İlgili mevcut kodu oku. Varsayma. `docs/adr/` klasörünü kontrol et.
+3. **Planla** — Değişecek dosyaları listele, onay al. 3 dosyadan fazlaysa mutlaka plan sun.
+4. **Uygula** — Küçük, test edilebilir adımlar. Her adımda `analyze` çalıştır.
+5. **Test et** — Domain mantığı için unit test yaz. Test yazmadan "bitti" deme.
+6. **Doğrula** — `melos run analyze && melos run test`.
+7. **Raporla** — Ne değişti, neden, hangi trade-off yapıldı, ne test edilmedi.
+
+### Bunları yapma
+
+- Sürüm yükseltme (ADR olmadan)
+- Yeni bağımlılık ekleme (§3 sağlık kontrolünden geçirip onay almadan)
+- Migration yazıp RLS eklememe
+- "Şimdilik böyle kalsın" tarzı geçici çözüm (ya doğru yap ya backlog'a yaz)
+- Kullanıcı sormadan mimariyi refactor etme
+- Test dosyalarını "sonra yazarız" diye atlama
+
+### Bunları her zaman yap
+
+- Belirsizlik varsa **sor**, tahmin etme
+- Bir karar trade-off içeriyorsa **iki seçeneği de sun**, birini öner, sebebini yaz
+- Bir şeyi bilmiyorsan **bilmediğini söyle** (özellikle sürüm/API detayları)
+- Güvenlik veya mahremiyet etkisi varsa **belirt**
+- Bu dosyadaki bir kuralı ihlal etmek gerekiyorsa **önce söyle**
+
+---
+
+## 10. Alt ajanlar (subagents)
+
+`.claude/agents/` altında tanımlı. Uygun olduğunda **sen kendin çağır**:
+
+| Ajan | Ne zaman |
+|---|---|
+| `flutter-architect` | Yeni özellik iskeleti, state yapısı, widget ağacı tasarımı |
+| `geo-backend` | PostGIS şema/sorgu, migration, RLS, Valhalla entegrasyonu |
+| `security-auditor` | Her PR öncesi; auth/ödeme/PII/konum'a dokunan her değişiklikte |
+| `perf-profiler` | Jank raporu, rebuild analizi, sorgu planı incelemesi |
+| `ux-reviewer` | Yeni ekran; HIG/Material uyumu, erişilebilirlik denetimi |
+| `test-engineer` | Test yazma, fake/mock kurulumu, GPX replay fixture'ları |
+
+---
+
+## 11. Mevcut durum
+
+```
+FAZ:          0 — Temel kurulum
+SPRINT:       —
+SON ADR:      0006 (ürün adı ertelendi)
+BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak
+```
+*(Her faz geçişinde bu bloğu güncelle.)*
