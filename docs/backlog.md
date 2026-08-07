@@ -5,8 +5,11 @@
 
 ## Faz 6 — Ticarileşme (hukuki danışmanlık sonrası)
 - [ ] Uygulama içi cüzdan (çift girişli defter) — **6493 s.K. e-para lisansı riski**
-- [ ] Stripe Connect Express ile rota yaratıcısına ödeme
-- [ ] İşletme paneli (reklam veren arayüzü)
+- [ ] **iyzico Pazaryeri** entegrasyonu ile rota yaratıcısına ödeme (marketplace payout,
+      bkz. ADR-0007 — Stripe Türkiye'de kullanılamıyor)
+- [ ] **RevenueCat** entegrasyonu — uygulama içi satın alma/abonelik varsa (ADR-0007)
+- [ ] İşletme paneli (reklam veren arayüzü, web) — **Paddle** ile B2B faturalandırma
+      (Merchant of Record, Türkiye'yi destekliyor — bkz. ADR-0008)
 - [ ] Sponsorlu POI pin'leri + geofence tetikli sessiz bildirim
       (dokümandaki "pop-up reklam" yerine — bkz. 01_MIMARI §7.5)
 - [ ] İndirim kuponu / QR doğrulama

@@ -486,6 +486,25 @@ doldur, arka planda gönder, hata olursa geri al.
 **Prensip 8 — 200 ms kuralı.** 100 ms altı = anlık. 100-300 ms = akıcı.
 >1 s = kullanıcı bağlamı kaybeder, skeleton göster.
 
+### Responsive ölçekleme — `flutter_screenutil`
+
+Farklı ekran boyutları (küçük telefon → büyük telefon → tablet) arasında tutarlı görünüm
+için `flutter_screenutil` kullanılıyor (bkz. ADR-0007). İki uyarı:
+
+**1. Sağlık kontrolü sınırda.** Paketin son yayını 2 yıl önce (05.2024), yayıncı
+doğrulanmamış. `CLAUDE.md`'nin kendi "<6 ay" kriterini geçmiyor. Ama Isar/Hive'daki gibi
+kritik değil çünkü UI katmanında izole — bir gün terk edilirse `design_system`
+sarmalayıcılarının arkasında tek noktadan değiştirilir, veri migrasyonu gerektirmez.
+**Bu nedenle: `.w`/`.h`/`.sp`/`.r` uzantılarını doğrudan `features/` içinde kullanma,
+sadece `packages/design_system` widget'larının implementasyonunda kullan.**
+
+**2. Erişilebilirlik çatışması — Prensip 6 ile doğrudan ilgili.** Paketin dokümantasyonu
+`textScaleFactor`'ı sabitleyerek sistem font büyütmesini "sorunu çözmek" için kapatmayı
+öneriyor. **Bunu asla yapma.** `minTextAdapt: true` ile başla, `.sp`'yi sadece *tasarım
+ölçeği* için kullan; kullanıcının sistem erişilebilirlik ayarı (%200 font) her zaman
+kazanmalı. Bu ikisi çakıştığında proje kuralı (erişilebilirlik) kazanır, paketin
+"varsayılan" önerisi değil.
+
 ## 4.2 State Management
 
 ### Riverpod 3.x — neden
@@ -622,7 +641,7 @@ birlikte yeniden yaratılmamalıdır.
 
 ## 5.1 Ödeme sistemleri
 
-### 🚨 Önce hukuk, sonra kod
+### 🚨 Önce hukuk, sonra kod — ve önce coğrafya
 
 Dokümanında şu var: *"bakiye uygulama içerisindeki cüzdanda tutulacak, yalnızca uygulama
 üzerinden harcama yapılabilecek."*
@@ -636,16 +655,69 @@ Ben avukat değilim ve bu hukuki tavsiye değil — ama mimari tavsiyem net:
 
 > **PoC fazında gerçek para tutma. Nokta.**
 
-| Yaklaşım | Nasıl | Uygunluk |
-|---|---|---|
-| **A. Tamamen mock** | Stripe test modu, sahte bakiye, gerçek para yok | ✅ PoC/portfolyo için ideal |
-| **B. Çekilemeyen puan** | Para değil, sadece uygulama içi indirim. Nakde çevrilemez | ✅ Erken ticari, yine de danışman şart |
-| **C. Stripe Connect Express** | Parayı **sen tutmazsın**. Stripe tutar, Stripe KYC yapar, Stripe öder | ✅ Gerçek ticarileşme yolu |
+**⚠️ Coğrafi kısıt (ADR-0007):** Bu dokümanın önceki sürümü "Stripe Connect Express"
+öneriyordu. Bu **çalışmaz** — Stripe'ın desteklediği ülke listesinde Türkiye yok, Türkiye
+merkezli bir işletme Stripe hesabı açamaz. Bu yüzden ödeme mimarisi **iki ayrı akışa**
+bölünüyor; ikisi de farklı sağlayıcı kullanıyor:
 
-**C'nin kritik noktası:** Fonlar Stripe'ın bilançosunda durur, seninkinde değil.
-Regülasyon yükünün çoğu Stripe'a geçer. 2026 itibarıyla Stripe Connect ABD/İngiltere/AEA/
-Kanada arasında sınır ötesi ödeme yapabiliyor ve alıcı başına KYC/KYB istiyor. Türkiye
-pazarı için ayrıca **iyzico** veya **PayTR** marketplace ürünlerini incele.
+| Akış | Yön | Sağlayıcı | Ne zaman |
+|---|---|---|---|
+| **A. Uygulama içi satın alma** | Kullanıcı → uygulama (premium, reklamsız vs. — v1'de yok) | **RevenueCat** (`purchases_flutter`) — StoreKit/Play Billing sarmalayıcı | İleride, varsa |
+| **B. Marketplace payout** | Platform → rota çizen / işletme reklamı tahsilatı | **iyzico Pazaryeri** (Alt Üye İşyeri API) | Faz 6 |
+
+**A ve B'yi karıştırma — bu en sık yapılan mimari hata olur.** RevenueCat parayı Apple/
+Google topluyor ve sana aktarıyor; rota çizene ödeme yapamaz, bunun için tasarlanmamış.
+Türkiye'de IAP zaten çalışır çünkü Apple ve Google TL'yi kendi sistemlerinde işliyor —
+Stripe'ın olmaması bunu etkilemez. Ama **çok taraflı** para akışı (platform → üçüncü
+taraf) için ayrı bir marketplace/split-payment altyapısı şart.
+
+**B için Türkiye'deki gerçek seçenekler — split payment (bölünmüş ödeme) destekleyenler:**
+
+| Sağlayıcı | Ürün | Nasıl çalışıyor | Not |
+|---|---|---|---|
+| **iyzico** (önerilen) | Pazaryeri — Alt Üye İşyeri API | Son kullanıcı öder → para iyzico'ya gelir → iyzico platform komisyonunu ayırıp kalanı `subMerchantKey` ile tanımlı alt üyeye (rota çizen) otomatik aktarır | **Bireysel** alt üye tipini destekliyor — rota çizen kullanıcıların çoğu şirket değil birey olacak, bu kritik |
+| **PayTR** | Pazaryeri Çözümü | Benzer alt üye + otomatik hakediş/komisyon hesaplama, hızlı iframe checkout | Multi-tenant/SaaS senaryoları için esnek; iyi bir yedek |
+
+**iyzico ve PayTR'ın resmi Flutter SDK'sı yok** — ikisi de REST API. `PaymentPort`
+arayüzünün arkasında `dio` ile doğrudan entegre edilecek (bkz. §3.4 Ports & Adapters).
+Bu aslında avantaj: SDK bağımlılığı olmadığı için sağlayıcı değişimi tek dosyada kalır.
+
+**A için — RevenueCat kullanımı:**
+
+```dart
+// packages/core/lib/ports/purchase_port.dart — saf Dart arayüz
+abstract interface class PurchasePort {
+  Future<Result<Offering, PurchaseFailure>> getOfferings();
+  Future<Result<void, PurchaseFailure>> purchase(Package package);
+  Stream<CustomerInfo> customerInfoStream();
+}
+
+// packages/adapters/lib/revenuecat_purchase_adapter.dart
+final class RevenueCatPurchaseAdapter implements PurchasePort { ... }
+```
+
+RevenueCat'in kendisi ödeme almaz — Apple StoreKit ve Google Play Billing'i sarmalar,
+receipt doğrulama + entitlement yönetimini kolaylaştırır. Web aboneliği için Stripe/Paddle
+entegrasyonu sunuyor ama bu, mobil-only v1'de kullanılmayacak.
+
+### C. Üçüncü akış — işletme paneli faturalandırması (Faz 6/7, WEB — bkz. ADR-0008)
+
+A ve B'ye ek olarak, dokümanındaki "işletmelerle iş birliği/reklam alınacak" maddesinin
+**tahsilat** tarafı için üçüncü bir akış var: işletmenin platforma reklam ücreti ödemesi.
+Bu, B'deki marketplace payout'la (platform → rota çizen) **karıştırılmamalı** — burada
+platform kendi ürününü (reklam yeri) doğrudan satıyor, klasik SaaS/Merchant of Record
+satışı. Bunun için **Paddle** seçildi:
+
+- Paddle, Merchant of Record modeliyle vergi/KDV uyumu, chargeback ve uyumluluğu
+  kendi üzerine alıyor
+- **Türkiye'yi satıcı ülke olarak destekliyor** — Stripe'ın bıraktığı boşluğu tam
+  burada dolduruyor
+- Sadece `apps/web` (Faz 7) kapsamında; mobil uygulamaya hiç girmiyor, App Store/Play
+  Store IAP kurallarıyla hiç kesişmiyor çünkü tüketici değil işletme müşterisi
+
+**Paddle'ı A veya B akışında kullanma.** Marketplace/payout için Paddle'ın kendi
+dokümantasyonu "yanlış araç" diyor; mobil IAP'te Türkiye App Store red riski taşıyor
+(sadece ABD/AB'de belirli koşullarla dış ödemeye izin var). Ayrıntı ADR-0008'de.
 
 ### Cüzdanı bir gün yazarsan: çift girişli defter
 
@@ -688,11 +760,11 @@ END $$ LANGUAGE plpgsql;
 1. **Para = tam sayı, minör birim (kuruş).** `double`/`float` **asla**.
    `0.1 + 0.2 != 0.3`. Dart'ta bile `int`.
 2. **Idempotency key her yazma işleminde.** Mobil ağ istekleri tekrarlanır.
-3. **Kart verisine asla dokunma.** `flutter_stripe` PaymentSheet — kart bilgisi senin
-   uygulamandan ve sunucundan hiç geçmez. PCI DSS SAQ-A kapsamında kalırsın. Kendi kart
-   formunu yazarsan SAQ-D'ye düşersin, o bir denetim kâbusudur.
-4. **Webhook güvenliği:** Stripe imzasını doğrula, event ID'lerini sakla, aynı event'i
-   iki kez işleme.
+3. **Kart verisine asla dokunma.** iyzico'nun checkout form/hosted sayfası — kart bilgisi
+   senin uygulamandan ve sunucundan hiç geçmez. PCI DSS SAQ-A kapsamında kalırsın. Kendi
+   kart formunu yazarsan SAQ-D'ye düşersin, o bir denetim kâbusudur.
+4. **Webhook güvenliği:** iyzico callback imzasını doğrula, event ID'lerini sakla, aynı
+   event'i iki kez işleme.
 
 ## 5.2 Harita ve konum servisleri
 

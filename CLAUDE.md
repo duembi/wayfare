@@ -65,9 +65,9 @@ platform:
   #    zorunlu kılıyor. Mevcut app'ler için minimum API 35. Baştan 36 hedefle.
 
 dependencies:              # pubspec.yaml'da CARET (^) KULLANMA, kesin sürüm yaz
-  flutter_riverpod:        3.x        # state management
-  riverpod_annotation:     3.x        # codegen
-  drift:                   2.x        # lokal DB (Isar/Hive ASLA — bakımsız)
+  flutter_riverpod:        3.4.2      # state management (pub.dev'den doğrulandı, 07.2026)
+  riverpod_annotation:     en güncel stable   # codegen
+  drift:                   2.34.3     # lokal DB (Isar/Hive ASLA — bakımsız, pub.dev'den doğrulandı)
   sqlcipher_flutter_libs:  0.6.x      # şifreli SQLite
   supabase_flutter:        2.x        # auth + db + storage + realtime
   maplibre_gl:             0.x        # harita render
@@ -79,6 +79,23 @@ dependencies:              # pubspec.yaml'da CARET (^) KULLANMA, kesin sürüm y
   go_router:               en güncel stable   # navigasyon
   dio:                     5.x        # HTTP (interceptor + retry için)
   sentry_flutter:          en güncel stable   # crash reporting
+  flutter_screenutil:      5.9.3      # responsive ölçekleme (Faz 1'den itibaren).
+                             # ⚠️ Son yayın 2 yıl önce (05.2024), sağlık kontrolünü
+                             # sınırda geçiyor — bkz. ADR-0007. UI katmanına izole
+                             # kullan (design_system sarmalayıcıları arkasında),
+                             # sistem textScaleFactor'ı ASLA sabitleme (erişilebilirlik).
+
+  # ÖDEME — üç ayrı kaygı, üç ayrı katman (bkz. ADR-0007, ADR-0008, Türkiye'de Stripe yok)
+  purchases_flutter:       en güncel stable   # RevenueCat — StoreKit/Play Billing
+                             # sarmalayıcı. SADECE kullanıcı→uygulama IAP/abonelik için.
+                             # Marketplace/payout (rota çizene ödeme) İÇİN DEĞİL.
+  # Marketplace payout (Faz 6): iyzico Pazaryeri REST API, resmi Flutter SDK yok —
+  # PaymentPort arkasında dio ile doğrudan entegre edilecek.
+  # B2B işletme paneli faturalandırma (Faz 6/7, WEB — mobil değil): Paddle (Merchant
+  # of Record). Reklam veren işletmenin web panelden ödeme yaptığı akış. Paddle
+  # Türkiye'yi satıcı ülke olarak destekliyor (Stripe desteklemiyor) — bkz. ADR-0008.
+  # Mobil IAP'te veya marketplace payout'ta KULLANILMAZ (App Store red riski /
+  # Paddle'ın kendi kısıtı — sebepler ADR-0008'de).
 
 # ⚠️ "x" ve "en güncel stable" yazan yerlerde Claude Code kesin sürümü
 #    pub.dev üzerinden DOĞRULAYIP pubspec'e yazmalı ve bana bildirmelidir.
@@ -104,6 +121,7 @@ araçlar:
 | `isar`, `hive` | Orijinal geliştirici tarafından terk edildi, bakımsız |
 | `get` (GetX) | Anti-pattern teşvik eder, derleme zamanı güvenliği yok |
 | Google Maps SDK | 2026 SKU fiyatlaması + vendor lock-in (bkz. ADR-0004) |
+| **Stripe** (marketplace/payout için) | Türkiye desteklenen ülke listesinde değil — bkz. ADR-0007 |
 | AGPL/GPL lisanslı her şey | Kapalı kaynak store uygulaması |
 
 ---
@@ -339,7 +357,10 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 ```
 FAZ:          0 — Temel kurulum
 SPRINT:       —
-SON ADR:      0006 (ürün adı ertelendi)
-BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak
+SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
+BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (ADR-0006)
+              Ödeme mimarisi 3 sağlayıcıya bölündü: RevenueCat (IAP) +
+              iyzico Pazaryeri (marketplace payout) + Paddle (B2B web fatura) —
+              hepsi Faz 6/7, şimdi kod yazılmıyor (ADR-0007, ADR-0008)
 ```
 *(Her faz geçişinde bu bloğu güncelle.)*
