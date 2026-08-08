@@ -1,0 +1,53 @@
+# FVM — .fvmrc kaynak of truth'tur, .fvm/ tamamen makineye özel symlink/cache
+.fvm/
+
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# iOS / Xcode
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/App.framework
+**/ios/Flutter/flutter_assets/
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/ServiceDefinitions.json
+*.xcuserstate
+**/DerivedData/
+
+# Android
+**/android/.gradle/
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+*.jks
+*.keystore
+
+# macOS
+.DS_Store
+
+# Secrets — asla commitlenmez (CLAUDE.md kural 6)
+config/dev.json
+config/prod.json
+*.env
+.env*
+
+# Coverage / test output
+coverage/

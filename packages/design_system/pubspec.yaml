@@ -1,0 +1,22 @@
+name: design_system
+description: >
+  Wf* widget'ları, tema ve token'lar. Material widget'larını sarmalar, doğrudan
+  export etmez (Flutter 3.44'te Material core'dan ayrılıyor).
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.2
+  flutter: ">=1.17.0"
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:

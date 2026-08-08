@@ -1,0 +1,18 @@
+name: wayfare
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.2
+
+workspace:
+  - apps/mobile
+  - packages/core
+  - packages/design_system
+  - packages/adapters
+
+dev_dependencies:
+  melos: ^8.2.2
+
+melos:
+  # fvm ile pinlenen Flutter SDK'sını kullan (.fvmrc → 3.44.7)
+  sdkPath: .fvm/flutter_sdk

@@ -1,0 +1,16 @@
+name: core
+description: >
+  Saf Dart domain katmanı — entity'ler, Result<T,F>, ports (arayüzler) ve
+  paylaşılan iş mantığı. flutter bağımlılığı yasak (bkz. CLAUDE.md kural 2).
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.2
+resolution: workspace
+
+dependencies:
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
