@@ -49,6 +49,17 @@ config/dev.json
 config/prod.json
 *.env
 .env*
+!.env.example
+!*.env.example
 
 # Coverage / test output
 coverage/
+
+# Lokal altyapı verisi (Ç4) — OSM extract, valhalla grafiği, tile tar'ı vb.
+infra/valhalla/custom_files/*
+!infra/valhalla/custom_files/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
