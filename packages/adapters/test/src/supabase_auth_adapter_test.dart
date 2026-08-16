@@ -129,5 +129,50 @@ void main() {
         expect(apple.failureOrNull, isA<OAuthFailed>());
       },
     );
+
+    test(
+      'refreshSession: gerçek girişten sonra oturumu sessizce yeniler '
+      '(Sprint 1.1 kabul kriteri)',
+      () async {
+        final email = uniqueEmail();
+        const password = 'CorrectPass1!';
+        await adapter.signUpWithEmail(email: email, password: password);
+        await adapter.signInWithEmail(email: email, password: password);
+
+        final result = await adapter.refreshSession();
+
+        expect(result.isOk, isTrue);
+        expect(result.valueOrNull?.email, email);
+      },
+    );
+  });
+
+  group('SupabaseAuthAdapter — ağ hataları', () {
+    test(
+      'signInWithEmail: sunucuya ulaşılamıyorsa Err<NetworkUnavailable> '
+      '(Sprint 1.1 kabul kriteri: "ağ yokken anlamlı hata")',
+      () async {
+        // 127.0.0.1:1 — hiçbir şeyin dinlemediği bir port, bağlantı
+        // kesinlikle reddedilir. Gerçekten AuthRetryableFetchException
+        // fırlattığı canlı doğrulandı (bkz. commit mesajı) — tahmin değil.
+        final unreachableClient = SupabaseClient(
+          'http://127.0.0.1:1',
+          _anonKey,
+          authOptions: const AuthClientOptions(
+            authFlowType: AuthFlowType.implicit,
+          ),
+        );
+        final unreachableAdapter = SupabaseAuthAdapter(unreachableClient);
+
+        final result = await unreachableAdapter.signInWithEmail(
+          email: uniqueEmail(),
+          password: 'StrongPass123!',
+        );
+
+        expect(result.failureOrNull, isA<NetworkUnavailable>());
+
+        await unreachableClient.dispose();
+      },
+    );
   });
 }
