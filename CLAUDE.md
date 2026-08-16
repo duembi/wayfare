@@ -355,8 +355,8 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 ## 11. Mevcut durum
 
 ```
-FAZ:          0 — Temel kurulum (Bölüm 1 / Ç1-Ç10 tamamlandı)
-SPRINT:       —
+FAZ:          1 — Faz 0 (Bölüm 1 / Ç1-Ç10) tamamlandı
+SPRINT:       1.3 (Rota çizim editörü) tamamlandı — sıradaki: 1.4 (Offline-first senkronizasyon)
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (ADR-0006)
               Ödeme mimarisi 3 sağlayıcıya bölündü: RevenueCat (IAP) +
@@ -367,5 +367,21 @@ BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (
               reddediyor (bkz. ADR-0002); gerçek uzak proje açılınca eşitle
               Gerçek Sentry DSN ve release imzalama/obfuscate pipeline'ı yok —
               Ç7'nin CI sembol yükleme adımı bilerek yorum satırında, Faz 1'de açılacak
+              §3'teki sqlcipher_flutter_libs pub.dev'de artık 0.7.0+eol —
+              "Not used anymore, update to version 3.x of package:sqlite3 instead"
+              (doğrulandı). Sprint 1.4'ün "SQLCipher ile şifreli" kabul kriterini
+              uygularken sqlcipher_flutter_libs YERİNE SQLite3MultipleCiphers
+              (drift'in kendi dokümantasyonundan doğrulandı) kullanılmalı — bu,
+              hiç test edilmemiş bir native build-hooks mekanizması gerektiriyor,
+              önce gerçekten çalıştığı doğrulanmalı
+              Bu makinede iOS Simulator'a `flutter run` ile gerçek görsel doğrulama
+              YAPILAMIYOR — com.apple.provenance uzantı özniteliği App.framework'ün
+              codesign'ını bozuyor (üç ayrı düzeltme denendi: clean rebuild, xattr
+              temizleme, DerivedData silme — hiçbiri kalıcı çözmedi). Kodla ilgisi
+              yok (Android debug APK gerçek build ile başarılı) — muhtemel kök
+              neden: proje ~/Desktop altında, macOS'un TCC korumalı klasörlerinden
+              biri, bu da ekstra güvenlik/xattr sürtünmesi yaratıyor olabilir.
+              Kalıcı çözüm muhtemelen projeyi ~/Desktop dışına taşımak — geri
+              döndürülemez bir eylem olduğu için önce Emre'ye sorulmalı
 ```
 *(Her faz geçişinde bu bloğu güncelle.)*
