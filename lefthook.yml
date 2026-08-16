@@ -1,0 +1,11 @@
+# Kurulum: `brew install lefthook && lefthook install` (repo başına bir kez).
+# bkz. CLAUDE.md §3 (araçlar) ve §8 (sık kullanılan komutlar).
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      run: melos run format:check
+    analyze:
+      run: melos analyze
+    gitleaks:
+      run: gitleaks detect --no-banner

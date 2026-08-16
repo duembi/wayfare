@@ -4,7 +4,9 @@ void main() {
   runApp(const MyApp());
 }
 
+/// Uygulamanın kök widget'ı.
 class MyApp extends StatelessWidget {
+  /// [MyApp] oluşturur.
   const MyApp({super.key});
 
   // This widget is the root of your application.
@@ -35,8 +37,10 @@ class MyApp extends StatelessWidget {
   }
 }
 
+/// Uygulamanın ana ekranı.
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+  /// [MyHomePage] oluşturur.
+  const MyHomePage({required this.title, super.key});
 
   // This widget is the home page of your application. It is stateful, meaning
   // that it has a State object (defined below) that contains fields that affect
@@ -47,6 +51,7 @@ class MyHomePage extends StatefulWidget {
   // used by the build method of the State. Fields in a Widget subclass are
   // always marked "final".
 
+  /// Uygulama çubuğunda gösterilecek başlık.
   final String title;
 
   @override

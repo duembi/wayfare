@@ -12,7 +12,36 @@ workspace:
 
 dev_dependencies:
   melos: ^8.2.2
+  very_good_analysis: ^10.3.0
 
 melos:
   # fvm ile pinlenen Flutter SDK'sını kullan (.fvmrc → 3.44.7)
   sdkPath: .fvm/flutter_sdk
+
+  # NOT: `bootstrap`, `analyze`, `test`, `format` melos'un KENDİ üst düzey
+  # komutları (melos zaten `flutter`/`dart` seçimini paket bazında otomatik
+  # yapıyor, --fatal-infos analyze'de varsayılan olarak açık). Bunları aynı
+  # adla script olarak burada TEKRAR TANIMLAMA: script gövdesi kendi adını
+  # çağırınca melos "run <script>"i built-in komutun önüne geçirip sonsuz
+  # döngüye giriyor (denendi, doğrulandı). Doğrudan `melos bootstrap`,
+  # `melos analyze`, `melos test`, `melos format` kullan. Burada sadece
+  # built-in'lerin karşılamadığı script'ler tanımlı.
+  scripts:
+    gen:
+      run: >
+        melos exec --depends-on=build_runner --
+        "dart run build_runner watch --delete-conflicting-outputs"
+      description: >
+        build_runner'ı watch modunda çalıştırır (codegen kullanan paketlerde;
+        henüz hiçbir paket build_runner'a bağımlı değil).
+
+    test:coverage:
+      run: >
+        melos exec --dir-exists=test --no-flutter -- "dart test --coverage=coverage" &&
+        melos exec --dir-exists=test --flutter -- "flutter test --coverage"
+      description: Testleri paket başına coverage/ raporuyla çalıştırır.
+
+    format:check:
+      run: melos format --set-exit-if-changed --output=none
+      description: >
+        Formatlama kontrolü yapar, dosya değiştirmez (CI ve pre-commit için).

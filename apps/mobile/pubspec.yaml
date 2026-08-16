@@ -9,21 +9,19 @@ environment:
 resolution: workspace
 
 dependencies:
-  flutter:
-    sdk: flutter
-  cupertino_icons: ^1.0.8
-
-  core:
-    path: ../../packages/core
-  design_system:
-    path: ../../packages/design_system
   adapters:
     path: ../../packages/adapters
+  core:
+    path: ../../packages/core
+  cupertino_icons: ^1.0.8
+  design_system:
+    path: ../../packages/design_system
+  flutter:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true

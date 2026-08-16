@@ -1,0 +1,10 @@
+# very_good_analysis tabanı + CLAUDE.md §6'daki ek sertlikler.
+# Üye paketler (apps/mobile, packages/*) bu dosyayı `include: ../../analysis_options.yaml`
+# ile devralır; packages/core kendi ek kuralı için ayrıca bkz. packages/core/analysis_options.yaml.
+include: package:very_good_analysis/analysis_options.10.3.0.yaml
+
+analyzer:
+  errors:
+    avoid_dynamic_calls: error
+    prefer_const_constructors: error
+    always_declare_return_types: error
