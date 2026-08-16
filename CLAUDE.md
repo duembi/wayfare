@@ -374,14 +374,9 @@ BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (
               (drift'in kendi dokümantasyonundan doğrulandı) kullanılmalı — bu,
               hiç test edilmemiş bir native build-hooks mekanizması gerektiriyor,
               önce gerçekten çalıştığı doğrulanmalı
-              Bu makinede iOS Simulator'a `flutter run` ile gerçek görsel doğrulama
-              YAPILAMIYOR — com.apple.provenance uzantı özniteliği App.framework'ün
-              codesign'ını bozuyor (üç ayrı düzeltme denendi: clean rebuild, xattr
-              temizleme, DerivedData silme — hiçbiri kalıcı çözmedi). Kodla ilgisi
-              yok (Android debug APK gerçek build ile başarılı) — muhtemel kök
-              neden: proje ~/Desktop altında, macOS'un TCC korumalı klasörlerinden
-              biri, bu da ekstra güvenlik/xattr sürtünmesi yaratıyor olabilir.
-              Kalıcı çözüm muhtemelen projeyi ~/Desktop dışına taşımak — geri
-              döndürülemez bir eylem olduğu için önce Emre'ye sorulmalı
+              [ÇÖZÜLDÜ 2026-08-17] iOS Simulator codesign hatası (com.apple.provenance)
+              — proje ~/Desktop/PROJECT/wayfare'den ~/Developer/wayfare'e taşındı,
+              gerçek `flutter run` + ekran görüntüsüyle doğrulandı, artık çalışıyor.
+              Repo konumu değişti, aşağıdaki tüm yollar buna göre güncel.
 ```
 *(Her faz geçişinde bu bloğu güncelle.)*
