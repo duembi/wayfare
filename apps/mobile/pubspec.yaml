@@ -20,14 +20,33 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  # CLAUDE.md §3'te 3.4.2 olarak zaten kesinleşmiş, pub.dev'de hâlâ güncel.
+  #
+  # NOT: riverpod_annotation/riverpod_generator (codegen) BİLEREK eklenmedi.
+  # Bu Flutter SDK'sının (3.44.7) kendi flutter_test'i test/matcher'ı SDK
+  # seviyesinde pinliyor, bu da analyzer'ı <13.0.0'da tavana çarptırıyor.
+  # riverpod 3.4.2 ile eşleşen riverpod_annotation/generator (4.0.5+) ise
+  # analyzer ^13.0.0 istiyor — version solving 5 farklı kombinasyonda da
+  # başarısız oldu (denendi, doğrulandı). Tek çözüm flutter_riverpod'u
+  # 3.3.2'ye DÜŞÜRMEKTİ ama bu CLAUDE.md'nin ADR ile kilitlediği sürümü
+  # sessizce ihlal ederdi. Onun yerine Riverpod 3'ün codegen'siz
+  # `Notifier`/`AsyncNotifier` API'sini elle yazıyoruz — aynı mimari sonucu
+  # verir, build_runner'a hiç ihtiyaç duymaz.
+  flutter_riverpod: 3.4.2
+  go_router: 17.5.0
   # flutter_localizations bu sürümü zorunlu kılıyor (bkz. .fvm/flutter_sdk
   # packages/flutter_localizations/pubspec.yaml) — kesin sürüm, uydurma değil.
   intl: 0.20.2
   sentry_flutter: 9.27.0
+  # adapters üzerinden geliyordu ama app/supabase_providers.dart doğrudan
+  # import ediyor — depend_on_referenced_packages'ı geçmek için burada da
+  # açıkça bildirilmesi gerekiyor.
+  supabase_flutter: 2.17.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  mocktail: 1.0.5
 
 flutter:
   uses-material-design: true
