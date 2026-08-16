@@ -1,0 +1,91 @@
+import 'dart:async';
+
+import 'package:adapters/adapters.dart';
+import 'package:core/core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:routes/app/supabase_providers.dart';
+import 'package:routes/features/sync/application/outbox_sync_service.dart';
+import 'package:routes/features/sync/data/app_database.dart';
+import 'package:routes/features/sync/data/outbox_repository.dart';
+
+/// [ConnectivityPort]'un somut implementasyonu.
+final connectivityPortProvider = Provider<ConnectivityPort>((ref) {
+  return ConnectivityAdapter();
+});
+
+/// Uygulama genelinde tek bir [AppDatabase] örneği.
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase.open();
+  ref.onDispose(db.close);
+  return db;
+});
+
+/// [OutboxRepository]'nin tek örneği.
+final outboxRepositoryProvider = Provider<OutboxRepository>((ref) {
+  return OutboxRepository(ref.watch(appDatabaseProvider));
+});
+
+/// bkz. [OutboxSyncService]. `'upsert_draft_route'` şu an tek kayıtlı
+/// işlem türü — bir rota taslağını sunucudaki `routes` tablosuna
+/// `status='draft'` olarak upsert eder (bkz. handler'ın kendi doc'u).
+final outboxSyncServiceProvider = Provider<OutboxSyncService>((ref) {
+  return OutboxSyncService(
+    repository: ref.watch(outboxRepositoryProvider),
+    handlers: {
+      'upsert_draft_route': (payload) => _upsertDraftRoute(payload, ref),
+    },
+  );
+});
+
+/// Bir taslağı sunucuya senkronize eder. Sunucudaki `routes.geom` sütunu
+/// `NOT NULL` — geometri PostgREST'e EWKT metni olarak gönderiliyor
+/// (`SRID=4326;LINESTRING Z(...)`), gerçek yerel Supabase'e karşı
+/// doğrulandı (RPC/fonksiyon GEREKMİYOR, PostGIS implicit cast'i kabul
+/// ediyor). Z her nokta için 0 — Valhalla'nın per-nokta yükseklik verisi
+/// şu an sadece toplam tırmanışa (`elevationGainM`) indirgeniyor, ayrıca
+/// bu makinedeki lokal Valhalla tile setinde zaten hiç yükseklik verisi
+/// yok (Sprint 1.3'te doğrulandı) — 0 kullanmak gerçek bir veri
+/// kaybı DEĞİL, zaten var olmayan bir veriyi taklit etmemek.
+Future<void> _upsertDraftRoute(Map<String, dynamic> payload, Ref ref) async {
+  final userId = ref.read(authPortProvider).currentUser?.id;
+  if (userId == null) {
+    throw StateError('Senkronize edilemedi: oturum yok');
+  }
+
+  final waypoints = (payload['waypoints'] as List<dynamic>)
+      .cast<Map<String, dynamic>>();
+  final points = waypoints.map((w) => '${w['lng']} ${w['lat']} 0').join(', ');
+  final wkt = 'SRID=4326;LINESTRING Z($points)';
+
+  await ref.read(supabaseClientProvider).from('routes').upsert({
+    'id': payload['draftId'],
+    'creator_id': userId,
+    'title': payload['title'],
+    'mode': payload['mode'],
+    'geom': wkt,
+  });
+}
+
+/// Uygulama boyunca bağlantı durumunu dinler, bağlantı her geldiğinde
+/// (ve açılışta zaten bağlıysa hemen) bekleyen outbox girdilerini
+/// senkronize etmeyi dener. `MyApp` bunu bir kez `ref.watch` ederek
+/// etkinleştirir — `Provider<void>` değeri hiç değişmediği için bu
+/// gereksiz rebuild'e yol açmaz, sadece dinleyiciyi uygulamanın ömrü
+/// boyunca canlı tutar.
+final outboxAutoSyncProvider = Provider<void>((ref) {
+  final connectivity = ref.watch(connectivityPortProvider);
+  final syncService = ref.watch(outboxSyncServiceProvider);
+
+  final subscription = connectivity.onConnectivityChanged().listen((
+    isConnected,
+  ) {
+    if (isConnected) unawaited(syncService.syncPending());
+  });
+  ref.onDispose(subscription.cancel);
+
+  unawaited(
+    connectivity.isConnected().then((connected) {
+      if (connected) unawaited(syncService.syncPending());
+    }),
+  );
+});

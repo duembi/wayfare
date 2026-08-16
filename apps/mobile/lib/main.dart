@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:routes/app/router.dart';
 import 'package:routes/app/shared_preferences_provider.dart';
+import 'package:routes/features/sync/application/sync_providers.dart';
 import 'package:routes/l10n/app_localizations.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +75,11 @@ final class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Sprint 1.4: bağlantı geldiğinde bekleyen outbox girdilerini
+    // otomatik senkronize eder. Değeri (void) hiç değişmediği için bu
+    // watch gereksiz rebuild'e yol açmaz — sadece dinleyiciyi uygulamanın
+    // ömrü boyunca canlı tutar (bkz. sync_providers.dart doc'u).
+    ref.watch(outboxAutoSyncProvider);
 
     return MaterialApp.router(
       // `onGenerateTitle`'a verilen context, MaterialApp'in kendi kurduğu

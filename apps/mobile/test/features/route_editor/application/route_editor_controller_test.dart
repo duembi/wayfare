@@ -5,10 +5,17 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:routes/app/shared_preferences_provider.dart';
+import 'package:routes/features/route_editor/application/draft_id.dart';
 import 'package:routes/features/route_editor/application/route_editor_controller.dart';
 import 'package:routes/features/route_editor/application/route_editor_providers.dart';
 import 'package:routes/features/route_editor/data/route_draft_database.dart';
 import 'package:routes/features/route_editor/data/route_draft_repository.dart';
+import 'package:routes/features/sync/application/outbox_sync_service.dart';
+import 'package:routes/features/sync/application/sync_providers.dart';
+import 'package:routes/features/sync/data/app_database.dart';
+import 'package:routes/features/sync/data/outbox_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_routing_port.dart';
 
@@ -16,7 +23,15 @@ void main() {
   late Directory tempDir;
   late RouteDraftDatabase db;
   late RouteDraftRepository repo;
+  // Bu dosyanın testleri outbox senkronunu test ETMİYOR — sadece
+  // `_enqueueSyncIfPossible`'ın gerçek path_provider/Supabase'e
+  // dokunmadan, LOKAL olarak sorunsuz çalıştığını doğrulamak için gerçek
+  // (ama izole, geçici dosyalı) bir AppDatabase + boş handler map'li bir
+  // OutboxSyncService veriliyor — handler bulunamayınca `markFailed`'e
+  // düşer, hiç exception FIRLATMAZ (bkz. OutboxSyncService.syncPending).
+  late AppDatabase outboxDb;
   late FakeRoutingPort fakeRouting;
+  late SharedPreferences prefs;
   late ProviderContainer container;
 
   setUp(() async {
@@ -27,7 +42,15 @@ void main() {
       ),
     );
     repo = RouteDraftRepository(db);
+    outboxDb = AppDatabase(
+      NativeDatabase.createInBackground(
+        File(p.join(tempDir.path, 'outbox.sqlite')),
+      ),
+    );
+    final outboxRepo = OutboxRepository(outboxDb);
     fakeRouting = FakeRoutingPort();
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
 
     container = ProviderContainer(
       overrides: [
@@ -36,6 +59,11 @@ void main() {
         routeEditorDebounceDelayProvider.overrideWithValue(
           const Duration(milliseconds: 10),
         ),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        outboxRepositoryProvider.overrideWithValue(outboxRepo),
+        outboxSyncServiceProvider.overrideWithValue(
+          OutboxSyncService(repository: outboxRepo, handlers: const {}),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -43,6 +71,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
+    await outboxDb.close();
     if (tempDir.existsSync()) await tempDir.delete(recursive: true);
   });
 
@@ -168,14 +197,19 @@ void main() {
       ..addWaypoint(const LatLng(latitude: 2, longitude: 2));
     await settleDebounce(notifier);
 
-    final saved = await repo.loadDraft(currentDraftId);
+    final saved = await repo.loadDraft(notifier.draftId);
     expect(saved, isNotNull);
     expect(saved!.waypoints, hasLength(2));
   });
 
   test('var olan taslak açılışta yüklenir', () async {
+    // Aynı SharedPreferences örneğini paylaştığımız için, burada
+    // taslağı kaydetmeden ÖNCE çözümlenen kimlik, aşağıda yeni
+    // controller açılışında AYNI kimlik olarak geri okunacak — gerçek
+    // bir "önceki oturumdan kalan taslak" senaryosu.
+    final existingDraftId = await readOrCreateDraftId(prefs);
     await repo.saveDraft(
-      draftId: currentDraftId,
+      draftId: existingDraftId,
       mode: TravelMode.bike,
       waypoints: const [
         Waypoint(id: 'w1', location: LatLng(latitude: 5, longitude: 5)),
@@ -183,7 +217,9 @@ void main() {
       title: 'kayıtlı taslak',
     );
 
-    // Yeni bir container — build() taslağı yüklemeli.
+    // Yeni bir container — build() taslağı yüklemeli. Aynı `prefs`
+    // örneği paylaşılıyor (gerçek bir uygulama yeniden başlatmasında
+    // SharedPreferences diskte kalıcı olduğu gibi).
     final freshContainer = ProviderContainer(
       overrides: [
         routingPortProvider.overrideWithValue(fakeRouting),
@@ -191,6 +227,7 @@ void main() {
         routeEditorDebounceDelayProvider.overrideWithValue(
           const Duration(milliseconds: 10),
         ),
+        sharedPreferencesProvider.overrideWithValue(prefs),
       ],
     );
     addTearDown(freshContainer.dispose);

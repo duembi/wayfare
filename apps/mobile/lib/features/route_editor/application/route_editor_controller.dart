@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
+import 'package:routes/app/shared_preferences_provider.dart';
 import 'package:routes/features/route_editor/application/debouncer.dart';
+import 'package:routes/features/route_editor/application/draft_id.dart';
 import 'package:routes/features/route_editor/application/route_editor_providers.dart';
 import 'package:routes/features/route_editor/application/route_editor_state.dart';
 import 'package:routes/features/route_editor/domain/add_waypoint_command.dart';
@@ -11,14 +13,8 @@ import 'package:routes/features/route_editor/domain/command_stack.dart';
 import 'package:routes/features/route_editor/domain/delete_waypoint_command.dart';
 import 'package:routes/features/route_editor/domain/move_waypoint_command.dart';
 import 'package:routes/features/route_editor/domain/waypoint_editor.dart';
+import 'package:routes/features/sync/application/sync_providers.dart';
 import 'package:uuid/uuid.dart';
-
-/// v1'de tek aktif taslak var (Sprint 1.3 kabul kriteri sadece "uygulama
-/// kapanırsa kaybolmasın" istiyor — birden çok taslağı listeleyen bir
-/// "taslaklarım" ekranı henüz kapsam dışı, bkz. CLAUDE.md kural 1). Böyle
-/// bir ekran eklenirse bu sabit, editöre navigasyon parametresiyle geçilen
-/// gerçek bir draftId'ye dönüşür.
-const currentDraftId = 'current';
 
 /// bkz. [RouteEditorController].
 final routeEditorControllerProvider =
@@ -36,27 +32,39 @@ final class RouteEditorController extends Notifier<RouteEditorState>
   final CommandStack _commandStack = CommandStack();
   late final Debouncer _debouncer;
   final Uuid _uuid = const Uuid();
+  late String _draftId;
 
   late Future<void> _initialLoad;
 
-  /// `build()` içinde başlatılan, taslağı Drift'ten yükleyen iş —
-  /// üretim kodu bunu okumaz (build() bilerek bloklamaz), sadece testler
-  /// açılıştaki durumu kontrol etmeden önce yüklemenin bittiğinden emin
-  /// olmak için awaitler.
+  /// `build()` içinde başlatılan, taslak kimliğini çözüp taslağı Drift'ten
+  /// yükleyen iş — üretim kodu bunu okumaz (build() bilerek bloklamaz),
+  /// sadece testler açılıştaki durumu kontrol etmeden önce yüklemenin
+  /// bittiğinden emin olmak için awaitler.
   @visibleForTesting
   Future<void> get initialLoad => _initialLoad;
+
+  /// Bu editör oturumunun çalıştığı taslağın kararlı kimliği — hem yerel
+  /// Drift satırının hem (senkronize edildiyse) sunucudaki `routes.id`
+  /// satırının anahtarı. Sadece testler için görünür.
+  @visibleForTesting
+  String get draftId => _draftId;
 
   @override
   RouteEditorState build() {
     _debouncer = Debouncer(ref.read(routeEditorDebounceDelayProvider));
     ref.onDispose(_debouncer.dispose);
-    _initialLoad = _loadDraft();
+    _initialLoad = _init();
     return const RouteEditorState.initial();
+  }
+
+  Future<void> _init() async {
+    _draftId = await readOrCreateDraftId(ref.read(sharedPreferencesProvider));
+    await _loadDraft();
   }
 
   Future<void> _loadDraft() async {
     final repo = ref.read(routeDraftRepositoryProvider);
-    final draft = await repo.loadDraft(currentDraftId);
+    final draft = await repo.loadDraft(_draftId);
     if (draft == null) return;
     state = state.copyWith(
       waypoints: draft.waypoints,
@@ -174,13 +182,21 @@ final class RouteEditorController extends Notifier<RouteEditorState>
   @visibleForTesting
   Future<void> get pendingWork => _pendingWork;
 
-  /// Her mutasyondan sonra: debounce'lu olarak hem Valhalla'dan güncel
-  /// rotayı iste hem de taslağı Drift'e kaydet. Aynı debounce zamanlayıcısı
-  /// ikisini de tetikler — ikisi de aynı "kullanıcı düzenlemeyi durdurdu"
-  /// sinyaline tepki veriyor, ayrı zamanlayıcılara gerek yok.
+  /// Her mutasyondan sonra: debounce'lu olarak (1) Valhalla'dan güncel
+  /// rotayı iste, (2) taslağı Drift'e kaydet, (3) taslağı outbox'a
+  /// kuyruklayıp hemen bir senkron dener — zaten çevrimiçiyse bağlantı
+  /// durumu hiç değişmeyeceği için `outboxAutoSyncProvider`'ın dinlediği
+  /// "bağlantı geldi" sinyali hiç tetiklenmez, bu yüzden burada da
+  /// AYRICA denenmesi gerekiyor. Aynı debounce zamanlayıcısı üçünü de
+  /// tetikler — hepsi aynı "kullanıcı düzenlemeyi durdurdu" sinyaline
+  /// tepki veriyor.
   void _afterMutation() {
     _debouncer(() {
-      _pendingWork = Future.wait([_requestRoute(), _saveDraft()]);
+      _pendingWork = Future.wait([
+        _requestRoute(),
+        _saveDraft(),
+        _enqueueSyncIfPossible(),
+      ]);
     });
   }
 
@@ -211,10 +227,62 @@ final class RouteEditorController extends Notifier<RouteEditorState>
     return ref
         .read(routeDraftRepositoryProvider)
         .saveDraft(
-          draftId: currentDraftId,
+          draftId: _draftId,
           title: state.title,
           mode: state.mode,
           waypoints: state.waypoints,
         );
+  }
+
+  /// Taslağı outbox'a kuyruklar (sunucudaki `routes.geom`/`title` `NOT
+  /// NULL` olduğu için en az 2 waypoint gerekir) ve hemen bir senkron
+  /// dener — çevrimdışıysa bu deneme başarısız olur, girdi kuyrukta
+  /// kalır, `outboxAutoSyncProvider` bağlantı gelince tekrar dener.
+  ///
+  /// TAMAMEN try/catch İÇİNDE: bu, `_afterMutation`'ın diğer iki işiyle
+  /// (`_requestRoute`, `_saveDraft`) aynı `Future.wait`'te — senkron
+  /// denemesi (ağ/sunucu bağımlı, sıkça başarısız olması BEKLENEN bir
+  /// şey) başarısız olursa bile o `Future.wait` bütünüyle reddedilip
+  /// yerel düzenlemeyi (rota isteği, taslak kaydı) etkilememeli. Gerçek
+  /// bir hata zaten `OutboxRepository.markFailed`'e yazılıp girdi
+  /// kuyrukta kalıyor — burada yutulan exception sadece "hemen deneme"
+  /// kısmının kendisiyle ilgili (ör. `syncPending()`'in bağımlı olduğu
+  /// provider'lar test/geliştirme ortamında henüz kurulu değilse).
+  Future<void> _enqueueSyncIfPossible() async {
+    if (state.waypoints.length < 2) return;
+
+    try {
+      final title = state.title;
+      // routes.title NOT NULL + en az 3 karakter — editörde henüz bir
+      // başlık alanı yok (bu sprint'in kapsamı dışı), bu yüzden sunucuya
+      // giden veri için sistem varsayılanı kullanılıyor. Yerel taslakta
+      // veya UI'da HİÇBİR YERDE saklanmaz/gösterilmez, sadece senkron
+      // payload'ında.
+      final syncTitle = (title != null && title.length >= 3)
+          ? title
+          : 'Adsız rota';
+
+      await ref
+          .read(outboxRepositoryProvider)
+          .enqueue(
+            id: _draftId,
+            operationType: 'upsert_draft_route',
+            payload: {
+              'draftId': _draftId,
+              'title': syncTitle,
+              'mode': state.mode.name,
+              'waypoints': [
+                for (final w in state.waypoints)
+                  {'lat': w.location.latitude, 'lng': w.location.longitude},
+              ],
+            },
+          );
+
+      await ref.read(outboxSyncServiceProvider).syncPending();
+    } on Object {
+      // Bir sonraki başarılı mutasyon döngüsü veya bağlantı-geldi
+      // sinyali zaten tekrar deneyecek — burada sessizce vazgeçmek
+      // güvenli.
+    }
   }
 }

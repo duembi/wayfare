@@ -11,6 +11,10 @@ environment:
 resolution: workspace
 
 dependencies:
+  # pub.dev'den doğrulandı — CLAUDE.md §3'te ayrıca anılmıyor, Sprint 1.4'ün
+  # bağlantı durumu göstergesi/outbox senkronizasyonu için gerekli yeni bir
+  # bağımlılık.
+  connectivity_plus: 7.3.1
   core:
     path: ../core
   # CLAUDE.md §3'te "5.x" diyor — pub.dev'den doğrulandı (Sprint 1.3,
