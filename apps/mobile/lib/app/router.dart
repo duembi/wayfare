@@ -8,11 +8,13 @@ import 'package:routes/features/auth/presentation/sign_up_screen.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/location/presentation/location_permission_screen.dart';
 import 'package:routes/features/map/presentation/map_screen.dart';
+import 'package:routes/features/route_editor/presentation/route_editor_screen.dart';
 
 const _signInPath = '/sign-in';
 const _signUpPath = '/sign-up';
 const _locationPermissionPath = '/location-permission';
 const _homePath = '/';
+const _routeEditorPath = '/route-editor';
 
 /// Uygulamanın rota tablosu ve korumalı rota (redirect guard) mantığı. İki
 /// kademeli koruma: (1) oturum yoksa `/sign-in`'e, oturum varken
@@ -54,6 +56,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: _homePath, builder: (context, state) => const MapScreen()),
+      GoRoute(
+        path: _routeEditorPath,
+        builder: (context, state) => const RouteEditorScreen(),
+      ),
       GoRoute(
         path: _signInPath,
         builder: (context, state) => const SignInScreen(),

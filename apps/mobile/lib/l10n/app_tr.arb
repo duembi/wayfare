@@ -36,5 +36,20 @@
   "locationServiceDisabledMessage": "Cihazının konum servisi (GPS) kapalı. Devam etmek için açman gerekiyor.",
   "locationOpenLocationSettingsButton": "Konum ayarlarını aç",
   "locationRetryButton": "Tekrar dene",
-  "mapCenterOnMeTooltip": "Beni ortala"
+  "mapCenterOnMeTooltip": "Beni ortala",
+  "mapDrawRouteTooltip": "Rota çiz",
+  "routeEditorTitle": "Rota çiz",
+  "routeEditorEmptyHint": "Başlamak için haritaya dokun",
+  "routeEditorUndoTooltip": "Geri al",
+  "routeEditorRedoTooltip": "Yinele",
+  "routeEditorModeWalk": "Yürüyüş",
+  "routeEditorModeBike": "Bisiklet",
+  "routeEditorModeScooter": "Scooter",
+  "routeEditorDistanceLabel": "Mesafe",
+  "routeEditorDurationLabel": "Süre",
+  "routeEditorElevationLabel": "Tırmanış",
+  "routeEditorFailureInvalidWaypoints": "Rota için en az 2 nokta gerekiyor.",
+  "routeEditorFailureNoRouteFound": "Bu noktalar arasında bir rota bulunamadı.",
+  "routeEditorFailureNetworkUnavailable": "İnternet bağlantısı yok. Rota hesaplanamadı.",
+  "routeEditorFailureUnknown": "Rota hesaplanırken bir şeyler ters gitti."
 }

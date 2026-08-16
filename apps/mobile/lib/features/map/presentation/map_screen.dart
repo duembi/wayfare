@@ -99,10 +99,23 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           Positioned(
             right: WfSpacing.md,
             bottom: WfSpacing.md,
-            child: FloatingActionButton(
-              tooltip: l10n.mapCenterOnMeTooltip,
-              onPressed: _centerOnMe,
-              child: const Icon(Icons.my_location),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FloatingActionButton(
+                  heroTag: 'drawRoute',
+                  tooltip: l10n.mapDrawRouteTooltip,
+                  onPressed: () => context.push('/route-editor'),
+                  child: const Icon(Icons.route),
+                ),
+                const SizedBox(height: WfSpacing.sm),
+                FloatingActionButton(
+                  heroTag: 'centerOnMe',
+                  tooltip: l10n.mapCenterOnMeTooltip,
+                  onPressed: _centerOnMe,
+                  child: const Icon(Icons.my_location),
+                ),
+              ],
             ),
           ),
         ],

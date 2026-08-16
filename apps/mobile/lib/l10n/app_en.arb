@@ -27,5 +27,20 @@
   "locationServiceDisabledMessage": "Your device's location service (GPS) is off. Turn it on to continue.",
   "locationOpenLocationSettingsButton": "Open location settings",
   "locationRetryButton": "Try again",
-  "mapCenterOnMeTooltip": "Center on me"
+  "mapCenterOnMeTooltip": "Center on me",
+  "mapDrawRouteTooltip": "Draw route",
+  "routeEditorTitle": "Draw route",
+  "routeEditorEmptyHint": "Tap the map to get started",
+  "routeEditorUndoTooltip": "Undo",
+  "routeEditorRedoTooltip": "Redo",
+  "routeEditorModeWalk": "Walk",
+  "routeEditorModeBike": "Bike",
+  "routeEditorModeScooter": "Scooter",
+  "routeEditorDistanceLabel": "Distance",
+  "routeEditorDurationLabel": "Duration",
+  "routeEditorElevationLabel": "Elevation gain",
+  "routeEditorFailureInvalidWaypoints": "A route needs at least 2 points.",
+  "routeEditorFailureNoRouteFound": "No route could be found between these points.",
+  "routeEditorFailureNetworkUnavailable": "No internet connection. Couldn't calculate the route.",
+  "routeEditorFailureUnknown": "Something went wrong while calculating the route."
 }

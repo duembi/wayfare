@@ -16,6 +16,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   design_system:
     path: ../../packages/design_system
+  # adapters üzerinden geliyordu ama route_editor_providers.dart doğrudan
+  # import ediyor (Dio(BaseOptions(...)) ile ValhallaRoutingAdapter'ı
+  # yapılandırmak için) — supabase_flutter'daki aynı gerekçeyle burada da
+  # açıkça bildirilmesi gerekiyor.
+  dio: 5.11.0
   # CLAUDE.md §3'te kesin 2.34.3 — pub.dev'den doğrulandı, riverpod_generator'ı
   # etkileyen analyzer tavanı SADECE drift_dev'i (codegen) etkiliyor, bu
   # runtime paketinin hiç analyzer bağımlılığı yok (pub.dev'den doğrulandı).
@@ -59,6 +64,10 @@ dependencies:
   # import ediyor — depend_on_referenced_packages'ı geçmek için burada da
   # açıkça bildirilmesi gerekiyor.
   supabase_flutter: 2.17.2
+  # pub.dev'den doğrulandı — waypoint/taslak kimlikleri için (sunucuya asla
+  # gitmiyorlar, ama Command pattern indeks yerine kararlı kimlikle
+  # çalıştığı için, bkz. Waypoint.id doc'u).
+  uuid: 4.6.0
 
 dev_dependencies:
   # Sprint 1.1'de riverpod codegen'in DEĞİL de bunun çalıştığı build_runner

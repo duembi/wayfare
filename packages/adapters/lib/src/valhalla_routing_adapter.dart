@@ -1,5 +1,6 @@
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show compute;
 
 /// [RoutingPort]'un Valhalla implementasyonu.
 ///
@@ -51,9 +52,9 @@ final class ValhallaRoutingAdapter implements RoutingPort {
       final legs = (trip['legs'] as List<dynamic>).cast<Map<String, dynamic>>();
       final summary = trip['summary'] as Map<String, dynamic>;
 
-      final segments = [
+      final segments = await Future.wait([
         for (final leg in legs) _toSegment(leg),
-      ];
+      ]);
 
       return Ok(
         RoutePlan(
@@ -78,10 +79,17 @@ final class ValhallaRoutingAdapter implements RoutingPort {
     TravelMode.scooter => 'motor_scooter',
   };
 
-  RouteSegment _toSegment(Map<String, dynamic> leg) {
+  // Sprint 1.3 "ağır polyline işlemleri compute() içinde" — uzun/detaylı
+  // rotalarda binlerce noktalık bir string'i senkron decode etmek ana
+  // thread'i kilitleyebilir. compute() ayrı bir isolate ister; top-level
+  // fonksiyon bu yüzden bu sınıfın DIŞINDA (_decodePolylineInIsolate).
+  Future<RouteSegment> _toSegment(Map<String, dynamic> leg) async {
     final legSummary = leg['summary'] as Map<String, dynamic>;
     return RouteSegment(
-      polyline: _decodePolyline(leg['shape'] as String),
+      polyline: await compute(
+        _decodePolylineInIsolate,
+        leg['shape'] as String,
+      ),
       distanceM: (legSummary['length'] as num) * 1000,
       durationS: (legSummary['time'] as num).toDouble(),
     );
@@ -128,50 +136,6 @@ final class ValhallaRoutingAdapter implements RoutingPort {
     return hasData ? gain : null;
   }
 
-  /// Valhalla'nın encoded polyline formatı — Google'ın algoritmasıyla aynı,
-  /// tek fark hassasiyet: 1e5 değil 1e6 (doğrulandı: gerçek bir rota isteği
-  /// alınıp elle decode edilerek başlangıç/bitiş noktalarının istenen
-  /// koordinatlarla eşleştiği teyit edildi).
-  List<LatLng> _decodePolyline(String encoded) {
-    const precisionFactor = 1e6;
-    final points = <LatLng>[];
-    var index = 0;
-    var lat = 0;
-    var lng = 0;
-
-    while (index < encoded.length) {
-      var shift = 0;
-      var result = 0;
-      int byte;
-      do {
-        byte = encoded.codeUnitAt(index) - 63;
-        index++;
-        result |= (byte & 0x1f) << shift;
-        shift += 5;
-      } while (byte >= 0x20);
-      lat += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-
-      shift = 0;
-      result = 0;
-      do {
-        byte = encoded.codeUnitAt(index) - 63;
-        index++;
-        result |= (byte & 0x1f) << shift;
-        shift += 5;
-      } while (byte >= 0x20);
-      lng += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-
-      points.add(
-        LatLng(
-          latitude: lat / precisionFactor,
-          longitude: lng / precisionFactor,
-        ),
-      );
-    }
-
-    return points;
-  }
-
   RoutingFailure _mapDioException(DioException e) {
     if (e.response?.statusCode == 400) {
       final body = e.response?.data;
@@ -194,4 +158,46 @@ final class ValhallaRoutingAdapter implements RoutingPort {
         return UnknownRoutingFailure(e.message ?? e.toString());
     }
   }
+}
+
+/// Valhalla'nın encoded polyline formatı — Google'ın algoritmasıyla aynı,
+/// tek fark hassasiyet: 1e5 değil 1e6 (doğrulandı: gerçek bir rota isteği
+/// alınıp elle decode edilerek başlangıç/bitiş noktalarının istenen
+/// koordinatlarla eşleştiği teyit edildi). Top-level fonksiyon olarak
+/// tanımlı — `compute()` bir instance metodunu isolate'e gönderemez.
+List<LatLng> _decodePolylineInIsolate(String encoded) {
+  const precisionFactor = 1e6;
+  final points = <LatLng>[];
+  var index = 0;
+  var lat = 0;
+  var lng = 0;
+
+  while (index < encoded.length) {
+    var shift = 0;
+    var result = 0;
+    int byte;
+    do {
+      byte = encoded.codeUnitAt(index) - 63;
+      index++;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lat += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+
+    shift = 0;
+    result = 0;
+    do {
+      byte = encoded.codeUnitAt(index) - 63;
+      index++;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lng += (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+
+    points.add(
+      LatLng(latitude: lat / precisionFactor, longitude: lng / precisionFactor),
+    );
+  }
+
+  return points;
 }
