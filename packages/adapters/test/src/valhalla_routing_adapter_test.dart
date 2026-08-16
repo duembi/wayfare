@@ -16,7 +16,7 @@ void main() {
     adapter = ValhallaRoutingAdapter(Dio(BaseOptions(baseUrl: _baseUrl)));
   });
 
-  test('2den az waypoint ile Valhalla\'ya hiç gitmeden reddeder', () async {
+  test("2den az waypoint ile Valhalla'ya hiç gitmeden reddeder", () async {
     final result = await adapter.route(
       waypoints: const [
         Waypoint(id: 'a', location: LatLng(latitude: 0, longitude: 0)),
