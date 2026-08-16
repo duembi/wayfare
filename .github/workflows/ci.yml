@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+env:
+  FLUTTER_VERSION: 3.44.7
+
+jobs:
+  quality:
+    name: Kalite kapıları (bootstrap · format · analyze · test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Activate melos
+        run: dart pub global activate melos
+
+      - name: Bootstrap
+        run: melos bootstrap
+
+      # format:check ve gen, melos'un built-in olmayan özel script'leri (bkz. root
+      # pubspec.yaml `melos: scripts:`). analyze/test ise melos'un KENDİ komutları —
+      # bunları `melos run analyze` gibi çağırmıyoruz çünkü aynı adla script tanımlamak
+      # sonsuz döngüye yol açıyor (Ç2'de canlı doğrulandı); doğrudan `melos analyze`/
+      # `melos test` kullanılır.
+      - name: Format check
+        run: melos run format:check
+
+      - name: Analyze
+        run: melos analyze --fatal-infos
+
+      - name: Test
+        run: melos test
+
+  android-build:
+    name: Android build (sadece main push, maliyet için)
+    needs: quality
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Activate melos and bootstrap
+        run: |
+          dart pub global activate melos
+          melos bootstrap
+
+      - name: Build APK (debug — henüz release imzalama altyapısı yok)
+        working-directory: apps/mobile
+        run: flutter build apk --debug
+
+  ios-build:
+    name: iOS build (Faz 1'de açılacak)
+    needs: quality
+    # macOS runner'lar Ubuntu'ya göre çok daha pahalı (dakika başı ~10x) ve Faz 0'da
+    # henüz imzalama/sertifika/provisioning altyapısı kurulmadı. Job'ı şimdiden
+    # yazıyoruz ki adımlar netleşsin; Faz 1'de walking skeleton hazır olduğunda
+    # `if: false` satırı kaldırılacak.
+    if: false
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Activate melos and bootstrap
+        run: |
+          dart pub global activate melos
+          melos bootstrap
+
+      - name: Build iOS (codesign yok)
+        working-directory: apps/mobile
+        run: flutter build ios --release --no-codesign

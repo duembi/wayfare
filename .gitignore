@@ -35,6 +35,7 @@ build/
 
 # Android
 **/android/.gradle/
+**/android/.kotlin/
 **/android/local.properties
 **/android/**/GeneratedPluginRegistrant.java
 *.jks
