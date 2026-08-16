@@ -10,6 +10,17 @@ workspace:
   - packages/design_system
   - packages/adapters
 
+# Sprint 1.4: Drift şifreleme için SQLite3MultipleCiphers — CLAUDE.md §3'ün
+# adlandırdığı sqlcipher_flutter_libs artık pub.dev'de 0.7.0+eol ("Not used
+# anymore, update to version 3.x of package:sqlite3 instead", doğrulandı,
+# bkz. Sprint 1.3 notları). drift'in kendi dokümantasyonundan doğrulanan
+# güncel yöntem bu — sqlite3 paketinin build hook'u üzerinden SQLCipher
+# yerine geçen çoklu-şifreleme destekli bir SQLite derlemesi indirir.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
 dev_dependencies:
   melos: ^8.2.2
   very_good_analysis: ^10.3.0

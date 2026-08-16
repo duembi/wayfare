@@ -42,6 +42,11 @@ dependencies:
   # `Notifier`/`AsyncNotifier` API'sini elle yazıyoruz — aynı mimari sonucu
   # verir, build_runner'a hiç ihtiyaç duymaz.
   flutter_riverpod: 3.4.2
+  # adapters üzerinden geliyordu ama sync/data/database_encryption_key.dart
+  # doğrudan import ediyor — aynı gerekçeyle burada da açıkça bildirilmesi
+  # gerekiyor. packages/adapters'daki AYNI sürüm (compileSdk 36 çakışması
+  # için 10.3.1'de kilitli, bkz. o pubspec'in notu).
+  flutter_secure_storage: 10.3.1
   go_router: 17.5.0
   # flutter_localizations bu sürümü zorunlu kılıyor (bkz. .fvm/flutter_sdk
   # packages/flutter_localizations/pubspec.yaml) — kesin sürüm, uydurma değil.
