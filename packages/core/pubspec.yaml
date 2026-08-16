@@ -10,6 +10,10 @@ environment:
 resolution: workspace
 
 dependencies:
+  # Flutter SDK'sı meta'yı 1.18.0'a pinliyor (flutter_test üzerinden) — exact
+  # pin burada workspace çapında çakışma yaratır, caret bırakıldı (Ç2/Ç9'daki
+  # analyzer çakışması notlarıyla aynı sınıf sorun).
+  meta: ^1.18.0
 
 dev_dependencies:
   test: ^1.25.6

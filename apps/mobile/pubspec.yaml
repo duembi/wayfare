@@ -37,7 +37,15 @@ dependencies:
   # flutter_localizations bu sürümü zorunlu kılıyor (bkz. .fvm/flutter_sdk
   # packages/flutter_localizations/pubspec.yaml) — kesin sürüm, uydurma değil.
   intl: 0.20.2
+  # maplibre_gl: MapLibreMap widget'ının kendisi presentation'da yaşamak
+  # zorunda (native widget), kamera/controller mantığı ise MapPort/
+  # MapLibreAdapter arkasından geçiyor — SDK'nın presentation'dan doğrudan
+  # kullanılmaması kuralı widget örneklemesi için istisna, iş mantığı için
+  # geçerli. geolocator'a burada gerek yok, LocationPort/GeolocatorLocation-
+  # Adapter arkasında tamamen packages/adapters'ta kalıyor.
+  maplibre_gl: 0.26.2
   sentry_flutter: 9.27.0
+  shared_preferences: 2.5.5
   # adapters üzerinden geliyordu ama app/supabase_providers.dart doğrudan
   # import ediyor — depend_on_referenced_packages'ı geçmek için burada da
   # açıkça bildirilmesi gerekiyor.

@@ -3,12 +3,21 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:routes/app/router.dart';
+import 'package:routes/app/shared_preferences_provider.dart';
 import 'package:routes/l10n/app_localizations.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Harita kamerasının konumu uygulama açılışları arasında hatırlanıyor
+  // (Sprint 1.2 kabul kriteri) — hassas olmadığı için shared_preferences
+  // yeterli, secure storage'a gerek yok. Supabase.initialize buna bağımlı
+  // değil (kendi storage'ı SecureLocalStorage) — perf-profiler statik
+  // incelemesinde bulundu: ikisini art arda beklemek yerine paralel başlat.
+  final sharedPreferencesFuture = SharedPreferences.getInstance();
 
   // Sırlar koda hardcode edilmez (CLAUDE.md kural 6): --dart-define ile
   // verilir. Lokal Supabase CLI'nin URL/publishable key'i sabit ve sır
@@ -25,7 +34,7 @@ Future<void> main() async {
     defaultValue: 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH',
   );
 
-  await Supabase.initialize(
+  final supabaseFuture = Supabase.initialize(
     url: supabaseUrl,
     publishableKey: supabasePublishableKey,
     // Varsayılan SharedPreferences şifrelenmemiştir — oturum token'ları
@@ -36,6 +45,9 @@ Future<void> main() async {
     ),
   );
 
+  final sharedPreferences = await sharedPreferencesFuture;
+  await supabaseFuture;
+
   // Sır koda hardcode edilmez: DSN --dart-define ile verilir, ör.
   // `flutter run --dart-define=SENTRY_DSN=...`. Boş bırakılırsa Sentry
   // SDK'sı sessizce no-op olur — DSN'siz lokal geliştirme güvenli.
@@ -43,7 +55,14 @@ Future<void> main() async {
 
   await SentryFlutter.init(
     (options) => options.dsn = sentryDsn,
-    appRunner: () => runApp(const ProviderScope(child: MyApp())),
+    appRunner: () => runApp(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(sharedPreferences),
+        ],
+        child: const MyApp(),
+      ),
+    ),
   );
 }
 

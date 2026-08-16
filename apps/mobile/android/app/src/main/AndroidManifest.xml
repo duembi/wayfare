@@ -1,4 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sprint 1.2 — geolocator + maplibre_gl konum özellikleri için gerekli
+         (bkz. maplibre_gl README "Android" kurulum bölümü). Runtime izin
+         diyaloğunu bu izinler değil, GeolocatorLocationAdapter (packages/
+         adapters) tetikler. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application
         android:label="routes"
         android:name="${applicationName}"

@@ -17,5 +17,15 @@
   "authFailureNetworkUnavailable": "No internet connection. Please try again.",
   "authFailureSessionExpired": "Your session has expired, please sign in again.",
   "authFailureOAuthFailed": "This sign-in method isn't available right now.",
-  "authFailureUnknown": "Something went wrong. Please try again."
+  "authFailureUnknown": "Something went wrong. Please try again.",
+  "locationRationaleTitle": "We need your location",
+  "locationRationaleBody": "We need location access so we can show you nearby routes and your own position on the map.",
+  "locationRationaleAllowButton": "Allow",
+  "locationDeniedMessage": "Location permission was not granted. You can try again to see nearby routes.",
+  "locationDeniedForeverMessage": "Location permission was permanently denied. Open app settings to change it.",
+  "locationOpenSettingsButton": "Open settings",
+  "locationServiceDisabledMessage": "Your device's location service (GPS) is off. Turn it on to continue.",
+  "locationOpenLocationSettingsButton": "Open location settings",
+  "locationRetryButton": "Try again",
+  "mapCenterOnMeTooltip": "Center on me"
 }

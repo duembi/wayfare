@@ -16,8 +16,14 @@ dependencies:
   flutter:
     sdk: flutter
   # CLAUDE.md §3 "9.x" diyor ama pub.dev'de artık 11.0.0 var (major sürüm
-  # atlamış) — kesin, doğrulanmış güncel sürüm kullanıldı.
-  flutter_secure_storage: 11.0.0
+  # atlamış). 11.0.0'ı denedim ama Android tarafı compileSdk 37 istiyor,
+  # Ç1'de kilitlediğimiz compileSdk 36 ile gerçek `flutter build apk` ile
+  # çakıştığı doğrulandı. 10.3.1'in Android build.gradle'ı compileSdk=36
+  # kullanıyor (doğrulandı) — Ç1'in kilidini bozmadan en güncel uyumlu sürüm.
+  flutter_secure_storage: 10.3.1
+  # CLAUDE.md §3'te "en güncel stable" — pub.dev'den doğrulandı.
+  geolocator: 14.0.3
+  maplibre_gl: 0.26.2
   supabase_flutter: 2.17.2
 
 dev_dependencies:

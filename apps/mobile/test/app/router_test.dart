@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:routes/app/router.dart';
+import 'package:routes/app/shared_preferences_provider.dart';
 import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/auth/application/auth_providers.dart';
+import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _fakeUser = AuthUser(id: 'test-user', email: 'test@example.com');
 
@@ -81,14 +84,49 @@ final class _ControllableAuthPort implements AuthPort {
       const Ok(_fakeUser);
 }
 
+/// Bu dosya auth kademesini test ediyor, konum kademesini değil — izin
+/// zaten verilmiş gibi davranan sabit bir sahte kullanarak ikinci kademeyi
+/// devre dışı bırakıyor. Gerçek `GeolocatorLocationAdapter` burada
+/// kullanılırsa `Geolocator.isLocationServiceEnabled()` platform kanalı
+/// olmadığı için `pumpAndSettle` sonsuza kadar bekler (canlı doğrulandı).
+final class _FakeGrantedLocationPort implements LocationPort {
+  @override
+  Future<LocationPermissionStatus> checkPermission() async =>
+      const LocationPermissionGranted();
+
+  @override
+  Future<LocationPermissionStatus> requestPermission() async =>
+      const LocationPermissionGranted();
+
+  @override
+  Future<bool> openAppSettings() async => true;
+
+  @override
+  Future<bool> openLocationSettings() async => true;
+
+  @override
+  Future<LatLng> getCurrentPosition() async =>
+      const LatLng(latitude: 41, longitude: 29);
+
+  @override
+  Stream<LatLng> positionStream() => const Stream.empty();
+}
+
 void main() {
   late _ControllableAuthPort authPort;
   late ProviderContainer container;
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
     authPort = _ControllableAuthPort();
     container = ProviderContainer(
-      overrides: [authPortProvider.overrideWithValue(authPort)],
+      overrides: [
+        authPortProvider.overrideWithValue(authPort),
+        locationPortProvider.overrideWithValue(_FakeGrantedLocationPort()),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
     );
   });
 

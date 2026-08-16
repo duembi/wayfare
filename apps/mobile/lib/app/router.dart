@@ -1,21 +1,26 @@
+import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:routes/features/auth/application/auth_providers.dart';
 import 'package:routes/features/auth/presentation/sign_in_screen.dart';
 import 'package:routes/features/auth/presentation/sign_up_screen.dart';
-import 'package:routes/features/home/presentation/home_screen.dart';
+import 'package:routes/features/location/application/location_providers.dart';
+import 'package:routes/features/location/presentation/location_permission_screen.dart';
+import 'package:routes/features/map/presentation/map_screen.dart';
 
 const _signInPath = '/sign-in';
 const _signUpPath = '/sign-up';
+const _locationPermissionPath = '/location-permission';
 const _homePath = '/';
 
-/// Uygulamanın rota tablosu ve korumalı rota (redirect guard) mantığı.
-/// Oturum yoksa `/sign-in`'e, oturum varken `/sign-in`/`/sign-up`'a
-/// gidilmeye çalışılırsa `/`'e yönlendirir — çıkış sonrası korumalı bir
-/// ekrana deep link ile gidilemez (Sprint 1.1 kabul kriteri).
+/// Uygulamanın rota tablosu ve korumalı rota (redirect guard) mantığı. İki
+/// kademeli koruma: (1) oturum yoksa `/sign-in`'e, oturum varken
+/// `/sign-in`/`/sign-up`'a gidilmeye çalışılırsa `/`'e (Sprint 1.1 kabul
+/// kriteri); (2) oturum açık ama konum izni yoksa `/location-permission`'a,
+/// izin verilince oradan `/`'e (Sprint 1.2).
 final routerProvider = Provider<GoRouter>((ref) {
-  final refreshNotifier = _AuthRefreshNotifier(ref);
+  final refreshNotifier = _RouteGuardRefreshNotifier(ref);
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -34,13 +39,21 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (!isSignedIn && !isAuthRoute) return _signInPath;
       if (isSignedIn && isAuthRoute) return _homePath;
+      if (!isSignedIn) return null;
+
+      // Buradan itibaren oturum açık — konum izni kademesi.
+      final locationStatus = ref
+          .read(locationPermissionControllerProvider)
+          .value;
+      final locationGranted = locationStatus is LocationPermissionGranted;
+      final isLocationRoute = state.matchedLocation == _locationPermissionPath;
+
+      if (!locationGranted && !isLocationRoute) return _locationPermissionPath;
+      if (locationGranted && isLocationRoute) return _homePath;
       return null;
     },
     routes: [
-      GoRoute(
-        path: _homePath,
-        builder: (context, state) => const HomeScreen(),
-      ),
+      GoRoute(path: _homePath, builder: (context, state) => const MapScreen()),
       GoRoute(
         path: _signInPath,
         builder: (context, state) => const SignInScreen(),
@@ -49,15 +62,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: _signUpPath,
         builder: (context, state) => const SignUpScreen(),
       ),
+      GoRoute(
+        path: _locationPermissionPath,
+        builder: (context, state) => const LocationPermissionScreen(),
+      ),
     ],
   );
 });
 
-/// [authStateProvider] her değiştiğinde go_router'a "redirect'i tekrar
-/// değerlendir" diye haber verir.
-final class _AuthRefreshNotifier extends ChangeNotifier {
-  /// [ref] üzerinden [authStateProvider]'ı dinlemeye başlar.
-  _AuthRefreshNotifier(Ref ref) {
-    ref.listen(authStateProvider, (previous, next) => notifyListeners());
+/// [authStateProvider] veya [locationPermissionControllerProvider]
+/// değiştiğinde go_router'a "redirect'i tekrar değerlendir" diye haber
+/// verir.
+final class _RouteGuardRefreshNotifier extends ChangeNotifier {
+  /// [ref] üzerinden ilgili provider'ları dinlemeye başlar.
+  _RouteGuardRefreshNotifier(Ref ref) {
+    ref
+      ..listen(authStateProvider, (previous, next) => notifyListeners())
+      ..listen(
+        locationPermissionControllerProvider,
+        (previous, next) => notifyListeners(),
+      );
   }
 }

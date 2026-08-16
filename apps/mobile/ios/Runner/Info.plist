@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Sprint 1.2 — geolocator + maplibre_gl konum özellikleri için gerekli
+	     (bkz. maplibre_gl README "iOS" kurulum bölümü), yoksa konum isteğinde
+	     çöker. Varsayılan dil tr olduğu için metin Türkçe; per-locale
+	     InfoPlist.strings şimdilik eklenmedi. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Yakınındaki rotaları gösterebilmemiz ve haritada konumunu görebilmen için konumuna ihtiyacımız var.</string>
 </dict>
 </plist>

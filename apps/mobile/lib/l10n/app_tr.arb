@@ -26,5 +26,15 @@
   "authFailureNetworkUnavailable": "İnternet bağlantısı yok. Lütfen tekrar deneyin.",
   "authFailureSessionExpired": "Oturumunuzun süresi doldu, tekrar giriş yapın.",
   "authFailureOAuthFailed": "Bu giriş yöntemi şu anda kullanılamıyor.",
-  "authFailureUnknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+  "authFailureUnknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+  "locationRationaleTitle": "Konumuna ihtiyacımız var",
+  "locationRationaleBody": "Yakınındaki rotaları gösterebilmemiz ve haritada kendi konumunu görebilmen için konum iznine ihtiyacımız var.",
+  "locationRationaleAllowButton": "İzin ver",
+  "locationDeniedMessage": "Konum izni verilmedi. Yakınındaki rotaları görmek için tekrar deneyebilirsin.",
+  "locationDeniedForeverMessage": "Konum izni kalıcı olarak reddedildi. Değiştirmek için uygulama ayarlarını aç.",
+  "locationOpenSettingsButton": "Ayarları aç",
+  "locationServiceDisabledMessage": "Cihazının konum servisi (GPS) kapalı. Devam etmek için açman gerekiyor.",
+  "locationOpenLocationSettingsButton": "Konum ayarlarını aç",
+  "locationRetryButton": "Tekrar dene",
+  "mapCenterOnMeTooltip": "Beni ortala"
 }
