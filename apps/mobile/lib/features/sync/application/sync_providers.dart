@@ -46,6 +46,16 @@ final outboxSyncServiceProvider = Provider<OutboxSyncService>((ref) {
 /// bu makinedeki lokal Valhalla tile setinde zaten hiç yükseklik verisi
 /// yok (Sprint 1.3'te doğrulandı) — 0 kullanmak gerçek bir veri
 /// kaybı DEĞİL, zaten var olmayan bir veriyi taklit etmemek.
+///
+/// ÇAKIŞMA POLİTİKASI (Sprint 1.4): bu işlem `resolveConflict`'i (bkz.
+/// packages/core/lib/logic/conflict_resolution.dart) BİLEREK çağırmaz —
+/// outbox'a kuyruklanan her `'upsert_draft_route'` taşınımı gereği
+/// kullanıcının O AN düzenlediği kendi taslağıdır, yani politikanın
+/// "kendi taslağı istisnası" her zaman geçerli ve sonuç hep
+/// `ConflictWinner.local` olacaktır — bunu doğrulamak için ekstra bir
+/// sunucu SELECT'i eklemek saf ek yük olurdu. `resolveConflict`, Faz
+/// 2'de başka kullanıcıların rotaları `RoutesCache`'e çekilirken
+/// (gerçek bir çakışma ihtimali olduğunda) kullanılacak.
 Future<void> _upsertDraftRoute(Map<String, dynamic> payload, Ref ref) async {
   final userId = ref.read(authPortProvider).currentUser?.id;
   if (userId == null) {
