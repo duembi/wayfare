@@ -1,0 +1,6 @@
+{
+  "@@locale": "en",
+  "appName": "Wayfare",
+  "counterButtonPushedLabel": "You have pushed the button this many times:",
+  "incrementTooltip": "Increment"
+}

@@ -1,0 +1,15 @@
+{
+  "@@locale": "tr",
+  "appName": "Wayfare",
+  "@appName": {
+    "description": "Uygulamanın görünen adı. Ürün adı henüz kesinleşmedi (bkz. docs/adr/0006-urun-adi-ertelendi.md) — bu tek satır değişince her yerde değişir, koda hardcode edilmez."
+  },
+  "counterButtonPushedLabel": "Butona bu kadar kez bastınız:",
+  "@counterButtonPushedLabel": {
+    "description": "Sayaç demo ekranında, mevcut sayının üstünde gösterilen açıklama."
+  },
+  "incrementTooltip": "Artır",
+  "@incrementTooltip": {
+    "description": "Sayacı artıran butonun tooltip metni."
+  }
+}

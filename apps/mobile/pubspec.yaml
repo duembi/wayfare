@@ -18,6 +18,11 @@ dependencies:
     path: ../../packages/design_system
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # flutter_localizations bu sürümü zorunlu kılıyor (bkz. .fvm/flutter_sdk
+  # packages/flutter_localizations/pubspec.yaml) — kesin sürüm, uydurma değil.
+  intl: 0.20.2
 
 dev_dependencies:
   flutter_test:
@@ -25,3 +30,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true

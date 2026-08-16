@@ -41,4 +41,18 @@
 - [ ] Strava segment özelliği (sosyal sinyal mekaniği için)
 
 ## Teknik borç
-_(buraya biriktir)_
+
+- [ ] **CI'da hardcoded string kontrolü** (Ç6, i18n) — şu an hiçbir otomatik kontrol yok,
+      sadece disiplin. İki seçenek değerlendirildi, ikisi de bilerek şimdi eklenmedi çünkü
+      false-positive riski yüksek (debug log'ları, asset path'leri, semantic label'lar,
+      format string'leri gibi meşru ham string'leri de yakalar) ve custom_lint altyapısı
+      henüz kurulu değil (bkz. Ç2 notu — flutter-import yasağı için de custom_lint yerine
+      analyzer kuralı tercih edildi):
+      1. **custom_lint kuralı** — `Text(...)`, `Text.rich(...)`, `SelectableText(...)`,
+         `AppBar(title: ...)` gibi widget'lara doğrudan `StringLiteral` geçilmesini yasakla,
+         `lib/l10n/` hariç. En doğru çözüm ama bir custom_lint paketi yazmak gerekiyor.
+      2. **CI'da grep tabanlı kontrol** — `rg "Text\(['\"]" lib/ --glob '!lib/l10n/**'` gibi
+         bir adım. Hızlı ama kaba; format string'leri ve zaten-yasal ham string'leri
+         (ör. `Text('•')` gibi ayraçlar) manuel istisna listesine almak gerekir.
+      Öneri: (1)'i Faz 1'de gerçek ekranlar gelince, custom_lint zaten başka bir sebeple
+      (ör. Riverpod lint kuralları) kurulacaksa aynı pakete ekle.
