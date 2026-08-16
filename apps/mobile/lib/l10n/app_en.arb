@@ -2,5 +2,20 @@
   "@@locale": "en",
   "appName": "Wayfare",
   "counterButtonPushedLabel": "You have pushed the button this many times:",
-  "incrementTooltip": "Increment"
+  "incrementTooltip": "Increment",
+  "authEmailLabel": "Email",
+  "authPasswordLabel": "Password",
+  "authSignInTitle": "Sign in",
+  "authSignInButton": "Sign in",
+  "authSignInNoAccount": "Don't have an account? Sign up",
+  "authSignUpTitle": "Create account",
+  "authSignUpButton": "Sign up",
+  "authSignUpHaveAccount": "Already have an account? Sign in",
+  "authFailureInvalidCredentials": "Incorrect email or password.",
+  "authFailureEmailAlreadyInUse": "An account with this email already exists.",
+  "authFailureWeakPassword": "Password is too weak, must be at least 6 characters.",
+  "authFailureNetworkUnavailable": "No internet connection. Please try again.",
+  "authFailureSessionExpired": "Your session has expired, please sign in again.",
+  "authFailureOAuthFailed": "This sign-in method isn't available right now.",
+  "authFailureUnknown": "Something went wrong. Please try again."
 }

@@ -5,12 +5,63 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:core/core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/main.dart';
 
+const _fakeUser = AuthUser(id: 'test-user', email: 'test@example.com');
+
+/// Sabit, zaten oturum açmış bir kullanıcı döndüren sahte port. HomeScreen
+/// artık go_router'ın redirect guard'ının arkasında (bkz. app/router.dart)
+/// — bu testler gerçek Supabase'e bağlanmadan oraya ulaşabilmek için bunu
+/// kullanır.
+final class _FakeSignedInAuthPort implements AuthPort {
+  @override
+  Stream<AuthUser?> authStateChanges() =>
+      Stream.value(_fakeUser).asBroadcastStream();
+
+  @override
+  AuthUser? get currentUser => _fakeUser;
+
+  @override
+  Future<Result<AuthUser, AuthFailure>> signInWithEmail({
+    required String email,
+    required String password,
+  }) async => const Ok(_fakeUser);
+
+  @override
+  Future<Result<AuthUser, AuthFailure>> signUpWithEmail({
+    required String email,
+    required String password,
+  }) async => const Ok(_fakeUser);
+
+  @override
+  Future<Result<AuthUser, AuthFailure>> signInWithGoogle() async =>
+      const Err(OAuthFailed());
+
+  @override
+  Future<Result<AuthUser, AuthFailure>> signInWithApple() async =>
+      const Err(OAuthFailed());
+
+  @override
+  Future<Result<void, AuthFailure>> signOut() async => const Ok(null);
+
+  @override
+  Future<Result<AuthUser, AuthFailure>> refreshSession() async =>
+      const Ok(_fakeUser);
+}
+
 void main() {
+  Widget buildApp() {
+    return ProviderScope(
+      overrides: [authPortProvider.overrideWithValue(_FakeSignedInAuthPort())],
+      child: const MyApp(),
+    );
+  }
+
   testWidgets('Counter increments smoke test', (tester) async {
     // Test ortamının varsayılan locale'i tr olmayabilir —
     // localeResolutionCallback'i gerçekten sınamak için burada açıkça tr'ye
@@ -20,8 +71,7 @@ void main() {
     tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
     addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
 
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
 
     // Türkçe (varsayılan) l10n metinleri gerçekten render ediliyor mu?
@@ -49,7 +99,7 @@ void main() {
     tester.binding.platformDispatcher.localesTestValue = const [Locale('fr')];
     addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
 
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
 
     expect(

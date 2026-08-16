@@ -11,5 +11,20 @@
   "incrementTooltip": "Artır",
   "@incrementTooltip": {
     "description": "Sayacı artıran butonun tooltip metni."
-  }
+  },
+  "authEmailLabel": "E-posta",
+  "authPasswordLabel": "Şifre",
+  "authSignInTitle": "Giriş yap",
+  "authSignInButton": "Giriş yap",
+  "authSignInNoAccount": "Hesabın yok mu? Kayıt ol",
+  "authSignUpTitle": "Hesap oluştur",
+  "authSignUpButton": "Kayıt ol",
+  "authSignUpHaveAccount": "Zaten hesabın var mı? Giriş yap",
+  "authFailureInvalidCredentials": "E-posta veya şifre hatalı.",
+  "authFailureEmailAlreadyInUse": "Bu e-posta ile zaten bir hesap var.",
+  "authFailureWeakPassword": "Şifre çok zayıf, en az 6 karakter olmalı.",
+  "authFailureNetworkUnavailable": "İnternet bağlantısı yok. Lütfen tekrar deneyin.",
+  "authFailureSessionExpired": "Oturumunuzun süresi doldu, tekrar giriş yapın.",
+  "authFailureOAuthFailed": "Bu giriş yöntemi şu anda kullanılamıyor.",
+  "authFailureUnknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
 }
