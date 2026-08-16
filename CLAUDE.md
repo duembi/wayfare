@@ -362,9 +362,6 @@ BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (
               Ödeme mimarisi 3 sağlayıcıya bölündü: RevenueCat (IAP) +
               iyzico Pazaryeri (marketplace payout) + Paddle (B2B web fatura) —
               hepsi Faz 6/7, şimdi kod yazılmıyor (ADR-0007, ADR-0008)
-              GitHub remote'u yok; mevcut origin (duembi/Proje) bu repoyla
-              alakasız bir commit'e işaret ediyor, Trip-Adviser adı ADR-0006'daki
-              trademark riskiyle çelişiyor — ikisi de çözülmeden bağlanmayacak
               infra/supabase/config.toml'daki Postgres major_version=17,
               §3'ün "16" dediğiyle uyuşmuyor — yerel Supabase CLI 16'yı
               reddediyor (bkz. ADR-0002); gerçek uzak proje açılınca eşitle
