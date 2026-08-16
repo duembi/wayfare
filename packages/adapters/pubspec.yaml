@@ -13,6 +13,9 @@ resolution: workspace
 dependencies:
   core:
     path: ../core
+  # CLAUDE.md §3'te "5.x" diyor — pub.dev'den doğrulandı (Sprint 1.3,
+  # ValhallaAdapter'ın HTTP istemcisi).
+  dio: 5.11.0
   flutter:
     sdk: flutter
   # CLAUDE.md §3 "9.x" diyor ama pub.dev'de artık 11.0.0 var (major sürüm

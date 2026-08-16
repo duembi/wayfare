@@ -4,3 +4,8 @@ export 'camera_position.dart';
 export 'lat_lng.dart';
 export 'location_permission_status.dart';
 export 'result.dart';
+export 'route_plan.dart';
+export 'route_segment.dart';
+export 'routing_failure.dart';
+export 'travel_mode.dart';
+export 'waypoint.dart';
