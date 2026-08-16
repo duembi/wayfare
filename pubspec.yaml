@@ -14,6 +14,21 @@ dev_dependencies:
   melos: ^8.2.2
   very_good_analysis: ^10.3.0
 
+# Sprint 1.3'te gerçek bir sürüm çakışması bulundu: melos 8.2.2 `cli_util
+# ^0.5.0` istiyor, drift_dev'in bu Flutter SDK'sıyla uyumlu (analyzer
+# <13.0.0) HER sürümü `cli_util ^0.4.0`'da kilitli — aralıklar kesişmiyor,
+# pub workspace tek lockfile'da çözdüğü için version solving başarısız
+# oluyordu (denendi, doğrulandı — `melos:` dev_dependency'sini tamamen
+# kaldırmayı da denedim ama melos CLI'sı workspace'i TANIMAK için kendi
+# üzerine bir dependency olmasını şart koşuyor, o da başarısız oldu).
+# Bu override güvenli: melos her zaman global aktivasyonla (`dart pub
+# global activate melos`) çalıştırılıyor — kendi cli_util'ini kendi izole
+# paket önbelleğinde çözer, bu workspace'in lockfile'ındaki sürümü hiç
+# görmez. Workspace içindeki tek gerçek tüketici drift_dev (codegen,
+# runtime'da değil).
+dependency_overrides:
+  cli_util: 0.4.2
+
 melos:
   # fvm ile pinlenen Flutter SDK'sını kullan (.fvmrc → 3.44.7)
   sdkPath: .fvm/flutter_sdk

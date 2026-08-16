@@ -16,6 +16,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   design_system:
     path: ../../packages/design_system
+  # CLAUDE.md §3'te kesin 2.34.3 — pub.dev'den doğrulandı, riverpod_generator'ı
+  # etkileyen analyzer tavanı SADECE drift_dev'i (codegen) etkiliyor, bu
+  # runtime paketinin hiç analyzer bağımlılığı yok (pub.dev'den doğrulandı).
+  drift: 2.34.3
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -44,6 +48,11 @@ dependencies:
   # geçerli. geolocator'a burada gerek yok, LocationPort/GeolocatorLocation-
   # Adapter arkasında tamamen packages/adapters'ta kalıyor.
   maplibre_gl: 0.26.2
+  # Flutter SDK'sı meta'yı 1.18.0'a pinliyor (flutter_test üzerinden) —
+  # core/pubspec.yaml'daki aynı çakışma notuyla aynı sebep, caret bırakıldı.
+  meta: ^1.18.0
+  path: 1.9.1
+  path_provider: 2.1.6
   sentry_flutter: 9.27.0
   shared_preferences: 2.5.5
   # adapters üzerinden geliyordu ama app/supabase_providers.dart doğrudan
@@ -52,6 +61,16 @@ dependencies:
   supabase_flutter: 2.17.2
 
 dev_dependencies:
+  # Sprint 1.1'de riverpod codegen'in DEĞİL de bunun çalıştığı build_runner
+  # sürümü — o zaman doğrulandı, burada da geçerli.
+  build_runner: 2.15.1
+  # CLAUDE.md §3 kesin 2.34.3 diyor ama drift_dev 2.34.1+ analyzer ^13.0.0
+  # istiyor — Sprint 1.1'de riverpod_generator'ı imkansız kılan aynı SDK
+  # tavanı (bu Flutter SDK'sının flutter_test'i analyzer'ı <13.0.0'da
+  # sabitliyor), pub.dev'den doğrulandı. 2.34.0 hâlâ >=10.0.0 <13.0.0 istiyor,
+  # uyumlu — ve runtime `drift` paketini (yukarıda 2.34.3) `>=2.30.0 <2.35.0`
+  # aralığıyla kabul ediyor, sürüm uyuşmazlığı yok.
+  drift_dev: 2.34.0
   flutter_test:
     sdk: flutter
   mocktail: 1.0.5
