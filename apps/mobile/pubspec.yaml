@@ -23,6 +23,7 @@ dependencies:
   # flutter_localizations bu sürümü zorunlu kılıyor (bkz. .fvm/flutter_sdk
   # packages/flutter_localizations/pubspec.yaml) — kesin sürüm, uydurma değil.
   intl: 0.20.2
+  sentry_flutter: 9.27.0
 
 dev_dependencies:
   flutter_test:

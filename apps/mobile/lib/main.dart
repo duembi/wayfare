@@ -1,9 +1,18 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:routes/l10n/app_localizations.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  // Sır koda hardcode edilmez (CLAUDE.md kural 6): DSN --dart-define ile
+  // verilir, ör. `flutter run --dart-define=SENTRY_DSN=...`. Boş bırakılırsa
+  // Sentry SDK'sı sessizce no-op olur — DSN'siz lokal geliştirme güvenli.
+  const sentryDsn = String.fromEnvironment('SENTRY_DSN');
+
+  await SentryFlutter.init(
+    (options) => options.dsn = sentryDsn,
+    appRunner: () => runApp(const MyApp()),
+  );
 }
 
 /// Uygulamanın kök widget'ı.
