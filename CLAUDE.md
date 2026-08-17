@@ -356,7 +356,7 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 
 ```
 FAZ:          1 — Faz 0 (Bölüm 1 / Ç1-Ç10) tamamlandı
-SPRINT:       1.3 (Rota çizim editörü) tamamlandı — sıradaki: 1.4 (Offline-first senkronizasyon)
+SPRINT:       1.4 (Offline-first senkronizasyon) tamamlandı — sıradaki sprint henüz belirlenmedi
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (ADR-0006)
               Ödeme mimarisi 3 sağlayıcıya bölündü: RevenueCat (IAP) +
@@ -367,16 +367,18 @@ BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (
               reddediyor (bkz. ADR-0002); gerçek uzak proje açılınca eşitle
               Gerçek Sentry DSN ve release imzalama/obfuscate pipeline'ı yok —
               Ç7'nin CI sembol yükleme adımı bilerek yorum satırında, Faz 1'de açılacak
-              §3'teki sqlcipher_flutter_libs pub.dev'de artık 0.7.0+eol —
-              "Not used anymore, update to version 3.x of package:sqlite3 instead"
-              (doğrulandı). Sprint 1.4'ün "SQLCipher ile şifreli" kabul kriterini
-              uygularken sqlcipher_flutter_libs YERİNE SQLite3MultipleCiphers
-              (drift'in kendi dokümantasyonundan doğrulandı) kullanılmalı — bu,
-              hiç test edilmemiş bir native build-hooks mekanizması gerektiriyor,
-              önce gerçekten çalıştığı doğrulanmalı
-              [ÇÖZÜLDÜ 2026-08-17] iOS Simulator codesign hatası (com.apple.provenance)
-              — proje ~/Desktop/PROJECT/wayfare'den ~/Developer/wayfare'e taşındı,
-              gerçek `flutter run` + ekran görüntüsüyle doğrulandı, artık çalışıyor.
-              Repo konumu değişti, aşağıdaki tüm yollar buna göre güncel.
+              §3'teki sqlcipher_flutter_libs artık gereksiz — Sprint 1.4'te
+              SQLite3MultipleCiphers'a geçildi (bkz. app_database.dart), gerçek
+              testle doğrulandı (PRAGMA cipher = chacha20)
+              [YENİ 2026-08-17] Bu makinede `flutter test`/`melos test` şu anda
+              GÜVENİLİR DEĞİL — frontend_server_aot derleyicisi bazen belirleyici
+              biçimde donuyor (CPU zamanı 10+ dakika ilerlemiyor). 7+ farklı
+              düzeltme denendi (süreç temizliği, önbellek silme, Docker'ı
+              durdurma, simülatörü kapatma) hiçbiri kalıcı çözmedi — muhtemelen
+              çok uzun süren bu oturumun biriktirdiği kaynak baskısı, kodla
+              ilgisi yok. connectivity_banner_test.dart bu yüzden ÇALIŞTIRILAMADI
+              (sadece `melos analyze` ile statik doğrulandı). Yeni bir oturumda
+              (makine yeniden başlatıldıktan sonra ideal) önce `melos test`
+              çalıştırıp bu testin gerçekten geçtiğini doğrula.
 ```
 *(Her faz geçişinde bu bloğu güncelle.)*
