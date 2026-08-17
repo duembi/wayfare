@@ -8,6 +8,15 @@ on:
 
 env:
   FLUTTER_VERSION: 3.44.7
+  # Kök pubspec.yaml'daki melos.sdkPath (.fvm/flutter_sdk) sadece yerel
+  # geliştirme için — fvm CI'da yok, subosito/flutter-action Flutter'ı
+  # doğrudan PATH'e kuruyor (aynı FLUTTER_VERSION'la). "auto" env değişkeni
+  # (pubspec.yaml'daki sdkPath'ten daha yüksek öncelikli) melos'a sistem
+  # PATH'indeki SDK'yı kullanmasını söylüyor. Gerçek bir CI çalışmasıyla
+  # yakalandı: bu olmadan Bootstrap adımı HER ZAMAN "Could not find dart
+  # tool at .../. fvm/flutter_sdk/bin/dart" ile başarısız oluyordu — CI hiç
+  # bootstrap adımını geçmemişti (bkz. gh run list geçmişi).
+  MELOS_SDK_PATH: auto
 
 jobs:
   quality:
