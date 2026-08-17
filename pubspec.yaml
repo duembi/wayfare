@@ -76,8 +76,8 @@ melos:
 
     test:coverage:
       run: >
-        melos exec --dir-exists=test --no-flutter -- "dart test --coverage=coverage" &&
-        melos exec --dir-exists=test --flutter -- "flutter test --coverage"
+        melos exec --dir-exists=test --no-flutter -- "dart test --coverage=coverage --timeout=30s" &&
+        melos exec --dir-exists=test --flutter -- "flutter test --coverage --timeout=30s"
       description: Testleri paket başına coverage/ raporuyla çalıştırır.
 
     format:check:
