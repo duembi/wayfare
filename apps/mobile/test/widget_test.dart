@@ -6,6 +6,7 @@ import 'package:routes/app/shared_preferences_provider.dart';
 import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/discovery/application/discovery_providers.dart';
 import 'package:routes/features/location/application/location_providers.dart';
+import 'package:routes/features/route_detail/application/route_detail_providers.dart';
 import 'package:routes/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,9 +82,10 @@ final class _FakeGrantedLocationPort implements LocationPort {
 /// testler main.dart'ı Supabase.initialize() ÇAĞIRMADAN pump ediyor)
 /// test edebilmek için.
 final class _FakeRoutesPort implements RoutesPort {
-  const _FakeRoutesPort(this._results);
+  const _FakeRoutesPort(this._results, [this._details = const {}]);
 
   final List<RouteSummary> _results;
+  final Map<String, RouteDetail> _details;
 
   @override
   Future<Result<List<RouteSummary>, RoutesFailure>> discoverRoutes({
@@ -102,11 +104,104 @@ final class _FakeRoutesPort implements RoutesPort {
     }).toList();
     return Ok(filtered);
   }
+
+  @override
+  Future<Result<RouteDetail, RoutesFailure>> getRouteDetail({
+    required String routeId,
+  }) async {
+    final detail = _details[routeId];
+    return detail == null ? const Err(RouteNotFound()) : Ok(detail);
+  }
+}
+
+/// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —
+/// `RouteDetailScreen`'i (Sprint 2.2) gerçek Supabase'e bağlanmadan test
+/// edebilmek için.
+final class _FakeSocialPort implements SocialPort {
+  _FakeSocialPort({List<RouteComment> comments = const []})
+    : comments = [...comments];
+
+  bool starred = false;
+  List<RouteComment> comments;
+
+  @override
+  Future<Result<bool, SocialFailure>> isRouteStarredByMe({
+    required String routeId,
+  }) async => Ok(starred);
+
+  @override
+  Future<Result<void, SocialFailure>> starRoute({
+    required String routeId,
+  }) async {
+    starred = true;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> unstarRoute({
+    required String routeId,
+  }) async {
+    starred = false;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<List<RouteComment>, SocialFailure>> listComments({
+    required String routeId,
+  }) async => Ok(comments);
+
+  @override
+  Future<Result<RouteComment, SocialFailure>> addComment({
+    required String routeId,
+    required String body,
+  }) async {
+    final comment = RouteComment(
+      id: 'comment-${comments.length}',
+      routeId: routeId,
+      authorId: _fakeUser.id,
+      authorUsername: 'test',
+      body: body,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    comments = [...comments, comment];
+    return Ok(comment);
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> deleteComment({
+    required String commentId,
+  }) async {
+    comments = [
+      for (final comment in comments)
+        if (comment.id != commentId) comment,
+    ];
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> reportContent({
+    required ReportTargetType targetType,
+    required String targetId,
+    required String reason,
+  }) async => const Ok(null);
+
+  @override
+  Future<Result<void, SocialFailure>> blockUser({
+    required String userId,
+  }) async => const Ok(null);
+
+  @override
+  Future<Result<void, SocialFailure>> unblockUser({
+    required String userId,
+  }) async => const Ok(null);
 }
 
 void main() {
   Future<Widget> buildAuthenticatedApp({
     List<RouteSummary> discoveryResults = const [],
+    Map<String, RouteDetail> routeDetails = const {},
+    _FakeSocialPort? socialPort,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -116,8 +211,9 @@ void main() {
         authPortProvider.overrideWithValue(_FakeSignedInAuthPort()),
         locationPortProvider.overrideWithValue(_FakeGrantedLocationPort()),
         routesPortProvider.overrideWithValue(
-          _FakeRoutesPort(discoveryResults),
+          _FakeRoutesPort(discoveryResults, routeDetails),
         ),
+        socialPortProvider.overrideWithValue(socialPort ?? _FakeSocialPort()),
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],
       child: const MyApp(),
@@ -193,6 +289,77 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Test rotası'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'keşif kartına dokunmak rota detayını açar, yıldızlamak ve yorum '
+    'eklemek çökmez (Sprint 2.2)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      final summary = RouteSummary(
+        id: 'route-1',
+        title: 'Test rotası',
+        categories: const [RouteCategory.nature],
+        mode: TravelMode.walk,
+        lengthM: 1200,
+        estDurationS: 900,
+        elevationGainM: 30,
+        starCount: 0,
+        commentCount: 0,
+        completionCount: 0,
+        distanceM: 250,
+        previewGeoJson: '{}',
+        createdAt: DateTime(2026),
+      );
+
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          discoveryResults: [summary],
+          routeDetails: {
+            'route-1': RouteDetail(
+              id: 'route-1',
+              creatorId: 'someone-else',
+              title: 'Test rotası',
+              description: 'Açıklama metni',
+              categories: const [RouteCategory.nature],
+              mode: TravelMode.walk,
+              lengthM: 1200,
+              estDurationS: 900,
+              elevationGainM: 30,
+              starCount: 0,
+              commentCount: 0,
+              completionCount: 0,
+              createdAt: DateTime(2026),
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.explore));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Test rotası'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Açıklama metni'), findsOneWidget);
+      expect(find.text('Henüz yorum yok'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.star_border));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.star), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.enterText(find.byType(TextField).last, 'harika rota!');
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pumpAndSettle();
+
+      expect(find.text('harika rota!'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 

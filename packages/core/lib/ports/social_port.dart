@@ -1,0 +1,60 @@
+import 'package:core/domain/domain.dart';
+
+/// Yıldızlama, yorumlar ve rapor/engelleme (moderasyon iskeleti) için port
+/// (Sprint 2.2) — `packages/adapters`'daki somut implementasyon (bugün
+/// Supabase) bunun arkasında değişebilir.
+///
+/// `AuthPort` gibi çok metotlu: bu dört eylem tek bir "sosyal etkileşim"
+/// kavramsal sınırı altında birlikte değişiyor (RLS politikaları aynı
+/// migration'da, aynı tasarım kararlarına bağlı — bkz.
+/// `0005_social_signal.sql`), `RoutingPort`/`RoutesPort` gibi tek-metotlu
+/// ayırmak burada yapay bir bölünme olurdu.
+abstract interface class SocialPort {
+  /// Giriş yapmış kullanıcının bu rotayı yıldızlayıp yıldızlamadığını
+  /// döner.
+  Future<Result<bool, SocialFailure>> isRouteStarredByMe({
+    required String routeId,
+  });
+
+  /// Rotayı yıldızlar. Kendi rotasını veya bir taslağı yıldızlamaya
+  /// çalışmak [SocialActionNotAllowed] döner (RLS reddi).
+  Future<Result<void, SocialFailure>> starRoute({required String routeId});
+
+  /// Daha önce verilen yıldızı geri çeker.
+  Future<Result<void, SocialFailure>> unstarRoute({required String routeId});
+
+  /// Bir rotanın yorumlarını (beni engelleyenler HARİÇ — RLS otomatik
+  /// filtreler) en yeniden en eskiye döner.
+  Future<Result<List<RouteComment>, SocialFailure>> listComments({
+    required String routeId,
+  });
+
+  /// Rotaya yeni bir yorum ekler. Bir taslağa yorum yapmaya çalışmak
+  /// [SocialActionNotAllowed] döner.
+  Future<Result<RouteComment, SocialFailure>> addComment({
+    required String routeId,
+    required String body,
+  });
+
+  /// Kendi yorumunu siler.
+  Future<Result<void, SocialFailure>> deleteComment({
+    required String commentId,
+  });
+
+  /// İçerik/kullanıcı raporu oluşturur — bir moderatörün incelemesi Faz
+  /// 4'ün kapsamında, bu sadece raporu kaydeder.
+  Future<Result<void, SocialFailure>> reportContent({
+    required ReportTargetType targetType,
+    required String targetId,
+    required String reason,
+  });
+
+  /// Bir kullanıcıyı engeller — engellenen kullanıcının rotaları keşif
+  /// listesinden, yorumları görünürlükten çıkar (RLS, bkz.
+  /// `discover_routes`/`route_comments_select_visible`). Kendini
+  /// engellemeye çalışmak [SocialActionNotAllowed] döner.
+  Future<Result<void, SocialFailure>> blockUser({required String userId});
+
+  /// Engeli kaldırır.
+  Future<Result<void, SocialFailure>> unblockUser({required String userId});
+}

@@ -1,0 +1,194 @@
+import 'dart:io';
+
+import 'package:core/core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// [SocialPort]'un Supabase implementasyonu — `route_stars`/
+/// `route_comments`/`reports`/`user_blocks` tablolarına doğrudan
+/// `.from()` ile konuşur (bkz. `infra/supabase/migrations/0005_social_signal.sql`).
+/// RPC gerekmiyor — hiçbiri PostGIS fonksiyonu istemiyor, `RoutesPort`'un
+/// aksine.
+///
+/// Hata eşlemesi (`_mapPostgrestException`) gerçek yerel Supabase'e karşı
+/// denenip gözlenen Postgres hata kodlarına dayanıyor: `42501` (RLS
+/// reddi — ör. kendi rotasını yıldızlama), `23514` (check kısıtı — ör.
+/// kendini engelleme), `23505` (unique ihlali — ör. aynı rotayı iki kez
+/// yıldızlama). Üçü de kullanıcıya aynı genel "bu işlem yapılamıyor"
+/// mesajıyla gösteriliyor; ham SQLSTATE asla UI'a sızmıyor.
+final class SupabaseSocialAdapter implements SocialPort {
+  /// Verilen Supabase istemcisi üzerinden çalışan bir adapter oluşturur.
+  const SupabaseSocialAdapter(this._client);
+
+  final SupabaseClient _client;
+
+  String get _myUserId => _client.auth.currentUser!.id;
+
+  @override
+  Future<Result<bool, SocialFailure>> isRouteStarredByMe({
+    required String routeId,
+  }) {
+    return _guard(() async {
+      final row = await _client
+          .from('route_stars')
+          .select('id')
+          .eq('route_id', routeId)
+          .eq('user_id', _myUserId)
+          .maybeSingle();
+      return Ok(row != null);
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> starRoute({required String routeId}) {
+    return _guard(() async {
+      await _client.from('route_stars').insert({
+        'route_id': routeId,
+        'user_id': _myUserId,
+      });
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> unstarRoute({required String routeId}) {
+    return _guard(() async {
+      await _client
+          .from('route_stars')
+          .delete()
+          .eq('route_id', routeId)
+          .eq('user_id', _myUserId);
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<List<RouteComment>, SocialFailure>> listComments({
+    required String routeId,
+  }) {
+    return _guard(() async {
+      final rows = await _client
+          .from('route_comments')
+          .select(
+            'id, route_id, author_id, body, created_at, updated_at, '
+            'profiles(username)',
+          )
+          .eq('route_id', routeId)
+          .order('created_at');
+      return Ok([for (final row in rows) _toComment(row)]);
+    });
+  }
+
+  @override
+  Future<Result<RouteComment, SocialFailure>> addComment({
+    required String routeId,
+    required String body,
+  }) {
+    return _guard(() async {
+      final row = await _client
+          .from('route_comments')
+          .insert({
+            'route_id': routeId,
+            'author_id': _myUserId,
+            'body': body,
+          })
+          .select(
+            'id, route_id, author_id, body, created_at, updated_at, '
+            'profiles(username)',
+          )
+          .single();
+      return Ok(_toComment(row));
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> deleteComment({
+    required String commentId,
+  }) {
+    return _guard(() async {
+      await _client.from('route_comments').delete().eq('id', commentId);
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> reportContent({
+    required ReportTargetType targetType,
+    required String targetId,
+    required String reason,
+  }) {
+    return _guard(() async {
+      await _client.from('reports').insert({
+        'reporter_id': _myUserId,
+        'target_type': targetType.name,
+        'target_id': targetId,
+        'reason': reason,
+      });
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> blockUser({required String userId}) {
+    return _guard(() async {
+      await _client.from('user_blocks').insert({
+        'blocker_id': _myUserId,
+        'blocked_id': userId,
+      });
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> unblockUser({required String userId}) {
+    return _guard(() async {
+      await _client
+          .from('user_blocks')
+          .delete()
+          .eq('blocker_id', _myUserId)
+          .eq('blocked_id', userId);
+      return const Ok(null);
+    });
+  }
+
+  RouteComment _toComment(Map<String, dynamic> row) {
+    final profile = row['profiles'] as Map<String, dynamic>?;
+    final createdAt = DateTime.parse(row['created_at'] as String);
+    final updatedAtRaw = row['updated_at'] as String?;
+    return RouteComment(
+      id: row['id'] as String,
+      routeId: row['route_id'] as String,
+      authorId: row['author_id'] as String,
+      authorUsername: profile?['username'] as String?,
+      body: row['body'] as String,
+      createdAt: createdAt,
+      updatedAt: updatedAtRaw != null
+          ? DateTime.parse(updatedAtRaw)
+          : createdAt,
+    );
+  }
+
+  Future<Result<T, SocialFailure>> _guard<T>(
+    Future<Result<T, SocialFailure>> Function() action,
+  ) async {
+    try {
+      return await action();
+    } on PostgrestException catch (e) {
+      return Err(_mapPostgrestException(e));
+    } on SocketException {
+      return const Err(SocialNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownSocialFailure(e.toString()));
+    }
+  }
+
+  SocialFailure _mapPostgrestException(PostgrestException e) {
+    switch (e.code) {
+      case '42501': // insufficient_privilege — RLS with check reddi
+      case '23514': // check_violation — ör. kendini engelleme
+      case '23505': // unique_violation — ör. aynı rotayı iki kez yıldızlama
+        return const SocialActionNotAllowed();
+      default:
+        return UnknownSocialFailure(e.message);
+    }
+  }
+}

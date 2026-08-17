@@ -6,6 +6,7 @@ import 'package:routes/l10n/app_localizations.dart';
 String routesFailureMessage(AppLocalizations l10n, RoutesFailure failure) {
   return switch (failure) {
     RoutesNetworkUnavailable() => l10n.discoveryFailureNetworkUnavailable,
+    RouteNotFound() => l10n.routeDetailNotFound,
     UnknownRoutesFailure() => l10n.discoveryFailureUnknown,
   };
 }

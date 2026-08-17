@@ -365,7 +365,22 @@ SPRINT:       2.1 (Keşif ve filtre) tamamlandı — mod/kategori filtreli,
               birlikte, bkz. docs/backlog.md). Sıradaki: Sprint 2.2 (sosyal
               sinyal — yıldızlama, yorumlar, moderasyon iskeleti)
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
-BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (ADR-0006)
+BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
+              yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
+              dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
+              atlandı), `MapLibreStyles.demo`'ya düşüyor. Gerçek anahtar
+              eklenince `--dart-define=MAPTILER_STYLE_URL=...` ile geçilir.
+              Ayrıca simülatörde ARA SIRA (her cold start'ta değil)
+              `MissingPluginException` görülüyor (`lineLayer#add` veya
+              `fillLayer#add`, `maplibre_gl` platform kanalı) — temel harita
+              şekillerini (kara/deniz) ETKİLEMİYOR, annotation/route-çizim
+              katmanlarına özgü görünüyor, kök nedeni araştırılmadı (native
+              plugin kaydının cold-start'ta bir yarış koşulu olabilir).
+              Ayrıca bu makinede simülatör kendiliğinden "Shutdown" durumuna
+              düşüp `flutter run`'ın bağlantısını kesebiliyor (birkaç kez
+              gözlendi) — reboot + yeniden `flutter run` ile geçici olarak
+              düzeliyor, kalıcı çözüm bulunmadı.
+              Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (ADR-0006)
               Ödeme mimarisi 3 sağlayıcıya bölündü: RevenueCat (IAP) +
               iyzico Pazaryeri (marketplace payout) + Paddle (B2B web fatura) —
               hepsi Faz 6/7, şimdi kod yazılmıyor (ADR-0007, ADR-0008)

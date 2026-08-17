@@ -50,6 +50,57 @@ final class SupabaseRoutesAdapter implements RoutesPort {
     }
   }
 
+  @override
+  Future<Result<RouteDetail, RoutesFailure>> getRouteDetail({
+    required String routeId,
+  }) async {
+    try {
+      final row = await _client
+          .from('routes')
+          .select(
+            'id, creator_id, title, description, categories, mode, '
+            'length_m, est_duration_s, elevation_gain_m, star_count, '
+            'comment_count, completion_count, created_at',
+          )
+          .eq('id', routeId)
+          .maybeSingle();
+
+      // `null` iki durumu da kapsar: id hiç yok, ya da RLS (başkasının
+      // taslağı) engelliyor — bkz. RouteNotFound'ın kendi doc'u, bu ikisi
+      // KASITLI ayırt edilmiyor.
+      if (row == null) return const Err(RouteNotFound());
+
+      return Ok(_toDetail(row));
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  RouteDetail _toDetail(Map<String, dynamic> row) {
+    return RouteDetail(
+      id: row['id'] as String,
+      creatorId: row['creator_id'] as String,
+      title: row['title'] as String,
+      description: row['description'] as String?,
+      categories: [
+        for (final value in (row['categories'] as List<dynamic>).cast<String>())
+          _categoryFromDb(value),
+      ],
+      mode: _modeFromDb(row['mode'] as String),
+      lengthM: (row['length_m'] as num).toDouble(),
+      estDurationS: (row['est_duration_s'] as num?)?.toInt(),
+      elevationGainM: (row['elevation_gain_m'] as num?)?.toDouble(),
+      starCount: row['star_count'] as int,
+      commentCount: row['comment_count'] as int,
+      completionCount: row['completion_count'] as int,
+      createdAt: DateTime.parse(row['created_at'] as String),
+    );
+  }
+
   RouteSummary _toSummary(Map<String, dynamic> row) {
     return RouteSummary(
       id: row['id'] as String,

@@ -1,0 +1,320 @@
+import 'dart:async';
+
+import 'package:core/core.dart';
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:routes/app/supabase_providers.dart';
+import 'package:routes/features/discovery/presentation/routes_failure_l10n.dart';
+import 'package:routes/features/route_detail/application/route_detail_providers.dart';
+import 'package:routes/features/route_detail/application/route_detail_state.dart';
+import 'package:routes/features/route_detail/presentation/social_failure_l10n.dart';
+import 'package:routes/l10n/app_localizations.dart';
+
+/// Rota detay ekranı (Sprint 2.2) — tam metrikler, yıldızlama (optimistic
+/// UI), yorumlar, rapor/engelle. Sprint 2.1'in `docs/backlog.md`'de
+/// dokümante ettiği basitleştirme burada da geçerli: harita önizlemesi
+/// YOK, sadece metin/metrik/sosyal alanlar.
+final class RouteDetailScreen extends ConsumerWidget {
+  /// [routeId] için bir detay ekranı oluşturur.
+  const RouteDetailScreen({required this.routeId, super.key});
+
+  /// Gösterilecek rotanın kimliği.
+  final String routeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final state = ref.watch(routeDetailControllerProvider(routeId));
+    final controller = ref.read(
+      routeDetailControllerProvider(routeId).notifier,
+    );
+    final myUserId = ref.read(authPortProvider).currentUser?.id;
+
+    ref.listen(routeDetailControllerProvider(routeId), (previous, next) {
+      final failure = next.socialFailure;
+      if (failure != null && failure != previous?.socialFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(socialFailureMessage(l10n, failure))),
+        );
+      }
+    });
+
+    final detail = state.detail;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(detail?.title ?? ''),
+        actions: [
+          if (detail != null && detail.creatorId != myUserId)
+            PopupMenuButton<_MenuAction>(
+              onSelected: (action) => switch (action) {
+                _MenuAction.report => _showReportDialog(
+                  context,
+                  l10n,
+                  controller,
+                  targetType: ReportTargetType.route,
+                  targetId: detail.id,
+                ),
+                _MenuAction.block => _confirmBlock(
+                  context,
+                  l10n,
+                  controller,
+                  detail.creatorId,
+                ),
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _MenuAction.report,
+                  child: Text(l10n.routeDetailMenuReport),
+                ),
+                PopupMenuItem(
+                  value: _MenuAction.block,
+                  child: Text(l10n.routeDetailMenuBlock),
+                ),
+              ],
+            ),
+        ],
+      ),
+      body: state.isLoadingDetail && detail == null
+          ? const Center(child: CircularProgressIndicator())
+          : state.detailFailure != null && detail == null
+          ? Center(
+              child: Text(routesFailureMessage(l10n, state.detailFailure!)),
+            )
+          : _DetailBody(
+              detail: detail!,
+              state: state,
+              controller: controller,
+              myUserId: myUserId,
+              l10n: l10n,
+            ),
+    );
+  }
+
+  void _showReportDialog(
+    BuildContext context,
+    AppLocalizations l10n,
+    RouteDetailController controller, {
+    required ReportTargetType targetType,
+    required String targetId,
+  }) {
+    final reasonController = TextEditingController();
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.routeDetailReportDialogTitle),
+          content: TextField(
+            controller: reasonController,
+            decoration: InputDecoration(
+              hintText: l10n.routeDetailReportReasonHint,
+            ),
+            maxLines: 3,
+          ),
+          actions: [
+            WfButton.text(
+              label: l10n.commonCancel,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            WfButton.primary(
+              label: l10n.routeDetailReportSubmit,
+              onPressed: () async {
+                final reason = reasonController.text.trim();
+                if (reason.isEmpty) return;
+                Navigator.of(dialogContext).pop();
+                final result = await controller.reportContent(
+                  targetType: targetType,
+                  targetId: targetId,
+                  reason: reason,
+                );
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      result.isOk
+                          ? l10n.routeDetailReportSent
+                          : socialFailureMessage(l10n, result.failureOrNull!),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmBlock(
+    BuildContext context,
+    AppLocalizations l10n,
+    RouteDetailController controller,
+    String creatorId,
+  ) {
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.routeDetailBlockConfirmTitle),
+          content: Text(l10n.routeDetailBlockConfirmBody),
+          actions: [
+            WfButton.text(
+              label: l10n.commonCancel,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            WfButton.primary(
+              label: l10n.routeDetailBlockConfirmButton,
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                final result = await controller.blockCreator(creatorId);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      result.isOk
+                          ? l10n.routeDetailBlockedSnackbar
+                          : socialFailureMessage(l10n, result.failureOrNull!),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _MenuAction { report, block }
+
+final class _DetailBody extends StatefulWidget {
+  const _DetailBody({
+    required this.detail,
+    required this.state,
+    required this.controller,
+    required this.myUserId,
+    required this.l10n,
+  });
+
+  final RouteDetail detail;
+  final RouteDetailState state;
+  final RouteDetailController controller;
+  final String? myUserId;
+  final AppLocalizations l10n;
+
+  @override
+  State<_DetailBody> createState() => _DetailBodyState();
+}
+
+final class _DetailBodyState extends State<_DetailBody> {
+  final _commentController = TextEditingController();
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = widget.detail;
+    final state = widget.state;
+    final l10n = widget.l10n;
+
+    return ListView(
+      padding: const EdgeInsets.all(WfSpacing.md),
+      children: [
+        Wrap(
+          spacing: WfSpacing.lg,
+          runSpacing: WfSpacing.sm,
+          children: [
+            WfStatChip(
+              label: l10n.routeEditorDistanceLabel,
+              value: formatDistance(detail.lengthM),
+            ),
+            if (detail.estDurationS != null)
+              WfStatChip(
+                label: l10n.routeEditorDurationLabel,
+                value: formatDuration(detail.estDurationS!.toDouble()),
+              ),
+            if (detail.elevationGainM != null)
+              WfStatChip(
+                label: l10n.routeEditorElevationLabel,
+                value: '${detail.elevationGainM!.round()} m',
+              ),
+          ],
+        ),
+        if (detail.description != null) ...[
+          const SizedBox(height: WfSpacing.md),
+          Text(detail.description!),
+        ],
+        const SizedBox(height: WfSpacing.md),
+        Row(
+          children: [
+            IconButton(
+              onPressed: state.isTogglingStar
+                  ? null
+                  : widget.controller.toggleStar,
+              tooltip: state.isStarred
+                  ? l10n.routeDetailUnstarTooltip
+                  : l10n.routeDetailStarTooltip,
+              icon: Icon(state.isStarred ? Icons.star : Icons.star_border),
+            ),
+            Text('${detail.starCount}'),
+          ],
+        ),
+        const Divider(height: WfSpacing.xl),
+        Text(
+          l10n.routeDetailCommentsTitle,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: WfSpacing.sm),
+        if (state.isLoadingComments)
+          const Center(child: CircularProgressIndicator())
+        else if (state.comments.isEmpty)
+          Text(l10n.routeDetailNoComments)
+        else
+          for (final comment in state.comments)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(comment.authorUsername ?? ''),
+              subtitle: Text(comment.body),
+              trailing: comment.authorId == widget.myUserId
+                  ? IconButton(
+                      tooltip: l10n.routeDetailDeleteCommentTooltip,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () =>
+                          widget.controller.deleteComment(comment.id),
+                    )
+                  : null,
+            ),
+        const SizedBox(height: WfSpacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _commentController,
+                decoration: InputDecoration(
+                  hintText: l10n.routeDetailCommentHint,
+                ),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.send),
+              onPressed: state.isSubmittingComment
+                  ? null
+                  : () {
+                      final body = _commentController.text.trim();
+                      if (body.isEmpty) return;
+                      unawaited(widget.controller.submitComment(body));
+                      _commentController.clear();
+                    },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

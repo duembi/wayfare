@@ -1,4 +1,5 @@
-/// RoutesPort.discoverRoutes başarısız olduğunda dönebilecek hatalar.
+/// RoutesPort.discoverRoutes/getRouteDetail başarısız olduğunda
+/// dönebilecek hatalar.
 /// Sunum katmanı bunu ARB anahtarlarına maplar — ham Supabase/Postgrest
 /// hatası kullanıcıya asla gösterilmez.
 sealed class RoutesFailure {
@@ -14,6 +15,15 @@ sealed class RoutesFailure {
 final class RoutesNetworkUnavailable extends RoutesFailure {
   /// [RoutesNetworkUnavailable] oluşturur.
   const RoutesNetworkUnavailable();
+}
+
+/// `RoutesPort.getRouteDetail` için istenen rota yok — hiç var olmadığı
+/// için ya da RLS nedeniyle (başkasının yayınlanmamış taslağı) erişilemez
+/// olduğu için, bu ikisi client'a KASITLI olarak ayırt ettirilmiyor (aksi
+/// halde "bu id var ama sana kapalı" bilgisi taslağın varlığını sızdırır).
+final class RouteNotFound extends RoutesFailure {
+  /// [RouteNotFound] oluşturur.
+  const RouteNotFound();
 }
 
 /// Yukarıdakine uymayan, beklenmeyen bir hata.
