@@ -1,3 +1,10 @@
+// `valhalla` etiketi: CI bu testleri ATLAR (bkz. .github/workflows/ci.yml) —
+// gerçek Türkiye OSM grafiğini derlemek ~30 dakika sürüyor (Ç4'te ölçüldü),
+// her push'ta bunu beklemek pratik değil. Sadece yerel `melos test`'te
+// çalışır, gerçek Valhalla ayaktayken.
+@Tags(['valhalla'])
+library;
+
 import 'package:adapters/adapters.dart';
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';

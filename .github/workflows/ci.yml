@@ -37,19 +37,46 @@ jobs:
       - name: Bootstrap
         run: melos bootstrap
 
+      # Bu proje boyunca test felsefesi hep "gerçek altyapıya karşı test et,
+      # mock'lama" oldu (bkz. supabase_auth_adapter_test.dart,
+      # sync_providers_test.dart) — CI'da da aynı gerçek yerel Supabase
+      # yığınını kurup çalıştırıyoruz, testleri mock'lara indirgemek yerine.
+      # infra/supabase/config.toml'daki sabit local-dev URL/anahtar (bkz.
+      # test dosyalarındaki hardcoded 127.0.0.1:54321 + demo anon key) her
+      # `supabase start` çalıştırmasında deterministik, `supabase status`'tan
+      # bir şey enjekte etmeye gerek yok.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Yerel Supabase'i başlat
+        working-directory: infra/supabase
+        run: supabase start
+
       # format:check ve gen, melos'un built-in olmayan özel script'leri (bkz. root
-      # pubspec.yaml `melos: scripts:`). analyze/test ise melos'un KENDİ komutları —
-      # bunları `melos run analyze` gibi çağırmıyoruz çünkü aynı adla script tanımlamak
-      # sonsuz döngüye yol açıyor (Ç2'de canlı doğrulandı); doğrudan `melos analyze`/
-      # `melos test` kullanılır.
+      # pubspec.yaml `melos: scripts:`). analyze ise melos'un KENDİ komutu —
+      # bunu `melos run analyze` gibi çağırmıyoruz çünkü aynı adla script tanımlamak
+      # sonsuz döngüye yol açıyor (Ç2'de canlı doğrulandı); doğrudan `melos analyze`
+      # kullanılır.
       - name: Format check
         run: melos run format:check
 
       - name: Analyze
         run: melos analyze --fatal-infos
 
+      # `melos test` (built-in) yerine `melos exec` kullanılıyor çünkü ekstra
+      # bir argüman (--exclude-tags) geçirmemiz gerekiyor, built-in `test`
+      # bunu desteklemiyor. `valhalla` etiketli testler CI'da HARİÇ TUTULUYOR
+      # — gerçek Türkiye OSM grafiğini derlemek ~30dk sürüyor (Ç4), her
+      # push'ta pratik değil; bu testler sadece yerel `melos test`'te,
+      # gerçek Valhalla ayaktayken çalışır (bkz.
+      # valhalla_routing_adapter_test.dart'ın @Tags doc'u). Supabase'e karşı
+      # olan testler (auth, sync) HARİÇ TUTULMUYOR — gerçek servis az önce
+      # başlatıldı.
       - name: Test
-        run: melos test
+        run: |
+          melos exec --dir-exists=test --no-flutter -- "dart test --exclude-tags=valhalla"
+          melos exec --dir-exists=test --flutter -- "flutter test --exclude-tags=valhalla"
 
   android-build:
     name: Android build (sadece main push, maliyet için)
