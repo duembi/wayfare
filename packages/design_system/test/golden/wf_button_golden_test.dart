@@ -1,3 +1,11 @@
+// `golden` etiketi: CI bu testleri ATLAR (bkz. .github/workflows/ci.yml) —
+// bu goldenler macOS'te üretildi (bkz. Ç5 commit'i), Linux CI runner'ında
+// font/anti-aliasing farkları yüzünden piksel piksel eşleşmiyor (gerçek bir
+// CI çalışmasıyla doğrulandı — kod değil, platform farkı). Sadece yerel
+// `melos test`'te çalışır.
+@Tags(['golden'])
+library;
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

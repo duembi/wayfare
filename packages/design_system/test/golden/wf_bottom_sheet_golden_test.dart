@@ -1,3 +1,7 @@
+// bkz. wf_button_golden_test.dart'ın @Tags doc'u — aynı gerekçe.
+@Tags(['golden'])
+library;
+
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
