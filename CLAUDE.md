@@ -355,7 +355,7 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 ## 11. Mevcut durum
 
 ```
-FAZ:          2 — Keşif ve sosyal sinyal (Faz 1 tamamen kapalı)
+FAZ:          2 — Keşif ve sosyal sinyal — TAMAMEN KAPALI (Sprint 2.1-2.4)
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -368,7 +368,20 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               sağlıyor: kendi profilinde taslak dahil, başkasınınkinde
               sadece yayınlanmış — yeni migration/RLS GEREKMEDİ). Profil
               düzenleme/avatar yükleme bilerek yok (docs/backlog.md).
-              Sıradaki: Sprint 2.4 (erişilebilirlik geçişi)
+              2.4 (Erişilebilirlik geçişi) tamamlandı —
+              docs/01_MIMARI_VE_TEKNOLOJI.md Prensip 6'nın dört maddesi
+              gerçekten doğrulandı, varsayılmadı: (1) ikon butonlarında
+              tooltip/semantic label — tüm `apps/mobile/lib` grep'lendi,
+              TEK eksik (rota detayının yorum gönder butonu) bulunup
+              düzeltildi; (2) 48dp dokunma hedefi — hiçbir yerde custom
+              `minimumSize`/`constraints` override'ı yok, Material
+              varsayılanları geçerli; (3) kontrast ≥4.5:1 — `wf_colors.dart`
+              başarı/uyarı renk çiftleri elle WCAG formülüyle hesaplandı,
+              en düşüğü 4.87:1 (uyarı/açık), hepsi geçiyor, ana palet zaten
+              `ColorScheme.fromSeed`'den (M3 kendi kontrast garantisi); (4)
+              `MediaQuery.textScaler` hiçbir yerde clamp'lenmiyor + yeni bir
+              widget testi (%200 ölçekte harita→keşif→detay→profil akışı)
+              taşma olmadan geçiyor. Faz 3'e (Navigasyon) geçilebilir.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

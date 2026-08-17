@@ -417,6 +417,89 @@ void main() {
     },
   );
 
+  testWidgets(
+    'metin ölçeği %200 iken harita/keşif/rota detayı/profil ekranları '
+    'taşmadan render ediliyor (Sprint 2.4, Prensip 6)',
+    (tester) async {
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(
+        tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+      );
+
+      final summary = RouteSummary(
+        id: 'route-1',
+        title: 'Çok uzun bir rota başlığı — taşma testinde gerçekten zorlasın',
+        categories: const [RouteCategory.nature],
+        mode: TravelMode.walk,
+        lengthM: 1200,
+        estDurationS: 900,
+        elevationGainM: 30,
+        starCount: 3,
+        commentCount: 1,
+        completionCount: 0,
+        distanceM: 250,
+        previewGeoJson: '{}',
+        createdAt: DateTime(2026),
+      );
+
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          discoveryResults: [summary],
+          routeDetails: {
+            'route-1': RouteDetail(
+              id: 'route-1',
+              creatorId: 'someone-else',
+              creatorUsername: 'someone_else',
+              title: summary.title,
+              description:
+                  'Uzun bir açıklama metni, satır sarmayı zorlamak için '
+                  'yeterince kelime içeriyor.',
+              categories: const [RouteCategory.nature],
+              mode: TravelMode.walk,
+              lengthM: 1200,
+              estDurationS: 900,
+              elevationGainM: 30,
+              starCount: 3,
+              commentCount: 1,
+              completionCount: 0,
+              createdAt: DateTime(2026),
+            ),
+          },
+          socialPort: _FakeSocialPort(
+            comments: [
+              RouteComment(
+                id: 'comment-1',
+                routeId: 'route-1',
+                authorId: 'someone-else',
+                authorUsername: 'someone_else',
+                body: 'Bu da taşma testine katkı sağlayan bir yorum metni.',
+                createdAt: DateTime(2026),
+                updatedAt: DateTime(2026),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Harita -> keşif.
+      await tester.tap(find.byIcon(Icons.explore));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Keşif -> rota detayı.
+      await tester.tap(find.text(summary.title).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Rota detayı -> profil (yazar linki).
+      await tester.tap(find.text('@someone_else').first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Türkçe (varsayılan) l10n metinleri render ediliyor', (
     tester,
   ) async {
