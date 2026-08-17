@@ -41,22 +41,11 @@ void main() {
   late _FakeConnectivityPort fakePort;
   late ProviderContainer container;
 
-  // Gerçek bir CI çalışmasında bu dosyadaki bir test sessizce 10 dakika
-  // (flutter test'in AutomatedTestWidgetsFlutterBinding'inin AYRI varsayılan
-  // timeout'u — package:test'in --timeout CLI bayrağından bağımsız, bkz.
-  // .github/workflows/ci.yml'nin Test adımı doc'u) boyunca askıda kaldı —
-  // kök neden henüz bulunamadı. Bunu SADECE bu dosyada (global bir
-  // flutter_test_config.dart yerine) ayarlıyoruz: global bir ayar
-  // TestWidgetsFlutterBinding'i paketteki TÜM test dosyalarına (gerçek ağ
-  // isteği yapan sync_providers_test.dart dahil) zorluyor ve o testlerin
-  // gerçek HTTP isteklerini sessizce 400'e düşürüyor — gerçek bir CI
-  // çalışmasıyla doğrulandı, bir regresyon olarak bulunup geri alındı.
-  setUpAll(() {
-    final binding = TestWidgetsFlutterBinding.ensureInitialized();
-    if (binding is AutomatedTestWidgetsFlutterBinding) {
-      binding.defaultTestTimeout = const Timeout(Duration(seconds: 30));
-    }
-  });
+  // Bu dosyadaki testlerin 30s timeout'u için bkz. bu dizindeki
+  // flutter_test_config.dart — setUpAll() içinden ayarlamak İŞE YARAMIYOR
+  // (gerçek bir CI çalışmasıyla doğrulandı: testWidgets() çağrıları
+  // main() sırasında, setUpAll'dan ÖNCE zaten kayıtlı varsayılan timeout'u
+  // kullanıyor).
 
   setUp(() {
     fakePort = _FakeConnectivityPort();
