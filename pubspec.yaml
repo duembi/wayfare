@@ -32,13 +32,26 @@ dev_dependencies:
 # oluyordu (denendi, doğrulandı — `melos:` dev_dependency'sini tamamen
 # kaldırmayı da denedim ama melos CLI'sı workspace'i TANIMAK için kendi
 # üzerine bir dependency olmasını şart koşuyor, o da başarısız oldu).
-# Bu override güvenli: melos her zaman global aktivasyonla (`dart pub
-# global activate melos`) çalıştırılıyor — kendi cli_util'ini kendi izole
-# paket önbelleğinde çözer, bu workspace'in lockfile'ındaki sürümü hiç
-# görmez. Workspace içindeki tek gerçek tüketici drift_dev (codegen,
-# runtime'da değil).
+#
+# İLK ÇÖZÜM (cli_util: 0.4.2) YANLIŞTI — Sprint 1.4'te gerçek CI
+# loglarıyla yakalandı: "melos her zaman global aktivasyonla izole
+# çalışır" varsayımı hatalıydı. `melos bootstrap`, workspace'i TANIMAK
+# için workspace'in KENDİ pubspec'inde bildirilen `melos: ^8.2.2`
+# sürümünü YEREL olarak da derliyor — bu derleme workspace'in ÇÖZÜLMÜŞ
+# bağımlılık grafiğini (yani BU override'ı) kullanıyor. cli_util'i
+# 0.4.2'ye zorlamak melos 8.2.2'nin kendi kodundaki `BaseDirectories`
+# (cli_util 0.5.0+'a özel) çağrısını derlemede patlatıyordu — yerelde
+# hiç görülmedi çünkü melos'un önceden derlenmiş global kopyası zaten
+# önbellekteydi, CI'nin temiz ortamında HER push'ta sessizce
+# başarısız oluyordu (gerçek `gh run list` ile yakalandı).
+#
+# Doğru yön: cli_util'i melos'un istediği 0.5.x'e zorla — drift_dev
+# 2.34.0'ın kendi bildirdiği `^0.4.0` kısıtı, gerçek build_runner
+# çalıştırmasıyla doğrulandığı üzere 0.5.x'e karşı da sorunsuz çalışıyor
+# (kısıt muhtemelen tutucu/güncellenmemiş, gerçek bir API uyumsuzluğu
+# değil).
 dependency_overrides:
-  cli_util: 0.4.2
+  cli_util: 0.5.2
 
 melos:
   # fvm ile pinlenen Flutter SDK'sını kullan (.fvmrc → 3.44.7)
