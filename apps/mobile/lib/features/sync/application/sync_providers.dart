@@ -13,6 +13,17 @@ final connectivityPortProvider = Provider<ConnectivityPort>((ref) {
   return ConnectivityAdapter();
 });
 
+/// Güncel bağlantı durumu — UI'da bir gösterge için (Sprint 1.4: "Bağlantı
+/// durumu göstergesi (UI'da açık, gizli değil)"). Anlık kontrolle başlar
+/// (`isConnected()`), sonra değişiklikleri yayınlamaya devam eder — bu
+/// sayede widget ilk build'te bile doğru durumu gösterir, "bağlantı
+/// DEĞİŞENE kadar bilinmiyor" boşluğu olmaz.
+final isConnectedProvider = StreamProvider<bool>((ref) async* {
+  final connectivity = ref.watch(connectivityPortProvider);
+  yield await connectivity.isConnected();
+  yield* connectivity.onConnectivityChanged();
+});
+
 /// Uygulama genelinde tek bir [AppDatabase] örneği.
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase.open();

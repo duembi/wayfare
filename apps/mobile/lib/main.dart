@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:routes/app/router.dart';
 import 'package:routes/app/shared_preferences_provider.dart';
 import 'package:routes/features/sync/application/sync_providers.dart';
+import 'package:routes/features/sync/presentation/connectivity_banner.dart';
 import 'package:routes/l10n/app_localizations.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -102,6 +103,15 @@ final class MyApp extends ConsumerWidget {
         // sessizce tr'ye değil, en'e düşüyoruz.
         return const Locale('en');
       },
+      // Bağlantı göstergesini her ekranın ÜSTÜNE, tek bir yerden ekler —
+      // her ekranın kendi build()'ine ayrı ayrı eklemek yerine (Sprint
+      // 1.4: "UI'da açık, gizli değil").
+      builder: (context, child) => Column(
+        children: [
+          const SafeArea(bottom: false, child: ConnectivityBanner()),
+          Expanded(child: child ?? const SizedBox.shrink()),
+        ],
+      ),
       routerConfig: router,
     );
   }

@@ -51,5 +51,6 @@
   "routeEditorFailureInvalidWaypoints": "Rota için en az 2 nokta gerekiyor.",
   "routeEditorFailureNoRouteFound": "Bu noktalar arasında bir rota bulunamadı.",
   "routeEditorFailureNetworkUnavailable": "İnternet bağlantısı yok. Rota hesaplanamadı.",
-  "routeEditorFailureUnknown": "Rota hesaplanırken bir şeyler ters gitti."
+  "routeEditorFailureUnknown": "Rota hesaplanırken bir şeyler ters gitti.",
+  "connectivityOfflineMessage": "Çevrimdışısın — değişiklikler bağlantı gelince otomatik senkronize edilecek."
 }

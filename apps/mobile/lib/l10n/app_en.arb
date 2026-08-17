@@ -42,5 +42,6 @@
   "routeEditorFailureInvalidWaypoints": "A route needs at least 2 points.",
   "routeEditorFailureNoRouteFound": "No route could be found between these points.",
   "routeEditorFailureNetworkUnavailable": "No internet connection. Couldn't calculate the route.",
-  "routeEditorFailureUnknown": "Something went wrong while calculating the route."
+  "routeEditorFailureUnknown": "Something went wrong while calculating the route.",
+  "connectivityOfflineMessage": "You're offline — changes will sync automatically once you're back online."
 }
