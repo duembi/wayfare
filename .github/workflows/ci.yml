@@ -68,31 +68,35 @@ jobs:
       # argümanlar (--exclude-tags, --timeout) geçirmemiz gerekiyor, built-in
       # `test` bunu desteklemiyor. `valhalla` etiketli testler CI'da HARİÇ
       # TUTULUYOR — gerçek Türkiye OSM grafiğini derlemek ~30dk sürüyor (Ç4),
-      # her push'ta pratik değil; bu testler sadece yerel `melos test`'te,
-      # gerçek Valhalla ayaktayken çalışır (bkz.
+      # her push'ta pratik değil; sadece yerel `melos test`'te, gerçek
+      # Valhalla ayaktayken çalışır (bkz.
       # valhalla_routing_adapter_test.dart'ın @Tags doc'u). `golden` etiketli
-      # testler de HARİÇ TUTULUYOR — design_system'ın golden PNG'leri macOS'te
-      # üretildi, Linux CI runner'ında font/anti-aliasing farkları yüzünden
-      # piksel piksel eşleşmiyor (gerçek bir CI çalışmasıyla doğrulandı, kod
-      # hatası değil — bkz. wf_button_golden_test.dart'ın @Tags doc'u).
-      # Supabase'e karşı olan testler (auth, sync) HARİÇ TUTULMUYOR — gerçek
-      # servis az önce başlatıldı.
+      # testler de HARİÇ TUTULUYOR — design_system'ın golden PNG'leri
+      # macOS'te üretildi, Linux CI runner'ında font/anti-aliasing farkları
+      # yüzünden piksel piksel eşleşmiyor (gerçek bir CI çalışmasıyla
+      # doğrulandı, kod hatası değil — bkz. wf_button_golden_test.dart'ın
+      # @Tags doc'u). Supabase'e karşı olan testler (auth, sync) HARİÇ
+      # TUTULMUYOR — gerçek servis az önce başlatıldı.
       #
-      # --timeout=30s: gerçek bir CI çalışmasında (run 32026227891, sonra
-      # 32028624910) connectivity_banner_test.dart'taki bir test sessizce
-      # 10 dakika (framework'ün `flutter test` varsayılanı) boyunca askıda
-      # kaldı — kök neden henüz bulunamadı. ÖNCE bunu `dart_test.yaml`
-      # (`timeout: 30s`) ile çözmeyi denedim ama işe yaramadı: `flutter
-      # test`, `dart test`'in aksine dart_test.yaml'ı OKUMUYOR (bilinen bir
-      # kısıtlama, bkz. flutter/flutter#62966 — gerçek bir CI çalışmasıyla
-      # doğrulandı, aynı hang aynı yerde tekrarladı). Doğru çözüm CLI
-      # bayrağı: `--timeout` hem `dart test` hem `flutter test` tarafından
-      # düzgün okunuyor. 30s bu projedeki en yavaş gerçek testten bile
-      # (<2s) bolca fazla, gerçek bir hang'i 10dk yerine <1dk'da yakalar.
+      # design_system --ignore: o paketteki TEK test türü şu an golden
+      # (yukarıda hariç tutuldu) — geriye HİÇ test kalmayınca `flutter test`
+      # "No tests match the requested tag selectors" ile exit code 79
+      # veriyor (gerçek bir CI çalışmasıyla doğrulandı). design_system'a
+      # gerçek (golden olmayan) bir test eklenince bu satır kaldırılmalı.
+      #
+      # --timeout=30s: package:test'in KENDİ per-test timeout'u — gerçek
+      # bir hang'i (varsa) CI'de dakikalar yerine saniyeler içinde
+      # yakalanabilir kılıyor. AYRICA connectivity_banner_test.dart'ın
+      # kendi dizinindeki flutter_test_config.dart'a bkz: flutter test'in
+      # WIDGET test binding'inin (AutomatedTestWidgetsFlutterBinding) bu
+      # bayraktan TAMAMEN BAĞIMSIZ, kendi 10 dakikalık varsayılan timeout'u
+      # var — üç ayrı gerçek CI çalışmasıyla doğrulandı (32026227891,
+      # 32028624910, 32032663900), sadece o dizine özel bir
+      # flutter_test_config.dart ile düzeltilebildi.
       - name: Test
         run: |
           melos exec --dir-exists=test --no-flutter -- "dart test --exclude-tags=valhalla,golden --timeout=30s"
-          melos exec --dir-exists=test --flutter -- "flutter test --exclude-tags=valhalla,golden --timeout=30s"
+          melos exec --dir-exists=test --flutter --ignore=design_system -- "flutter test --exclude-tags=valhalla,golden --timeout=30s"
 
   android-build:
     name: Android build (sadece main push, maliyet için)
