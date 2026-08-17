@@ -356,7 +356,10 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 
 ```
 FAZ:          1 — Faz 0 (Bölüm 1 / Ç1-Ç10) tamamlandı
-SPRINT:       1.4 (Offline-first senkronizasyon) tamamlandı — sıradaki sprint henüz belirlenmedi
+SPRINT:       1.4 (Offline-first senkronizasyon) tamamlandı; security-auditor
+              incelemesi de tamamlandı (2 KRİTİK + 1 YÜKSEK düzeltildi, 1 ORTA
+              bilerek docs/backlog.md'ye ertelendi) — Faz 1 artık kapalı,
+              sıradaki: Faz 2 planlaması
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (ADR-0006)
               Ödeme mimarisi 3 sağlayıcıya bölündü: RevenueCat (IAP) +
@@ -370,15 +373,97 @@ BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (
               §3'teki sqlcipher_flutter_libs artık gereksiz — Sprint 1.4'te
               SQLite3MultipleCiphers'a geçildi (bkz. app_database.dart), gerçek
               testle doğrulandı (PRAGMA cipher = chacha20)
-              [YENİ 2026-08-17] Bu makinede `flutter test`/`melos test` şu anda
-              GÜVENİLİR DEĞİL — frontend_server_aot derleyicisi bazen belirleyici
-              biçimde donuyor (CPU zamanı 10+ dakika ilerlemiyor). 7+ farklı
-              düzeltme denendi (süreç temizliği, önbellek silme, Docker'ı
-              durdurma, simülatörü kapatma) hiçbiri kalıcı çözmedi — muhtemelen
-              çok uzun süren bu oturumun biriktirdiği kaynak baskısı, kodla
-              ilgisi yok. connectivity_banner_test.dart bu yüzden ÇALIŞTIRILAMADI
-              (sadece `melos analyze` ile statik doğrulandı). Yeni bir oturumda
-              (makine yeniden başlatıldıktan sonra ideal) önce `melos test`
-              çalıştırıp bu testin gerçekten geçtiğini doğrula.
+              connectivity_banner_test.dart'ın 3 testi gerçek bir hang'e
+              sahip (kök neden bulunamadı, sadece 30s'ye sınırlandı — bkz.
+              aşağıdaki [2026-08-17] notu). ConnectivityBanner widget'ı /
+              isConnectedProvider (StreamProvider) / AnimatedSwitcher
+              üçlüsünde bir yerde gerçek bir sorun var, ileride araştırılıp
+              düzeltilmeli — o zamana kadar bu 3 test CI'da HER ZAMAN
+              kırmızı kalacak (bu beklenen, YENİ bir regresyon değil)
+              [2026-08-17] Bu makinede `flutter test`/`melos test` (TÜM paket
+              için tek seferde) şu anda GÜVENİLİR DEĞİL — frontend_server_aot
+              derleyicisi bazen belirleyici biçimde donuyor (CPU zamanı 10+
+              dakika ilerlemiyor). 7+ farklı düzeltme denendi (süreç temizliği,
+              önbellek silme, Docker'ı durdurma, simülatörü kapatma) hiçbiri
+              kalıcı çözmedi — muhtemelen bu makineye özgü bir kaynak/süreç
+              sorunu. Tek bir test dosyası çalıştırmak (`flutter test
+              path/to/test.dart`) bu sorunu YAŞAMIYOR gibi görünüyor (gerçek
+              CI ile karşılaştırma yapılırken doğrulandı) — güvenilmezlik
+              tüm-paket toplu çalıştırmaya özgü olabilir.
+
+              [2026-08-17] CI, Sprint 1.1'den beri (yaklaşık 20+ push) HER
+              ZAMAN sessizce başarısız oluyordu — hiç fark edilmemişti, gerçek
+              `gh run list` ile bu oturumda keşfedildi. Kök nedenler bulunup
+              düzeltildi (bkz. commit geçmişi 49b1be9 → 562a9ac):
+              1) `dependency_overrides: cli_util` yanlış yöne kilitlenmişti —
+                 melos 8.2.2'nin KENDİ workspace-yerel derlemesi (bkz. ADR
+                 gerektirmeyen ama gerçek bir keşif: melos, workspace'i
+                 tanımak için kendini de yerel olarak derliyor) cli_util
+                 0.5.0+ gerektiriyor.
+              2) `melos.sdkPath: .fvm/flutter_sdk` sadece yerelde anlamlı —
+                 CI'da fvm yok; `MELOS_SDK_PATH: auto` env değişkeni eklendi.
+              3) CI'da gerçek Supabase hiç ayağa kaldırılmıyordu — auth/sync
+                 testleri gerçek servise ihtiyaç duyuyor; `supabase/setup-cli`
+                 + `supabase start` eklendi.
+              4) connectivity_banner_test.dart'taki bir test gerçek CI'da
+                 sessizce 10 DAKİKA boyunca askıda kalıyordu (üç ayrı gerçek
+                 CI çalışmasıyla doğrulandı: 32026227891, sonra aynısı iki kez
+                 daha tekrarladı). Kök neden HÂLÂ BULUNAMADI — ama artık
+                 `apps/mobile/test/features/sync/presentation/flutter_test_config.dart`
+                 (SADECE o dizine özel — paket köküne konursa gerçek ağ
+                 isteği yapan testleri kırıyor, bkz. bu dosyanın kendi
+                 yorumu) ile 30 saniyeye sınırlandı. Bu bir düzeltme DEĞİL,
+                 bir güvenlik ağı — asıl hang hâlâ orada, sadece artık hızlı
+                 ve görünür başarısız oluyor. `dart_test.yaml` VE
+                 package:test'in `--timeout` CLI bayrağı bu spesifik hang'i
+                 ETKİLEMİYOR — flutter test'in AutomatedTestWidgetsFlutterBinding'i
+                 kendi ayrı 10dk varsayılan timeout'una sahip, ikisinden de
+                 bağımsız.
+              5) design_system'ın golden PNG testleri Linux CI'da (macOS'te
+                 üretildiler) piksel piksel eşleşmiyor — `@Tags(['golden'])`
+                 ile CI'dan hariç tutuldu, ki bu da design_system'ı Test
+                 adımında `--ignore=design_system` ile tamamen atlamayı
+                 gerektirdi (o paketteki TEK test türü golden).
+              CI artık ~7-8 dakikada güvenilir şekilde tamamlanıyor, tek
+              KALICI (CI altyapısı değil, gerçek ürün kodu) başarısızlık
+              connectivity_banner_test.dart'ın 3 testi — bkz. BİLİNEN BORÇ.
+
+              [2026-08-17] security-auditor, Sprint 1.4 çıktısını inceledi,
+              4 bulgu buldu, 3'ü bu PR'da düzeltildi (regresyon testleriyle
+              doğrulandı — `flutter test` + `supabase test db`, gerçek yerel
+              Supabase'e karşı):
+              1) KRİTİK: `route_drafts.sqlite` (ham, budanmamış waypoint
+                 enlem/boylamları) şifresizdi — Sprint 1.4 sadece
+                 `AppDatabase`'i şifreledi, bu ayrı Drift DB'yi unuttu. Artık
+                 aynı SQLite3MultipleCiphers mekanizmasıyla, ama BAĞIMSIZ bir
+                 anahtarla şifreli (bkz. database_encryption_key.dart'ın
+                 storageKey parametresi).
+              2) KRİTİK: `before_route_save` trigger'ı budamayı sadece
+                 draft→published GEÇİŞİNDE tetikliyordu — zaten yayınlanmış
+                 bir rotaya PostgREST üzerinden budanmamış geom PATCH etmek
+                 budamayı atlayıp ev adresini sızdırabiliyordu. Artık
+                 `old.geom is distinct from new.geom` da tetikliyor.
+              3) YÜKSEK: `grant update on routes` sütun kısıtlaması yoktu —
+                 rota sahibi kendi hotness/star_count/comment_count/
+                 completion_count'unu doğrudan PATCH ile manipüle edebiliyordu
+                 (sahte sosyal kanıt). Sütun-seviyeli GRANT'e geçildi. NOT:
+                 ilk denemede id/creator_id grant listesine EKLENMEMİŞTİ —
+                 gerçek Supabase'e karşı test edilince PostgREST'in
+                 `.upsert()` için ürettiği `ON CONFLICT DO UPDATE`'in payload'daki
+                 HER sütunu (id/creator_id dahil, değişmese bile) SET
+                 listesine koyduğu ortaya çıktı, bu yüzden ikisi de eklendi
+                 (güvenli — id zaten conflict target, creator_id `with check
+                 (creator_id = auth.uid())` ile korunuyor). Ders: RLS/GRANT
+                 değişikliklerini gerçek `.upsert()` çağrısına karşı test
+                 etmeden "sütunu daralttım, güvenli" varsaymak yanlış çıktı.
+              4) ORTA, BİLEREK DÜZELTİLMEDİ: `_upsertDraftRoute`'un "her zaman
+                 kendi aktif taslağı" varsayımı kodda garanti edilmiyor — OS
+                 yedekleme/geri yükleme sonrası draftId çakışması teorik
+                 olarak sessiz veri kaybına yol açabilir. Detay ve iki
+                 çözüm önerisi docs/backlog.md'de.
+              Yeni regresyon testleri: apps/mobile/test/features/sync/data/
+              database_encryption_key_test.dart (bağımsız anahtar), ve
+              infra/supabase/tests/routes_rls_test.sql (budama bypass +
+              hotness manipülasyonu, ikisi de pgTAP ile).
 ```
 *(Her faz geçişinde bu bloğu güncelle.)*

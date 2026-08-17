@@ -112,6 +112,18 @@ create trigger routes_set_updated_at
 -- Her INSERT/UPDATE'te (sadece yayınlamada değil) çalışır çünkü Sprint 1.3
 -- spesifikasyonu "kaydetmeden önce hem geom hem geom_preview üret" diyor —
 -- taslak kaydederken de editör önizlemesi güncel kalmalı.
+--
+-- [security-auditor bulgusu, KRİTİK, düzeltildi] Önceki koşul sadece
+-- draft→published GEÇİŞİNDE budama uyguluyordu (old.status IS DISTINCT FROM
+-- 'published'). Zaten yayınlanmış bir rotaya (old.status = new.status =
+-- 'published') doğrudan PostgREST üzerinden yeni, budanmamış bir geom PATCH
+-- edilirse bu koşul false oluyordu — budama ATLANIYOR, ama geom_preview
+-- koşulsuz üretildiğinden budanmamış uç noktaları (ev adresi) sızdırıyordu.
+-- RLS sadece creator_id kontrol ediyor, geom/status'e dokunmuyor — yani
+-- kullanıcının KENDİ rotası üzerinde bu her zaman mümkündü. Düzeltme: geom
+-- gerçekten DEĞİŞMİŞSE (old.geom IS DISTINCT FROM new.geom) da tetikle —
+-- aynı geom'un tekrar gönderilmesi (idempotent resync) zaten-budanmış
+-- değeri tekrar budamaz çünkü IS DISTINCT FROM bu durumda false döner.
 create or replace function public.before_route_save()
 returns trigger
 language plpgsql
@@ -123,7 +135,11 @@ declare
   end_fraction double precision;
 begin
   if new.status = 'published'
-    and (tg_op = 'INSERT' or old.status is distinct from 'published')
+    and (
+      tg_op = 'INSERT'
+      or old.status is distinct from 'published'
+      or old.geom is distinct from new.geom
+    )
   then
     total_m := ST_Length(new.geom);
     trim_m := least(150, total_m * 0.4);
@@ -177,5 +193,34 @@ create policy "routes_delete_own"
 
 -- Ç8'de bulunan gerçek gereklilik: GRANT olmadan RLS politikaları hiç
 -- değerlendirilmiyor, "permission denied for table" ile daha erken reddedilir.
-grant select, insert, update, delete on routes to authenticated;
+--
+-- [security-auditor bulgusu, YÜKSEK, düzeltildi] Tablo-seviyeli
+-- `grant update` (sütun kısıtlaması olmadan) + routes_update_own politikası
+-- (sadece creator_id kontrol ediyor, sütun kısıtlamıyor) birlikte, bir
+-- kullanıcının KENDİ rotasındaki star_count/comment_count/completion_count/
+-- hotness sütunlarını doğrudan PATCH ile istediği değere set edebilmesine
+-- izin veriyordu — keşif sıralamasını (hotness) manipüle edip sahte sosyal
+-- kanıt üretebilirdi. Bu sayaçlar SADECE trigger/RPC ile (yıldızlama/yorum
+-- olayında, Faz 2) güncellenmeli. Sütun-seviyeli GRANT ile UPDATE'i
+-- kullanıcının meşru olarak değiştirebileceği alanlara indirgiyoruz;
+-- created_at/updated_at zaten kendi trigger'ıyla yönetiliyor, generated
+-- sütunlar (start_point/bbox/length_m) Postgres tarafından zaten GRANT'e
+-- kapalı.
+--
+-- [düzeltme, aynı PR] `id` ve `creator_id` de listede — sync_providers.dart
+-- `.upsert(...)` kullanıyor, ve PostgREST'in ürettiği
+-- `ON CONFLICT (id) DO UPDATE SET ...`, payload'daki HER sütunu (id/
+-- creator_id dahil, değeri değişmese bile) SET listesine koyuyor — Postgres
+-- bu sütunlarda da UPDATE ayrıcalığı arıyor (gerçek yerel Supabase'e karşı
+-- doğrulandı, ilk denemede "permission denied for table routes" verdi).
+-- Bu güvenli: id zaten ON CONFLICT'in eşleştirme hedefi (EXCLUDED.id her
+-- zaman mevcut satırın id'siyle aynı, gerçek bir değişiklik mümkün değil);
+-- creator_id ise `routes_update_own`'un `with check (creator_id =
+-- auth.uid())`'i tarafından korunuyor — kullanıcı SADECE kendi uid'ini
+-- yazabilir, başkasına devredemez.
+grant select, insert, delete on routes to authenticated;
+grant update (
+  id, creator_id, title, description, categories, mode, geom, status,
+  elevation_gain_m, est_duration_s
+) on routes to authenticated;
 grant select on routes to anon;

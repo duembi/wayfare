@@ -60,13 +60,25 @@ final outboxSyncServiceProvider = Provider<OutboxSyncService>((ref) {
 ///
 /// ÇAKIŞMA POLİTİKASI (Sprint 1.4): bu işlem `resolveConflict`'i (bkz.
 /// packages/core/lib/logic/conflict_resolution.dart) BİLEREK çağırmaz —
-/// outbox'a kuyruklanan her `'upsert_draft_route'` taşınımı gereği
-/// kullanıcının O AN düzenlediği kendi taslağıdır, yani politikanın
-/// "kendi taslağı istisnası" her zaman geçerli ve sonuç hep
-/// `ConflictWinner.local` olacaktır — bunu doğrulamak için ekstra bir
-/// sunucu SELECT'i eklemek saf ek yük olurdu. `resolveConflict`, Faz
-/// 2'de başka kullanıcıların rotaları `RoutesCache`'e çekilirken
-/// (gerçek bir çakışma ihtimali olduğunda) kullanılacak.
+/// outbox'a kuyruklanan her `'upsert_draft_route'` taşınımının kullanıcının
+/// O AN düzenlediği kendi taslağı olduğu VARSAYILIYOR (yani
+/// `isOwnActiveDraft: true`, sonuç hep `ConflictWinner.local`).
+///
+/// [security-auditor bulgusu, ORTA, DÜZELTİLMEDİ — bkz. docs/backlog.md]
+/// Bu varsayım kodda GARANTİ EDİLMİYOR. `draftId` cihaz başına
+/// SharedPreferences'ta üretildiği için normal kurulumlarda çakışmaz, ama
+/// OS düzeyi yedekleme/geri yükleme (iOS/Android, ikisi de varsayılan açık)
+/// bekleyen bir outbox girdisini + draftId'yi BİREBİR başka bir cihaza
+/// taşıyabilir — bu durumda burada yazılan (muhtemelen eski) veri, o
+/// draftId'ye ait DAHA YENİ bir sunucu satırını sessizce ezebilir. Bilinen,
+/// kabul edilmiş risk — düzeltmesi (sunucu updated_at kontrolü VEYA
+/// yedekten hariç tutma) ayrı bir sprint'te ele alınacak, docs/backlog.md'de
+/// detaylı. `resolveConflict()`'i olduğu gibi buraya eklemek TEK BAŞINA hiçbir
+/// şey düzeltmez — `isOwnActiveDraft: true` iken zaten koşulsuz
+/// `ConflictWinner.local` döner; kırık olan bu bayrağın doğrulanmadan
+/// varsayılması, fonksiyonun çağrılıp çağrılmaması değil. `resolveConflict`,
+/// Faz 2'de başka kullanıcıların rotaları `RoutesCache`'e çekilirken (gerçek
+/// bir çakışma ihtimali olduğunda, isOwnActiveDraft: false) kullanılacak.
 Future<void> _upsertDraftRoute(Map<String, dynamic> payload, Ref ref) async {
   final userId = ref.read(authPortProvider).currentUser?.id;
   if (userId == null) {
