@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:routes/app/shared_preferences_provider.dart';
 import 'package:routes/app/supabase_providers.dart';
+import 'package:routes/features/discovery/application/discovery_providers.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,8 +76,38 @@ final class _FakeGrantedLocationPort implements LocationPort {
   Stream<LatLng> positionStream() => const Stream.empty();
 }
 
+/// Sabit (boş veya sabit) sonuç döndüren sahte port — Sprint 2.1'in keşif
+/// ekranını `Supabase.instance.client`'ı hiç initialize etmeden (bu
+/// testler main.dart'ı Supabase.initialize() ÇAĞIRMADAN pump ediyor)
+/// test edebilmek için.
+final class _FakeRoutesPort implements RoutesPort {
+  const _FakeRoutesPort(this._results);
+
+  final List<RouteSummary> _results;
+
+  @override
+  Future<Result<List<RouteSummary>, RoutesFailure>> discoverRoutes({
+    required LatLng near,
+    TravelMode? mode,
+    Set<RouteCategory> categories = const {},
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final filtered = _results.where((route) {
+      if (mode != null && route.mode != mode) return false;
+      if (categories.isNotEmpty && !categories.any(route.categories.contains)) {
+        return false;
+      }
+      return true;
+    }).toList();
+    return Ok(filtered);
+  }
+}
+
 void main() {
-  Future<Widget> buildAuthenticatedApp() async {
+  Future<Widget> buildAuthenticatedApp({
+    List<RouteSummary> discoveryResults = const [],
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
@@ -84,6 +115,9 @@ void main() {
       overrides: [
         authPortProvider.overrideWithValue(_FakeSignedInAuthPort()),
         locationPortProvider.overrideWithValue(_FakeGrantedLocationPort()),
+        routesPortProvider.overrideWithValue(
+          _FakeRoutesPort(discoveryResults),
+        ),
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],
       child: const MyApp(),
@@ -98,6 +132,67 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.my_location), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'harita ekranındaki "keşfet" düğmesi keşif ekranını açar, sonuç yoksa '
+    'boş durumu gösterir, filtre çipine dokunmak çökmez (Sprint 2.1)',
+    (tester) async {
+      // l10n string'lerini sınadığımız için (route title gibi
+      // lokale-bağımsız bir şey değil) locale'i açıkça sabitliyoruz — bkz.
+      // aşağıdaki "Türkçe (varsayılan)" testinin aynı gerekçeli notu.
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(await buildAuthenticatedApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.explore));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Keşfet'), findsWidgets);
+      expect(find.text('Bu filtrelerle rota bulunamadı'), findsOneWidget);
+
+      // Bir mod çip'ine dokunmak (filtreyi değiştirip yeniden sorgulamak)
+      // widget ağacını çökertmemeli.
+      await tester.tap(find.text('Yürüyüş'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'keşif ekranı gerçek bir sonucu kart olarak gösterir (Sprint 2.1)',
+    (tester) async {
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          discoveryResults: [
+            RouteSummary(
+              id: 'route-1',
+              title: 'Test rotası',
+              categories: const [RouteCategory.nature],
+              mode: TravelMode.walk,
+              lengthM: 1200,
+              estDurationS: 900,
+              elevationGainM: 30,
+              starCount: 0,
+              commentCount: 0,
+              completionCount: 0,
+              distanceM: 250,
+              previewGeoJson: '{}',
+              createdAt: DateTime(2026),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.explore));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test rotası'), findsOneWidget);
     },
   );
 

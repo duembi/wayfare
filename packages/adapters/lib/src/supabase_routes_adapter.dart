@@ -1,0 +1,94 @@
+import 'dart:io';
+
+import 'package:core/core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// [RoutesPort]'un Supabase implementasyonu — `discover_routes` RPC'sini
+/// çağırır (bkz. `infra/supabase/migrations/0004_discover_routes.sql`).
+/// PostgREST'in `.from()` filtre sözdizimi `ST_DWithin` gibi PostGIS
+/// fonksiyonlarını desteklemediği için RPC gerekiyor (repodaki ilk
+/// `.rpc()` kullanımı).
+final class SupabaseRoutesAdapter implements RoutesPort {
+  /// Verilen Supabase istemcisi üzerinden çalışan bir adapter oluşturur.
+  const SupabaseRoutesAdapter(this._client);
+
+  final SupabaseClient _client;
+
+  @override
+  Future<Result<List<RouteSummary>, RoutesFailure>> discoverRoutes({
+    required LatLng near,
+    TravelMode? mode,
+    Set<RouteCategory> categories = const {},
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'discover_routes',
+        params: {
+          'p_lng': near.longitude,
+          'p_lat': near.latitude,
+          if (mode != null) 'p_mode': _modeToDb(mode),
+          if (categories.isNotEmpty)
+            'p_categories': [
+              for (final category in categories) _categoryToDb(category),
+            ],
+          'p_limit': limit,
+          'p_offset': offset,
+        },
+      );
+
+      return Ok([
+        for (final row in rows.cast<Map<String, dynamic>>()) _toSummary(row),
+      ]);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  RouteSummary _toSummary(Map<String, dynamic> row) {
+    return RouteSummary(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      categories: [
+        for (final value in (row['categories'] as List<dynamic>).cast<String>())
+          _categoryFromDb(value),
+      ],
+      mode: _modeFromDb(row['mode'] as String),
+      lengthM: (row['length_m'] as num).toDouble(),
+      estDurationS: (row['est_duration_s'] as num?)?.toInt(),
+      elevationGainM: (row['elevation_gain_m'] as num?)?.toDouble(),
+      starCount: row['star_count'] as int,
+      commentCount: row['comment_count'] as int,
+      completionCount: row['completion_count'] as int,
+      distanceM: (row['distance_m'] as num).toDouble(),
+      previewGeoJson: row['preview_geojson'] as String,
+      createdAt: DateTime.parse(row['created_at'] as String),
+    );
+  }
+
+  String _modeToDb(TravelMode mode) => switch (mode) {
+    TravelMode.walk => 'walk',
+    TravelMode.bike => 'bike',
+    TravelMode.scooter => 'scooter',
+  };
+
+  TravelMode _modeFromDb(String value) => switch (value) {
+    'walk' => TravelMode.walk,
+    'bike' => TravelMode.bike,
+    'scooter' => TravelMode.scooter,
+    _ => throw ArgumentError('Bilinmeyen travel_mode: $value'),
+  };
+
+  String _categoryToDb(RouteCategory category) => category.name;
+
+  RouteCategory _categoryFromDb(String value) =>
+      RouteCategory.values.firstWhere(
+        (category) => category.name == value,
+        orElse: () => throw ArgumentError('Bilinmeyen route_category: $value'),
+      );
+}

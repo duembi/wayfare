@@ -85,3 +85,28 @@
       Bilerek bu PR'da düzeltilmedi — (1) gerçek bir sunucu round-trip'i + dikkatli test
       gerektiriyor, (2) native Android/iOS proje dosyalarına dokunuyor; ikisi de mevcut,
       test edilmiş senkron akışını riske atmadan ayrı bir sprint'te ele alınmalı.
+
+## Faz 2, Sprint 2.1 — keşif sorgusu, bilerek kapsam dışı bırakılanlar
+- [ ] **`discover_routes` RPC'sinin sabit 15km arama yarıçapı** (`p_radius_m` varsayılanı,
+      bkz. `0004_discover_routes.sql`) filtre akışında kullanıcıya hiç açık değil.
+      Öneri: kategori çip'lerinin yanına bir mesafe slider'ı eklenmeli — Faz 2'nin
+      sonraki bir sprint'inde, gerçek kullanıcı geri bildirimiyle (varsayılan 15km'nin
+      şehir içi/kırsal kullanım için doğru olup olmadığı henüz bilinmiyor).
+- [ ] **`discover_routes` basit `LIMIT/OFFSET` sayfalama kullanıyor**, keyset (`WHERE
+      hotness < $son_görülen`) değil — mevcut veri hacminde (birkaç bin rota) sorun
+      değil, ama OFFSET büyüdükçe Postgres'in atlanan satırları hâlâ tarayıp atması
+      pahalılaşır. Gerçek kullanıcı verisiyle sayfa sayısı büyüdüğünde keyset'e
+      geçilmeli.
+- [ ] **Kişiselleştirme skoru uygulanmadı** (docs/01_MIMARI_VE_TEKNOLOJI.md §2.2:
+      `final = 0.5×hotness + 0.3×proximity_score + 0.2×affinity_score`, ağırlıklar
+      config'ten okunabilir, A/B test edilebilir). `affinity_score` sosyal grafiğe
+      (takip edilenler, Faz 4) bağımlı — o olmadan yarım bir kişiselleştirme formülü
+      kurmak gerçek sinyal taşımaz. Faz 4'ten sonra, gerçek `affinity_score` girdisi
+      varken ele alınmalı.
+- [ ] **`hotness`'ın gerçek formülü** (`wilson_lower_bound(star_count, view_count) ×
+      time_decay(age_hours)`, saatte bir `pg_cron` ile toplu güncellenen) Sprint
+      2.1'de YAZILMADI — `discover_routes` şimdilik `hotness DESC, created_at DESC`
+      ile sıralıyor ama `hotness` sütunu herkeste 0 (`star_count`, yıldızlama Sprint
+      2.2'de gelene kadar, hiç anlamlı veri taşımıyor; `view_count` sütunu da hiç
+      yok). Sprint 2.2'de yıldızlama ile birlikte ele alınmalı — kullanıcı ile
+      netleştirildi (bkz. bu sprint'in Claude Code oturumu).

@@ -355,11 +355,15 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 ## 11. Mevcut durum
 
 ```
-FAZ:          1 — Faz 0 (Bölüm 1 / Ç1-Ç10) tamamlandı
-SPRINT:       1.4 (Offline-first senkronizasyon) tamamlandı; security-auditor
-              incelemesi de tamamlandı (2 KRİTİK + 1 YÜKSEK düzeltildi, 1 ORTA
-              bilerek docs/backlog.md'ye ertelendi) — Faz 1 artık kapalı,
-              sıradaki: Faz 2 planlaması
+FAZ:          2 — Keşif ve sosyal sinyal (Faz 1 tamamen kapalı)
+SPRINT:       2.1 (Keşif ve filtre) tamamlandı — mod/kategori filtreli,
+              konum bazlı `discover_routes` RPC'si (`ST_DWithin`, GIST/GIN
+              indeksli), `RoutesPort`/`SupabaseRoutesAdapter`, keşif ekranı
+              (mod→kategori çip'leri + canlı sonuç listesi). `hotness`
+              sıralaması İSKELET (herkeste 0, `created_at DESC` ikincil) —
+              gerçek wilson-score formülü Sprint 2.2'de (yıldızlama ile
+              birlikte, bkz. docs/backlog.md). Sıradaki: Sprint 2.2 (sosyal
+              sinyal — yıldızlama, yorumlar, moderasyon iskeleti)
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: Ürün adı kesinleşmedi — beta öncesi karara bağlanacak (ADR-0006)
               Ödeme mimarisi 3 sağlayıcıya bölündü: RevenueCat (IAP) +

@@ -38,6 +38,7 @@
   "locationRetryButton": "Tekrar dene",
   "mapCenterOnMeTooltip": "Beni ortala",
   "mapDrawRouteTooltip": "Rota çiz",
+  "mapDiscoverTooltip": "Keşfet",
   "routeEditorTitle": "Rota çiz",
   "routeEditorEmptyHint": "Başlamak için haritaya dokun",
   "routeEditorUndoTooltip": "Geri al",
@@ -52,5 +53,18 @@
   "routeEditorFailureNoRouteFound": "Bu noktalar arasında bir rota bulunamadı.",
   "routeEditorFailureNetworkUnavailable": "İnternet bağlantısı yok. Rota hesaplanamadı.",
   "routeEditorFailureUnknown": "Rota hesaplanırken bir şeyler ters gitti.",
-  "connectivityOfflineMessage": "Çevrimdışısın — değişiklikler bağlantı gelince otomatik senkronize edilecek."
+  "connectivityOfflineMessage": "Çevrimdışısın — değişiklikler bağlantı gelince otomatik senkronize edilecek.",
+  "discoveryTitle": "Keşfet",
+  "discoveryModeAll": "Hepsi",
+  "discoveryCategoryNature": "Doğa",
+  "discoveryCategoryCulture": "Kültür",
+  "discoveryCategoryFashion": "Moda",
+  "discoveryCategoryArt": "Sanat",
+  "discoveryCategoryFood": "Yemek",
+  "discoveryCategoryHistory": "Tarih",
+  "discoveryCategoryNightlife": "Gece hayatı",
+  "discoveryDistanceAwayLabel": "Uzaklık",
+  "discoveryEmptyHint": "Bu filtrelerle rota bulunamadı",
+  "discoveryFailureNetworkUnavailable": "İnternet bağlantısı yok. Rotalar yüklenemedi.",
+  "discoveryFailureUnknown": "Rotalar yüklenirken bir şeyler ters gitti."
 }

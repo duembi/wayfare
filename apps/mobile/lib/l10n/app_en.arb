@@ -29,6 +29,7 @@
   "locationRetryButton": "Try again",
   "mapCenterOnMeTooltip": "Center on me",
   "mapDrawRouteTooltip": "Draw route",
+  "mapDiscoverTooltip": "Discover",
   "routeEditorTitle": "Draw route",
   "routeEditorEmptyHint": "Tap the map to get started",
   "routeEditorUndoTooltip": "Undo",
@@ -43,5 +44,18 @@
   "routeEditorFailureNoRouteFound": "No route could be found between these points.",
   "routeEditorFailureNetworkUnavailable": "No internet connection. Couldn't calculate the route.",
   "routeEditorFailureUnknown": "Something went wrong while calculating the route.",
-  "connectivityOfflineMessage": "You're offline — changes will sync automatically once you're back online."
+  "connectivityOfflineMessage": "You're offline — changes will sync automatically once you're back online.",
+  "discoveryTitle": "Discover",
+  "discoveryModeAll": "All",
+  "discoveryCategoryNature": "Nature",
+  "discoveryCategoryCulture": "Culture",
+  "discoveryCategoryFashion": "Fashion",
+  "discoveryCategoryArt": "Art",
+  "discoveryCategoryFood": "Food",
+  "discoveryCategoryHistory": "History",
+  "discoveryCategoryNightlife": "Nightlife",
+  "discoveryDistanceAwayLabel": "Away",
+  "discoveryEmptyHint": "No routes found with these filters",
+  "discoveryFailureNetworkUnavailable": "No internet connection. Couldn't load routes.",
+  "discoveryFailureUnknown": "Something went wrong while loading routes."
 }

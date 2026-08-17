@@ -110,6 +110,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ),
                 const SizedBox(height: WfSpacing.sm),
                 FloatingActionButton(
+                  heroTag: 'discover',
+                  tooltip: l10n.mapDiscoverTooltip,
+                  onPressed: () => context.push('/discover'),
+                  child: const Icon(Icons.explore),
+                ),
+                const SizedBox(height: WfSpacing.sm),
+                FloatingActionButton(
                   heroTag: 'centerOnMe',
                   tooltip: l10n.mapCenterOnMeTooltip,
                   onPressed: _centerOnMe,

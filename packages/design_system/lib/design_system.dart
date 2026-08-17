@@ -5,6 +5,7 @@
 /// çekirdekten ayırdığında (CLAUDE.md §3) migration tek noktadan yapılabilsin.
 library;
 
+export 'src/format/format.dart';
 export 'src/theme/theme.dart';
 export 'src/tokens/tokens.dart';
 export 'src/widgets/widgets.dart';

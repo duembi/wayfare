@@ -1,0 +1,118 @@
+import 'package:adapters/adapters.dart';
+import 'package:core/core.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
+
+// `infra/supabase` altında yerel bir Supabase çalışıyor olmalı
+// (`supabase start`) — bu testler gerçek `discover_routes` RPC'sini çağırır
+// (bkz. `infra/supabase/migrations/0004_discover_routes.sql`), mock değil.
+// Draft'ların hiç sızmadığı ve filtrelerin doğru çalıştığı KRİTİK
+// doğrulama zaten pgTAP'ta (`infra/supabase/tests/discover_routes_test.sql`)
+// — bu test sadece Dart tarafındaki RPC çağrısı/parametre eşlemesi/satır
+// map'lemesinin gerçekten çalıştığını kanıtlıyor.
+const _url = 'http://127.0.0.1:54321';
+const _anonKey =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'
+    'eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.'
+    'CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
+
+void main() {
+  late SupabaseClient client;
+  late SupabaseRoutesAdapter adapter;
+
+  const origin = LatLng(latitude: 41, longitude: 29);
+
+  setUp(() {
+    client = SupabaseClient(
+      _url,
+      _anonKey,
+      authOptions: const AuthClientOptions(
+        authFlowType: AuthFlowType.implicit,
+      ),
+    );
+    adapter = SupabaseRoutesAdapter(client);
+  });
+
+  tearDown(() async {
+    await client.dispose();
+  });
+
+  String uniqueEmail() =>
+      'routes-adapter-test-'
+      '${DateTime.now().microsecondsSinceEpoch}@example.com';
+
+  Future<String> signUpAndCreateRoute({
+    required String title,
+    required String mode,
+    required List<String> categories,
+  }) async {
+    final signUpResult = await SupabaseAuthAdapter(
+      client,
+    ).signUpWithEmail(email: uniqueEmail(), password: 'StrongPass123!');
+    final userId = signUpResult.valueOrNull!.id;
+
+    final row = await client
+        .from('routes')
+        .insert({
+          'creator_id': userId,
+          'title': title,
+          'mode': mode,
+          'categories': categories,
+          'status': 'published',
+          'geom': 'SRID=4326;LINESTRING Z(29.0 41.0 0, 29.001 41.01 0)',
+        })
+        .select()
+        .single();
+    return row['id'] as String;
+  }
+
+  test(
+    'discoverRoutes yakındaki yayınlanmış rotayı doğru alanlarla döner',
+    () async {
+      final routeId = await signUpAndCreateRoute(
+        title: 'Adapter testi - doğa yürüyüşü',
+        mode: 'walk',
+        categories: ['nature'],
+      );
+
+      final result = await adapter.discoverRoutes(
+        near: origin,
+        mode: TravelMode.walk,
+      );
+
+      expect(result.isOk, isTrue);
+      final match = result.valueOrNull!.firstWhere((r) => r.id == routeId);
+      expect(match.title, 'Adapter testi - doğa yürüyüşü');
+      expect(match.mode, TravelMode.walk);
+      expect(match.categories, [RouteCategory.nature]);
+      expect(match.lengthM, greaterThan(0));
+      // `before_route_save` trigger'ı yayınlanan rotanın uçlarını 150m
+      // budar (gizlilik, bkz. 0003_routes.sql) — bu yüzden `start_point`
+      // origin'in TAM üstünde değil, ~150m kadar kayık. Burada test edilen
+      // pruning matematiği değil (o zaten pgTAP'ta), adapter'ın
+      // `distance_m`'i doğru okuyup taşıdığı — 1km'lik kısa test rotası
+      // için makul bir üst sınır yeterli.
+      expect(match.distanceM, lessThan(1000));
+
+      await client.from('routes').delete().eq('id', routeId);
+    },
+  );
+
+  test('discoverRoutes mod filtresine uymayan rotayı hariç tutar', () async {
+    final routeId = await signUpAndCreateRoute(
+      title: 'Adapter testi - bisiklet',
+      mode: 'bike',
+      categories: ['culture'],
+    );
+
+    final result = await adapter.discoverRoutes(
+      near: origin,
+      mode: TravelMode.walk,
+    );
+
+    expect(result.isOk, isTrue);
+    expect(result.valueOrNull!.any((r) => r.id == routeId), isFalse);
+
+    await client.from('routes').delete().eq('id', routeId);
+  });
+}
