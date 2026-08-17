@@ -1,0 +1,5 @@
+# bkz. apps/mobile/dart_test.yaml doc'u — aynı gerekçe, tüm workspace
+# paketlerinde tutarlı bir güvenlik ağı için. Valhalla'ya karşı gerçek bir
+# rota isteği bile normalde birkaç saniyeyi geçmiyor (Ç4'te ölçüldü) — 30s
+# bolca pay bırakıyor.
+timeout: 30s

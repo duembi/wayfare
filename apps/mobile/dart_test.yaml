@@ -1,0 +1,9 @@
+# Varsayılan test zaman aşımı 30s'ye düşürüldü (framework varsayılanı 30dk,
+# `flutter test` içinse fiilen 10dk). Gerçek bir CI çalışmasında
+# connectivity_banner_test.dart'taki bir test 10 dakika boyunca sessizce
+# askıda kaldı (bkz. TimeoutException after 0:10:00.000000, gh run
+# 32026227891) — kök neden henüz bulunamadı, ama bir testin CI'yi 10 dakika
+# boyunca sessizce bloke etmesi kabul edilemez. 30s hem gerçek bir hang'i
+# hızlıca yakalar hem de bu projedeki normal testler için fazlasıyla yeterli
+# (en yavaş gerçek test bile <2s, bkz. aynı CI run'ının geri kalan logu).
+timeout: 30s
