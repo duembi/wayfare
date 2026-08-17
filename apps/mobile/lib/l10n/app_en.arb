@@ -30,6 +30,7 @@
   "mapCenterOnMeTooltip": "Center on me",
   "mapDrawRouteTooltip": "Draw route",
   "mapDiscoverTooltip": "Discover",
+  "mapMyProfileTooltip": "My profile",
   "routeEditorTitle": "Draw route",
   "routeEditorEmptyHint": "Tap the map to get started",
   "routeEditorUndoTooltip": "Undo",
@@ -64,6 +65,7 @@
   "routeDetailUnstarTooltip": "Unstar",
   "routeDetailCommentsTitle": "Comments",
   "routeDetailCommentHint": "Write a comment…",
+  "routeDetailSendCommentTooltip": "Send comment",
   "routeDetailNoComments": "No comments yet",
   "routeDetailDeleteCommentTooltip": "Delete comment",
   "routeDetailMenuReport": "Report",
@@ -78,5 +80,10 @@
   "routeDetailBlockedSnackbar": "User blocked",
   "socialFailureNetworkUnavailable": "No internet connection. Please try again.",
   "socialFailureNotAllowed": "This action isn't allowed.",
-  "socialFailureUnknown": "Something went wrong. Please try again."
+  "socialFailureUnknown": "Something went wrong. Please try again.",
+  "profileNoRoutes": "No routes yet",
+  "profileDraftBadge": "Draft",
+  "profileFailureNetworkUnavailable": "No internet connection. Couldn't load profile.",
+  "profileFailureNotFound": "This user could not be found.",
+  "profileFailureUnknown": "Something went wrong while loading the profile."
 }

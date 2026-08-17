@@ -39,6 +39,7 @@
   "mapCenterOnMeTooltip": "Beni ortala",
   "mapDrawRouteTooltip": "Rota çiz",
   "mapDiscoverTooltip": "Keşfet",
+  "mapMyProfileTooltip": "Profilim",
   "routeEditorTitle": "Rota çiz",
   "routeEditorEmptyHint": "Başlamak için haritaya dokun",
   "routeEditorUndoTooltip": "Geri al",
@@ -73,6 +74,7 @@
   "routeDetailUnstarTooltip": "Yıldızı geri çek",
   "routeDetailCommentsTitle": "Yorumlar",
   "routeDetailCommentHint": "Yorum yaz…",
+  "routeDetailSendCommentTooltip": "Yorumu gönder",
   "routeDetailNoComments": "Henüz yorum yok",
   "routeDetailDeleteCommentTooltip": "Yorumu sil",
   "routeDetailMenuReport": "Rapor et",
@@ -87,5 +89,10 @@
   "routeDetailBlockedSnackbar": "Kullanıcı engellendi",
   "socialFailureNetworkUnavailable": "İnternet bağlantısı yok. Lütfen tekrar deneyin.",
   "socialFailureNotAllowed": "Bu işlem yapılamıyor.",
-  "socialFailureUnknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+  "socialFailureUnknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+  "profileNoRoutes": "Henüz rota yok",
+  "profileDraftBadge": "Taslak",
+  "profileFailureNetworkUnavailable": "İnternet bağlantısı yok. Profil yüklenemedi.",
+  "profileFailureNotFound": "Bu kullanıcı bulunamadı.",
+  "profileFailureUnknown": "Profil yüklenirken bir şeyler ters gitti."
 }

@@ -356,14 +356,19 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 
 ```
 FAZ:          2 — Keşif ve sosyal sinyal (Faz 1 tamamen kapalı)
-SPRINT:       2.1 (Keşif ve filtre) tamamlandı — mod/kategori filtreli,
-              konum bazlı `discover_routes` RPC'si (`ST_DWithin`, GIST/GIN
-              indeksli), `RoutesPort`/`SupabaseRoutesAdapter`, keşif ekranı
-              (mod→kategori çip'leri + canlı sonuç listesi). `hotness`
-              sıralaması İSKELET (herkeste 0, `created_at DESC` ikincil) —
-              gerçek wilson-score formülü Sprint 2.2'de (yıldızlama ile
-              birlikte, bkz. docs/backlog.md). Sıradaki: Sprint 2.2 (sosyal
-              sinyal — yıldızlama, yorumlar, moderasyon iskeleti)
+SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
+              `discover_routes` RPC'si, keşif ekranı, `route_stars`/
+              `route_comments`/`reports`/`user_blocks` + RLS, rota detay
+              ekranı (optimistic yıldızlama, yorumlar, rapor/engelle),
+              gerçek hotness formülü (Hacker News gravity, star_count
+              üzerinden — tam wilson-score view_count gerektiriyor, henüz
+              takip edilmiyor, bkz. docs/backlog.md).
+              2.3 (Profil) tamamlandı — `ProfilePort`/`RoutesPort.
+              getUserRoutes`, profil ekranı (RLS zaten doğru görünürlüğü
+              sağlıyor: kendi profilinde taslak dahil, başkasınınkinde
+              sadece yayınlanmış — yeni migration/RLS GEREKMEDİ). Profil
+              düzenleme/avatar yükleme bilerek yok (docs/backlog.md).
+              Sıradaki: Sprint 2.4 (erişilebilirlik geçişi)
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

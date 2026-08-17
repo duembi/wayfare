@@ -4,6 +4,7 @@ import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/discovery/presentation/routes_failure_l10n.dart';
 import 'package:routes/features/route_detail/application/route_detail_providers.dart';
@@ -226,6 +227,15 @@ final class _DetailBodyState extends State<_DetailBody> {
     return ListView(
       padding: const EdgeInsets.all(WfSpacing.md),
       children: [
+        if (detail.creatorUsername != null)
+          InkWell(
+            onTap: () => context.push('/profile/${detail.creatorId}'),
+            child: Text(
+              '@${detail.creatorUsername}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        const SizedBox(height: WfSpacing.sm),
         Wrap(
           spacing: WfSpacing.lg,
           runSpacing: WfSpacing.sm,
@@ -303,6 +313,13 @@ final class _DetailBodyState extends State<_DetailBody> {
             ),
             IconButton(
               icon: const Icon(Icons.send),
+              // [Sprint 2.4 — erişilebilirlik geçişi] eksikti, gerçek
+              // grep taramasıyla yakalandı: uygulamadaki TEK tooltip'siz
+              // IconButton buydu (docs/01_MIMARI_VE_TEKNOLOJI.md Prensip 6
+              // "her ikon butonuna Semantics(label:...)" — tooltip zaten
+              // Flutter'da otomatik semantic label sağlıyor, ayrı bir
+              // Semantics sarmalayıcı gerekmiyor).
+              tooltip: l10n.routeDetailSendCommentTooltip,
               onPressed: state.isSubmittingComment
                   ? null
                   : () {

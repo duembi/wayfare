@@ -16,6 +16,7 @@ final class RouteDetail {
   const RouteDetail({
     required this.id,
     required this.creatorId,
+    required this.creatorUsername,
     required this.title,
     required this.description,
     required this.categories,
@@ -34,6 +35,10 @@ final class RouteDetail {
 
   /// Oluşturan kullanıcının kimliği.
   final String creatorId;
+
+  /// Oluşturan kullanıcının kullanıcı adı (Sprint 2.3 — profiline
+  /// gidebilmek için) — silinmiş/eksik profil durumunda `null` olabilir.
+  final String? creatorUsername;
 
   /// Başlık.
   final String title;

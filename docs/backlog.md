@@ -110,3 +110,19 @@
       2.2'de gelene kadar, hiç anlamlı veri taşımıyor; `view_count` sütunu da hiç
       yok). Sprint 2.2'de yıldızlama ile birlikte ele alınmalı — kullanıcı ile
       netleştirildi (bkz. bu sprint'in Claude Code oturumu).
+
+## Faz 2, Sprint 2.3 — profil, bilerek kapsam dışı bırakılanlar
+- [ ] **Profil düzenleme ekranı yok** — `profiles.username`/`display_name`/`avatar_url`
+      RLS ile zaten kendi kullanıcısına açık (`profiles_update_own`, bkz.
+      `0002_profiles.sql`), ama bunu değiştirecek bir UI hiç yazılmadı. Kullanıcı adı
+      şu an sadece kayıt sırasında (`handle_new_user` trigger'ı) otomatik atanıyor.
+      Faz 2'nin "kullanıcı profili" maddesi salt görüntüleme + rota listesi olarak
+      yorumlandı, düzenleme ayrı bir iş.
+- [ ] **Avatar yükleme yok** — `avatar_url` her zaman `null`, `ProfileScreen` bir
+      placeholder ikon gösteriyor. Supabase Storage entegrasyonu
+      docs/01_MIMARI_VE_TEKNOLOJI.md'de Faz 4 kapsamında ("Rota fotoğrafı/videosu +
+      Supabase Storage") — avatar yüklemeyi o zaman aynı altyapıyla ele almak mantıklı.
+- [ ] **Profildeki rota listesi sayfalanmıyor** — `RoutesPort.getUserRoutes` tüm
+      sonucu tek seferde döner (`LIMIT` yok). Mevcut veri hacminde sorun değil, çok
+      rota üreten bir kullanıcı ortaya çıkarsa (ör. Faz 5'in AI rota üretimi sonrası)
+      keyset sayfalamaya geçilmeli — `discover_routes`'un aynı gerekçeli notu.

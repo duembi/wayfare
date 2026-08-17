@@ -6,6 +6,7 @@ import 'package:routes/app/shared_preferences_provider.dart';
 import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/discovery/application/discovery_providers.dart';
 import 'package:routes/features/location/application/location_providers.dart';
+import 'package:routes/features/profile/application/profile_providers.dart';
 import 'package:routes/features/route_detail/application/route_detail_providers.dart';
 import 'package:routes/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -112,6 +113,11 @@ final class _FakeRoutesPort implements RoutesPort {
     final detail = _details[routeId];
     return detail == null ? const Err(RouteNotFound()) : Ok(detail);
   }
+
+  @override
+  Future<Result<List<RouteListItem>, RoutesFailure>> getUserRoutes({
+    required String userId,
+  }) async => const Ok([]);
 }
 
 /// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —
@@ -197,11 +203,25 @@ final class _FakeSocialPort implements SocialPort {
   }) async => const Ok(null);
 }
 
+/// Sabit bir profil döndüren sahte port — `ProfileScreen`'i (Sprint 2.3)
+/// gerçek Supabase'e bağlanmadan test edebilmek için.
+final class _FakeProfilePort implements ProfilePort {
+  const _FakeProfilePort(this._profile);
+
+  final Profile _profile;
+
+  @override
+  Future<Result<Profile, ProfileFailure>> getProfile({
+    required String userId,
+  }) async => Ok(_profile);
+}
+
 void main() {
   Future<Widget> buildAuthenticatedApp({
     List<RouteSummary> discoveryResults = const [],
     Map<String, RouteDetail> routeDetails = const {},
     _FakeSocialPort? socialPort,
+    Profile? profile,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -214,6 +234,17 @@ void main() {
           _FakeRoutesPort(discoveryResults, routeDetails),
         ),
         socialPortProvider.overrideWithValue(socialPort ?? _FakeSocialPort()),
+        profilePortProvider.overrideWithValue(
+          _FakeProfilePort(
+            profile ??
+                Profile(
+                  id: _fakeUser.id,
+                  username: 'test_user',
+                  displayName: 'Test User',
+                  avatarUrl: null,
+                ),
+          ),
+        ),
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],
       child: const MyApp(),
@@ -322,6 +353,7 @@ void main() {
             'route-1': RouteDetail(
               id: 'route-1',
               creatorId: 'someone-else',
+              creatorUsername: 'someone_else',
               title: 'Test rotası',
               description: 'Açıklama metni',
               categories: const [RouteCategory.nature],
@@ -359,6 +391,28 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('harika rota!'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'harita ekranındaki "profilim" düğmesi kendi profilini açar, rota '
+    'yoksa boş durumu gösterir (Sprint 2.3)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(await buildAuthenticatedApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      // AppBar başlığında VE gövde başlığında görünür (bkz.
+      // ProfileScreen), tek widget değil.
+      expect(find.text('Test User'), findsWidgets);
+      expect(find.text('@test_user'), findsOneWidget);
+      expect(find.text('Henüz rota yok'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

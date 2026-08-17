@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as maplibre;
+import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/map/application/map_providers.dart';
 import 'package:routes/l10n/app_localizations.dart';
@@ -114,6 +115,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   tooltip: l10n.mapDiscoverTooltip,
                   onPressed: () => context.push('/discover'),
                   child: const Icon(Icons.explore),
+                ),
+                const SizedBox(height: WfSpacing.sm),
+                FloatingActionButton(
+                  heroTag: 'myProfile',
+                  tooltip: l10n.mapMyProfileTooltip,
+                  onPressed: () {
+                    final userId = ref.read(authPortProvider).currentUser?.id;
+                    if (userId != null) {
+                      unawaited(context.push('/profile/$userId'));
+                    }
+                  },
+                  child: const Icon(Icons.person),
                 ),
                 const SizedBox(height: WfSpacing.sm),
                 FloatingActionButton(

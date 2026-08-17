@@ -60,7 +60,8 @@ final class SupabaseRoutesAdapter implements RoutesPort {
           .select(
             'id, creator_id, title, description, categories, mode, '
             'length_m, est_duration_s, elevation_gain_m, star_count, '
-            'comment_count, completion_count, created_at',
+            'comment_count, completion_count, created_at, '
+            'profiles(username)',
           )
           .eq('id', routeId)
           .maybeSingle();
@@ -80,10 +81,61 @@ final class SupabaseRoutesAdapter implements RoutesPort {
     }
   }
 
+  @override
+  Future<Result<List<RouteListItem>, RoutesFailure>> getUserRoutes({
+    required String userId,
+  }) async {
+    try {
+      final rows = await _client
+          .from('routes')
+          .select(
+            'id, title, categories, mode, status, length_m, star_count, '
+            'comment_count, created_at',
+          )
+          .eq('creator_id', userId)
+          .order('created_at', ascending: false);
+
+      return Ok([for (final row in rows) _toListItem(row)]);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  RouteListItem _toListItem(Map<String, dynamic> row) {
+    return RouteListItem(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      categories: [
+        for (final value in (row['categories'] as List<dynamic>).cast<String>())
+          _categoryFromDb(value),
+      ],
+      mode: _modeFromDb(row['mode'] as String),
+      status: _statusFromDb(row['status'] as String),
+      lengthM: (row['length_m'] as num).toDouble(),
+      starCount: row['star_count'] as int,
+      commentCount: row['comment_count'] as int,
+      createdAt: DateTime.parse(row['created_at'] as String),
+    );
+  }
+
+  RouteStatus _statusFromDb(String value) => switch (value) {
+    'draft' => RouteStatus.draft,
+    'published' => RouteStatus.published,
+    'flagged' => RouteStatus.flagged,
+    'removed' => RouteStatus.removed,
+    _ => throw ArgumentError('Bilinmeyen routes.status: $value'),
+  };
+
   RouteDetail _toDetail(Map<String, dynamic> row) {
+    final creatorProfile = row['profiles'] as Map<String, dynamic>?;
     return RouteDetail(
       id: row['id'] as String,
       creatorId: row['creator_id'] as String,
+      creatorUsername: creatorProfile?['username'] as String?,
       title: row['title'] as String,
       description: row['description'] as String?,
       categories: [
