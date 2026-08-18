@@ -438,8 +438,26 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               gerekli Android/iOS izin bildirimleri — BİLEREK hiçbir ekrana
               bağlanmadı (docs/backlog.md, aktivasyon fiziksel cihaz testi
               gerektiriyor). Üçü de gerçek testleriyle (adapter/unit)
-              doğrulanıp merge edildi; nav-tts (NavigationController + TTS)
-              hâlâ ayrı bir worktree'de sürüyor.
+              doğrulanıp merge edildi. Dördüncü iş (h) — Sesli yönlendirme
+              (TTS) + navigasyon ekranı — de bitti ve merge edildi:
+              `TtsPort`/`FlutterTtsAdapter` (flutter_tts 4.2.5), `Navigation
+              Controller` (Riverpod `Notifier<NavState>`, tek global örnek)
+              gerçek `LocationPort.positionStream()`'i mevcut saf `reduce()`'a
+              besliyor ve manevra/rota-dışı/varış değişikliklerini TTS ile
+              okuyor; `NavigationScreen` (design_system, `/navigation` rotası)
+              her `NavState` varyantını render ediyor. "Navigasyonu başlat"
+              giriş noktası (rota detayı/düzenleyiciden tetikleme) BİLEREK bu
+              işin kapsamı dışında bırakıldı. Merge sırasında `adapters.dart`
+              barrel'ında beklenen bir çakışma (üç ayrı iş aynı satıra
+              export eklemişti) elle çözüldü; ayrıca merge SONRASI `melos
+              analyze` önce l10n getter'ları eksik diye 12 hatayla başarısız
+              oldu — kök neden merge'ün ARB dosyalarını (app_tr.arb/app_en.arb)
+              doğru birleştirmesine rağmen üretilen `app_localizations_*.dart`
+              dosyalarının yeniden üretilmemiş olmasıydı, `flutter gen-l10n`
+              ile düzeltildi (bu üretilen dosyalar git'te takip edilmiyor).
+              Faz 3 Sprint 3.1'in bu 5 parçası (nav-reducer + heading + gpx +
+              arka plan konum + TTS/UI) artık main'de, hepsi kendi
+              testleriyle doğrulandı (core 84 test, mobile 82 test).
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

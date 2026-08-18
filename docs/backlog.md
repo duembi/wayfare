@@ -140,6 +140,19 @@
       fallback'in gerçekten var olduğunun gösterilmesi) ayrı, fiziksel cihaz
       testi gerektiren bir sprint'te ele alınmalı.
 
+- [ ] **"Navigasyonu başlat" giriş noktası yok** — `NavigationController`/
+      `NavigationScreen`/`/navigation` rotası hazır ve test edilmiş ama rota
+      detayı/düzenleyici ekranlarında hiçbir buton `controller.start(plan)`
+      çağırıp `/navigation`'a gitmiyor. `/navigation`'ı doğrudan ziyaret etmek
+      şu an sadece boşta mesajı gösteriyor. Gerçek bir rota planı (Valhalla'dan
+      `RoutingPort.route()` çağrısı) üretip `start()`'a vermek ayrı bir sprint
+      işi.
+- [ ] **`NavRerouting` (10s rota-dışı zaman aşımı) otomatik testlerde
+      tetiklenmiyor** — deterministik test etmek `NavigationController`'a
+      sahte bir saat (fake clock) enjekte etmeyi gerektirir; reducer'ın kendi
+      mantığı zaten `nav_reducer_test.dart`'ta kapsanıyor, controller'a bu
+      ek yüzeyi şimdiden eklemek gerekçesiz bulundu.
+
 ## Faz 2, Sprint 2.3 — profil, bilerek kapsam dışı bırakılanlar
 - [x] ~~Profil düzenleme ekranı yok~~ — Sprint 2.4'te çözüldü, `ProfilePort.
       updateProfile` + kendi profilinde düzenle ikonu/diyaloğu eklendi
