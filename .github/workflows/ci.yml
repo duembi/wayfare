@@ -106,6 +106,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # [2026-08-18] `android-build`, `needs: quality`'ye bağlı olduğu ve
+      # `quality` connectivity_banner_test.dart'ın hang'i yüzünden Sprint
+      # 1.4'ten beri HER ZAMAN başarısız olduğu için, bu job şimdiye kadar
+      # GERÇEKTEN hiç çalışmamıştı (GitHub Actions varsayılanı: `needs`
+      # başarısız olunca bağımlı job atlanır) — `quality` bu oturumda ilk
+      # kez gerçekten yeşil olunca ortaya çıkan gerçek bir CI çalışmasıyla
+      # yakalandı: ubuntu-latest runner'ın varsayılan JDK'sı, `maplibre_gl`
+      # Android modülünün derlemek için istediği Java 21 kaynak sürümünü
+      # desteklemiyor (`invalid source release: 21`). Runner'da JDK 21
+      # önceden kurulu olsa da `JAVA_HOME` ona işaret etmiyordu —
+      # `setup-java` bunu açıkça ayarlıyor.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
