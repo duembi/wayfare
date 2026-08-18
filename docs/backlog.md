@@ -111,6 +111,35 @@
       çözüldü, `RoutesPort.discoverRoutes`'a `radiusM` parametresi + keşif
       ekranında 5/15/30/50km çip satırı eklendi.
 
+## Faz 3, Sprint 3.1 — paralel altyapı turu, bilerek kapsam dışı bırakılanlar
+
+- [ ] **GPX içe aktarmada dosya seçici `.gpx` uzantısına göre filtrelenmiyor** —
+      `route_editor_screen.dart`'taki `file_picker` çağrısı şu an herhangi bir dosya
+      tipini kabul ediyor, sadece içerik `parseGpx()`'e verilip başarısız olursa
+      `GpxParseException` gösteriliyor. Kullanıcı deneyimi için dosya seçiciye
+      `FileType.custom, allowedExtensions: ['gpx']` eklenmeli.
+- [ ] **Pusula/heading sensöründen harita döndürme (map rotation) yok** —
+      `HeadingPort`/`HeadingSmoother` (packages/core/lib/logic/heading_smoothing.dart)
+      hazır ve test edilmiş ama hiçbir ekranda kullanılmıyor. Navigasyon ekranı
+      gelince (Sprint 3.2+) haritayı kullanıcının yönüne göre döndürmek için
+      buraya bağlanmalı.
+- [ ] **Activity recognition / PDR (pedestrian dead reckoning) yok** — GPS sinyali
+      zayıfken (tünel, yoğun bina arası) konum tahmini için düşünülmüştü, heading
+      sensör çalışmasının kapsamı dışında bilerek bırakıldı. Gerçek bir ihtiyaç
+      (kullanıcı şikayeti/veri) ortaya çıkmadan spekülatif olarak eklenmemeli.
+- [ ] **Arka plan konum (`BackgroundLocationPort`/`GeolocatorBackgroundLocationAdapter`)
+      hazır ama HİÇBİR ekrana/controller'a bağlı değil** — bilerek. Android
+      manifest izinleri (`ACCESS_BACKGROUND_LOCATION`, foreground service) ve iOS
+      `Info.plist` girdileri (`NSLocationAlwaysAndWhenInUseUsageDescription`,
+      `UIBackgroundModes: [location]`) eklendi, adapter testleri (fallback dahil)
+      gerçek platform mock'larıyla geçiyor — ama şunlar fiziksel cihaz olmadan
+      doğrulanamaz: gerçek Android foreground-service bildirimi görünürlüğü, iOS'un
+      arka planda GPS'i gerçekten canlı tutması, pil tüketimi, App Store'un arka
+      plan konum incelemesi. Aktivasyon (bir "rota takibi" ekranına bağlama +
+      izin isteme akışı + App Store'un talep ettiği ön yüzde çalışan bir
+      fallback'in gerçekten var olduğunun gösterilmesi) ayrı, fiziksel cihaz
+      testi gerektiren bir sprint'te ele alınmalı.
+
 ## Faz 2, Sprint 2.3 — profil, bilerek kapsam dışı bırakılanlar
 - [x] ~~Profil düzenleme ekranı yok~~ — Sprint 2.4'te çözüldü, `ProfilePort.
       updateProfile` + kendi profilinde düzenle ikonu/diyaloğu eklendi

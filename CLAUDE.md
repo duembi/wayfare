@@ -421,6 +421,25 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               çizgi rota-dışı mesafe hesabı (packages/core/lib/logic/
               path_distance.dart, 25m yaya eşiği). UI/Riverpod/TTS/arka
               plan konum YOK — sonraki Faz 3 sprint'lerinin işi.
+              [2026-08-18] Faz 3'ün cihaz-bağımsız 4 alt işi PARALEL yürütüldü
+              (izole git worktree'lerde, her biri bağımsız test edilip main'e
+              tek tek merge edildi): (e) heading sensörü — `HeadingPort` +
+              `flutter_compass` adapter'ı + dairesel-ortalama (unit-vector)
+              EMA yumuşatma (`HeadingSmoother`, alpha=0.35) — naif lineer
+              ortalamanın 359°/1° gibi wraparound durumlarında ~180° yanlış
+              sonuç verdiği not edildi, gerçek çözüm unit-vector ortalaması;
+              (f) GPX 1.1 içe/dışa aktarma — `writeGpx`/`parseGpx`
+              (packages/core/lib/logic/gpx.dart), rota düzenleyiciye
+              paylaş/dosya-seç butonları; (g) arka plan konum altyapısı —
+              `BackgroundLocationPort` + `GeolocatorBackgroundLocationAdapter`
+              (Android foreground-service bildirimi + iOS
+              `allowBackgroundLocationUpdates`, ikisi de "her zaman" izni
+              YOKKEN foreground-only fallback'e düşüyor, crash etmiyor) +
+              gerekli Android/iOS izin bildirimleri — BİLEREK hiçbir ekrana
+              bağlanmadı (docs/backlog.md, aktivasyon fiziksel cihaz testi
+              gerektiriyor). Üçü de gerçek testleriyle (adapter/unit)
+              doğrulanıp merge edildi; nav-tts (NavigationController + TTS)
+              hâlâ ayrı bir worktree'de sürüyor.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
