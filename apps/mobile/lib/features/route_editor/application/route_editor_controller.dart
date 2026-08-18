@@ -142,6 +142,30 @@ final class RouteEditorController extends Notifier<RouteEditorState>
     _afterMutation();
   }
 
+  /// Mevcut taslağın TÜM waypoint'lerini [waypoints] ile değiştirir — GPX
+  /// içe aktarımının (bkz. `route_editor_screen.dart`) kullandığı tek
+  /// giriş noktası.
+  ///
+  /// TASARIM KARARI — Command pattern'in DIŞINDA, düz bir durum ataması
+  /// (tek bir `EditorCommand` olarak modellenmedi): bir GPX dosyası içe
+  /// aktarmak kullanıcının "en baştan başla" niyetini taşır — az sayıda
+  /// tekil waypoint komutunun aksine burada onlarca nokta birden
+  /// değişebilir, bunu TEK bir undo adımına sığdırmak (ör. "eski N
+  /// noktayı sakla, yenisini eskisiyle değiştir") mevcut komutların
+  /// hiçbirine benzemeyen, sırf bu senaryo için özel bir `EditorCommand`
+  /// gerektirirdi — karşılığında kullanıcıya kazandırdığı şey (importu
+  /// tek tuşla geri alabilmek) sınırlı. Bunun yerine [CommandStack.clear]
+  /// çağrılıyor: importtan ÖNCEKİ undo geçmişi, index'leri artık geçersiz
+  /// waypoint'lere işaret edebileceğinden (bkz. o metodun doc'u) güvenle
+  /// tutulamaz — kullanıcı yanlış bir dosya içe aktarırsa düzeltme yolu
+  /// undo değil, tekrar (doğru) bir dosya içe aktarmak veya elle
+  /// düzenlemek.
+  void replaceAllWaypoints(List<Waypoint> waypoints) {
+    _commandStack.clear();
+    state = state.copyWith(waypoints: waypoints);
+    _afterMutation();
+  }
+
   /// Ulaşım modunu değiştirir — mevcut waypoint'ler korunur, rota yeniden
   /// hesaplanır (farklı costing farklı bir yol demek).
   void setMode(TravelMode mode) {

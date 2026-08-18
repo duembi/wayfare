@@ -270,4 +270,35 @@ void main() {
       );
     },
   );
+
+  test(
+    'replaceAllWaypoints mevcut waypoint listesini tamamen değiştirir '
+    've undo geçmişini temizler (GPX içe aktarımı)',
+    () async {
+      final notifier = container.read(routeEditorControllerProvider.notifier)
+        ..addWaypoint(const LatLng(latitude: 1, longitude: 1))
+        ..addWaypoint(const LatLng(latitude: 2, longitude: 2));
+      await settleDebounce(notifier);
+      expect(notifier.canUndo, isTrue);
+
+      const imported = [
+        Waypoint(id: 'gpx-1', location: LatLng(latitude: 9, longitude: 9)),
+        Waypoint(id: 'gpx-2', location: LatLng(latitude: 10, longitude: 10)),
+        Waypoint(id: 'gpx-3', location: LatLng(latitude: 11, longitude: 11)),
+      ];
+      notifier.replaceAllWaypoints(imported);
+      await settleDebounce(notifier);
+
+      final state = container.read(routeEditorControllerProvider);
+      expect(state.waypoints, imported);
+      expect(
+        notifier.canUndo,
+        isFalse,
+        reason:
+            'importtan önceki komutlar artık geçersiz index/waypoint '
+            'değerlerine işaret edebileceğinden yığın temizlenmeli',
+      );
+      expect(notifier.canRedo, isFalse);
+    },
+  );
 }

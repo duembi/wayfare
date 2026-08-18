@@ -25,6 +25,11 @@ dependencies:
   # etkileyen analyzer tavanı SADECE drift_dev'i (codegen) etkiliyor, bu
   # runtime paketinin hiç analyzer bağımlılığı yok (pub.dev'den doğrulandı).
   drift: 2.34.3
+  # GPX içe aktarım (route_editor_screen.dart) için — native dosya
+  # seçici, özel bir dosya-seçici/izin UI'sı yazmak yerine OS'un kendi
+  # diyaloğunu kullanır. 12.0.0 pub.dev'den doğrulandı (güncel stabil
+  # sürüm).
+  file_picker: 12.0.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -64,6 +69,11 @@ dependencies:
   path: 1.9.1
   path_provider: 2.1.6
   sentry_flutter: 9.27.0
+  # GPX dışa aktarım (route_editor_screen.dart) için — üretilen GPX
+  # içeriğini OS'un paylaşım sayfasına (Files'a kaydet / AirDrop / e-posta
+  # vb.) devreder, özel bir dosya kaydetme/izin UI'sı yazmaktan kaçınır.
+  # 13.3.0 pub.dev'den doğrulandı (güncel stabil sürüm).
+  share_plus: 13.3.0
   shared_preferences: 2.5.5
   # adapters üzerinden geliyordu ama app/supabase_providers.dart doğrudan
   # import ediyor — depend_on_referenced_packages'ı geçmek için burada da

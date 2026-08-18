@@ -14,6 +14,11 @@ dependencies:
   # pin burada workspace çapında çakışma yaratır, caret bırakıldı (Ç2/Ç9'daki
   # analyzer çakışması notlarıyla aynı sınıf sorun).
   meta: ^1.18.0
+  # GPX 1.1 içe/dışa aktarım (logic/gpx.dart) için — saf Dart, flutter
+  # bağımlılığı yok, core'un kural 2 kısıtını (packages/core'da flutter
+  # import'u yasak) ihlal etmiyor. 7.0.1 pub.dev'den doğrulandı (güncel
+  # stabil sürüm, 2026-08-18).
+  xml: ^7.0.1
 
 dev_dependencies:
   test: ^1.25.6

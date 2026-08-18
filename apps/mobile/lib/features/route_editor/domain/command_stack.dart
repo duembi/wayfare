@@ -45,4 +45,17 @@ final class CommandStack {
     final command = _redoStack.removeLast()..execute(editor);
     _undoStack.add(command);
   }
+
+  /// Geçmişi tamamen boşaltır — undo/redo yığınlarındaki komutlar,
+  /// index/waypoint referanslarıyla ÖNCEKİ waypoint listesine bağlıdır.
+  /// Editör durumu bu yığının bilgisi DIŞINDA bir yolla (ör. GPX içe
+  /// aktarımında olduğu gibi tüm waypoint listesinin toptan
+  /// değiştirilmesiyle) değiştiğinde eski komutlar artık geçersiz
+  /// index'lere işaret edebilir (`removeAt`/`replaceAt` bir `RangeError`
+  /// fırlatabilir) — bu yüzden çağıran taraf böyle bir toplu değişiklikten
+  /// sonra bunu çağırmalı.
+  void clear() {
+    _undoStack.clear();
+    _redoStack.clear();
+  }
 }
