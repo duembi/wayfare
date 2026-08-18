@@ -407,8 +407,7 @@ void main() {
         expect(
           fakeRouting.requestedWaypoints,
           hasLength(1),
-          reason:
-              '_rerouteInFlight bayrağı ikinci çağrıyı engellemeliydi',
+          reason: '_rerouteInFlight bayrağı ikinci çağrıyı engellemeliydi',
         );
 
         // İlk istek tamamlanınca akış normale döner.

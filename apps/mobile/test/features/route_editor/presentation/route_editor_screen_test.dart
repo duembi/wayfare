@@ -171,8 +171,7 @@ void main() {
       await tester.pumpWidget(wrap());
       await tester.pump();
 
-      container
-          .read(routeEditorControllerProvider.notifier)
+      container.read(routeEditorControllerProvider.notifier)
         ..addWaypoint(const LatLng(latitude: 1, longitude: 1))
         ..addWaypoint(const LatLng(latitude: 2, longitude: 2));
 
@@ -194,8 +193,7 @@ void main() {
       await tester.pumpWidget(wrap());
       await tester.pump();
 
-      container
-          .read(routeEditorControllerProvider.notifier)
+      container.read(routeEditorControllerProvider.notifier)
         ..addWaypoint(const LatLng(latitude: 1, longitude: 1))
         ..addWaypoint(const LatLng(latitude: 2, longitude: 2));
       await tester.pump(const Duration(milliseconds: 30));
