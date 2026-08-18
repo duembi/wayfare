@@ -92,7 +92,41 @@ final class ValhallaRoutingAdapter implements RoutingPort {
       ),
       distanceM: (legSummary['length'] as num) * 1000,
       durationS: (legSummary['time'] as num).toDouble(),
+      maneuvers: _toManeuvers(leg),
     );
+  }
+
+  /// `leg['maneuvers']`'ı `List<Maneuver>`'a çevirir (Sprint 3.1) —
+  /// önceden ayrıştırılıp DIŞARIDA BIRAKILAN dizi. Polyline decode'unun
+  /// aksine `compute()` isolate'ine gönderilmiyor: binlerce noktalık bir
+  /// string'in aksine tipik bir bacaktaki manevra sayısı (birkaç -
+  /// birkaç düzine) ana thread'i kilitleyecek kadar ağır değil.
+  List<Maneuver> _toManeuvers(Map<String, dynamic> leg) {
+    final maneuvers = (leg['maneuvers'] as List<dynamic>? ?? [])
+        .cast<Map<String, dynamic>>();
+    return [
+      for (final maneuver in maneuvers)
+        Maneuver(
+          instruction: maneuver['instruction'] as String,
+          type: maneuverTypeFromValhalla(maneuver['type'] as int),
+          // Valhalla 'kilometers' istendiğinde 'length' km döner (bkz.
+          // route()'taki aynı birim dönüşümü notu).
+          distanceM: (maneuver['length'] as num) * 1000,
+          durationS: (maneuver['time'] as num).toDouble(),
+          streetName: _firstStreetName(maneuver['street_names']),
+        ),
+    ];
+  }
+
+  /// `street_names` Valhalla'da bir sokak/yol boyunca birden fazla isim
+  /// taşıyabilen (ör. hem yerel isim hem güzergah numarası) bir dizi ya
+  /// da hiç yoksa `null`/boş dizi olabilir. Domain tek bir (nullable)
+  /// `streetName` taşıdığından ilk isim alınır — talimat metni
+  /// (`instruction`) zaten tüm bağlamı taşıyor, burası sadece ikincil bir
+  /// görüntüleme alanı.
+  String? _firstStreetName(Object? streetNames) {
+    if (streetNames is! List || streetNames.isEmpty) return null;
+    return streetNames.first as String;
   }
 
   /// Her bacağın şeklini Valhalla'nın `/height` servisine gönderip pozitif
