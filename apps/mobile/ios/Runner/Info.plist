@@ -72,5 +72,27 @@
 	     InfoPlist.strings şimdilik eklenmedi. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Yakınındaki rotaları gösterebilmemiz ve haritada konumunu görebilmen için konumuna ihtiyacımız var.</string>
+	<!-- Faz 3 — arka plan konum altyapısı (BackgroundLocationPort /
+	     GeolocatorBackgroundLocationAdapter, packages/adapters). Bu anahtar
+	     olmadan `Geolocator.requestPermission()` "her zaman" izni isteyince
+	     iOS uygulamayı çökertir (geolocator README doğrulandı) — ama hiçbir
+	     ekran/controller henüz bu izni İSTEMİYOR, sadece altyapı hazır.
+	     Metin, üstteki NSLocationWhenInUseUsageDescription ile aynı samimi
+	     "sen" diliyle yazıldı ve KASITLI olarak "uygulamayı açıkken de
+	     normal çalışır" cümlesini içeriyor — docs/01_MIMARI_VE_TEKNOLOJI.md
+	     "Store onayı uyarısı"nın "yalnızca kullanırken çalışan bir fallback
+	     mod mutlaka olsun" şartını App Store incelemesine bu metinle de
+	     gösterebilmek için. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Bir rotayı takip ederken, ekranın kapalı ya da uygulama arka plandayken bile yürüyüşünü/sürüşünü kesintisiz kaydedebilmemiz için konumuna her zaman erişmemiz gerekiyor. Bu izni vermesen de uygulamayı açık tutarak rotalarını normal şekilde kullanmaya devam edebilirsin.</string>
+	<!-- iOS 16+ arka planda konum güncellemesi almak için zorunlu (geolocator
+	     README doğrulandı). Bu anahtar olması TEK BAŞINA arka plan modunu
+	     aktive etmiyor — hâlâ "her zaman" izni + `AppleSettings.allowBackground
+	     LocationUpdates: true` (yalnızca izin varken set edilir, bkz.
+	     GeolocatorBackgroundLocationAdapter) gerekiyor. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 </dict>
 </plist>
