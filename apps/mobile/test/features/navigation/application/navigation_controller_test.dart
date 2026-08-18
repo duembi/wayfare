@@ -1,0 +1,260 @@
+import 'dart:async';
+
+import 'package:core/core.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:routes/features/location/application/location_providers.dart';
+import 'package:routes/features/navigation/application/navigation_providers.dart';
+
+/// [LocationPort]'un sadece `positionStream()`'i gerçekten kullanan sahte
+/// implementasyonu — testin verdiği stream'i doğrudan döner, diğer
+/// metotlar `NavigationController` tarafından hiç çağrılmadığından
+/// `UnimplementedError` fırlatır.
+final class _FakeLocationPort implements LocationPort {
+  _FakeLocationPort(this._stream);
+
+  final Stream<LatLng> _stream;
+
+  @override
+  Stream<LatLng> positionStream() => _stream;
+
+  @override
+  Future<LocationPermissionStatus> checkPermission() =>
+      throw UnimplementedError();
+
+  @override
+  Future<LocationPermissionStatus> requestPermission() =>
+      throw UnimplementedError();
+
+  @override
+  Future<bool> openAppSettings() => throw UnimplementedError();
+
+  @override
+  Future<bool> openLocationSettings() => throw UnimplementedError();
+
+  @override
+  Future<LatLng> getCurrentPosition() => throw UnimplementedError();
+}
+
+/// Söylenen her metni ve ayarlanan her dili sırayla kaydeden sahte
+/// [TtsPort].
+final class _FakeTtsPort implements TtsPort {
+  final List<String> spoken = [];
+  final List<String> languagesSet = [];
+
+  @override
+  Future<void> speak(String text) async => spoken.add(text);
+
+  @override
+  Future<void> setLanguage(String languageCode) async =>
+      languagesSet.add(languageCode);
+
+  @override
+  Future<void> stop() async {}
+}
+
+void main() {
+  // Ekvator boyunca, sadece boylamı değişen düz bir hat — bkz.
+  // `packages/core/test/logic/nav_reducer_test.dart`'taki aynı gerekçe:
+  // mesafeler elle doğrulanabilir kalsın diye.
+  const start = LatLng(latitude: 0, longitude: 0);
+  const end = LatLng(latitude: 0, longitude: 0.002);
+  final totalLengthM = distanceMeters(start, end); // ~222.6 m
+
+  LatLng pointAtFraction(double fraction) => LatLng(
+    latitude: 0,
+    longitude: start.longitude + (end.longitude - start.longitude) * fraction,
+  );
+
+  // Nav_reducer_test.dart'ın `buildPlan()`'ıyla aynı iki manevralı plan:
+  // ilk manevra rotanın %40'ı, ikincisi kalan %60'ı.
+  RoutePlan buildPlan() {
+    final maneuvers = [
+      Maneuver(
+        instruction: 'Sağa dönün',
+        type: ManeuverType.right,
+        distanceM: totalLengthM * 0.4,
+        durationS: 60,
+      ),
+      Maneuver(
+        instruction: 'Hedefe ulaştınız',
+        type: ManeuverType.destination,
+        distanceM: totalLengthM * 0.6,
+        durationS: 90,
+      ),
+    ];
+    return RoutePlan(
+      segments: [
+        RouteSegment(
+          polyline: const [start, end],
+          distanceM: totalLengthM,
+          durationS: 150,
+          maneuvers: maneuvers,
+        ),
+      ],
+      totalDistanceM: totalLengthM,
+      totalDurationS: 150,
+    );
+  }
+
+  late StreamController<LatLng> positionController;
+  late _FakeTtsPort fakeTts;
+  late ProviderContainer container;
+
+  setUp(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    // Cihaz dilini sabitliyoruz ki TTS'in okuduğu metinler (l10n'den gelen
+    // off-route/arrived mesajları) locale'e bağımlı olmadan doğrulanabilsin
+    // — `widget_test.dart`'taki aynı gerekçeli desen.
+    binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+    addTearDown(binding.platformDispatcher.clearLocalesTestValue);
+    // `NavigationController._resolveLocale` `.locale` (tekil) okuyor —
+    // test binding'inde bu, `.locales` (çoğul) ile BAĞIMSIZ ayrı bir alan
+    // (gerçek `flutter test` çalıştırmasıyla doğrulandı), o yüzden ikisi
+    // de sabitlenmeli.
+    binding.platformDispatcher.localeTestValue = const Locale('tr');
+    addTearDown(binding.platformDispatcher.clearLocaleTestValue);
+
+    positionController = StreamController<LatLng>.broadcast();
+    fakeTts = _FakeTtsPort();
+    container = ProviderContainer(
+      overrides: [
+        locationPortProvider.overrideWithValue(
+          _FakeLocationPort(positionController.stream),
+        ),
+        ttsPortProvider.overrideWithValue(fakeTts),
+      ],
+    );
+    addTearDown(container.dispose);
+  });
+
+  tearDown(() async {
+    await positionController.close();
+  });
+
+  NavigationController controller() =>
+      container.read(navigationControllerProvider.notifier);
+
+  test('build() -> NavIdle', () {
+    expect(container.read(navigationControllerProvider), isA<NavIdle>());
+  });
+
+  test(
+    'start() -> NavActive (ilk manevrayla), dili tr-TR yapar, ilk '
+    'manevrayı okur',
+    () async {
+      final plan = buildPlan();
+      await controller().start(plan);
+      await pumpEventQueue();
+
+      final state = container.read(navigationControllerProvider);
+      expect(state, isA<NavActive>());
+      expect((state as NavActive).currentManeuverIndex, 0);
+
+      expect(fakeTts.languagesSet, ['tr-TR']);
+      expect(fakeTts.spoken, ['Sağa dönün']);
+    },
+  );
+
+  test(
+    'manevra ilerlemesi: eşiği aşan LocationTick sıradaki manevrayı '
+    'okur, aşmayan tekrar okutmaz',
+    () async {
+      final plan = buildPlan();
+      await controller().start(plan);
+      await pumpEventQueue();
+      fakeTts.spoken.clear();
+
+      // %20'ye kadar ilerlemiş — hâlâ ilk manevra sürüyor, TEKRAR okutmamalı.
+      positionController.add(pointAtFraction(0.2));
+      await pumpEventQueue();
+      expect(fakeTts.spoken, isEmpty);
+      expect(
+        (container.read(navigationControllerProvider) as NavActive)
+            .currentManeuverIndex,
+        0,
+      );
+
+      // %35'e ilerlemiş — ilk manevranın eşiğini geçti, ikinci manevraya
+      // geçilmeli ve onun talimatı okunmalı.
+      positionController.add(pointAtFraction(0.35));
+      await pumpEventQueue();
+
+      final state = container.read(navigationControllerProvider) as NavActive;
+      expect(state.currentManeuverIndex, 1);
+      expect(fakeTts.spoken, ['Hedefe ulaştınız']);
+    },
+  );
+
+  test(
+    "son manevra da geçilince NavArrived'a geçer ve varış mesajını okur",
+    () async {
+      final plan = buildPlan();
+      await controller().start(plan);
+      await pumpEventQueue();
+
+      positionController.add(pointAtFraction(0.35)); // -> ikinci manevra
+      await pumpEventQueue();
+      fakeTts.spoken.clear();
+
+      positionController.add(pointAtFraction(0.99)); // -> NavArrived
+      await pumpEventQueue();
+
+      expect(container.read(navigationControllerProvider), isA<NavArrived>());
+      expect(fakeTts.spoken, ['Hedefe ulaştınız']);
+    },
+  );
+
+  test(
+    "rota dışına çıkış NavOffRoute'a geçer, mesajı BİR KEZ okur — "
+    "rota dışında kalmaya devam eden tick'ler tekrarlamaz",
+    () async {
+      final plan = buildPlan();
+      await controller().start(plan);
+      await pumpEventQueue();
+      fakeTts.spoken.clear();
+
+      // Enlemi kaydırarak çoklu çizgiden ~111 m uzağa taşı — eşik
+      // (25 m, `kOffRoutePedestrianThresholdM`) çok üzerinde.
+      const offRoutePoint = LatLng(latitude: 0.001, longitude: 0.001);
+
+      positionController.add(offRoutePoint);
+      await pumpEventQueue();
+      expect(
+        container.read(navigationControllerProvider),
+        isA<NavOffRoute>(),
+      );
+      expect(fakeTts.spoken, ['Rota dışına çıktınız']);
+
+      positionController.add(offRoutePoint);
+      await pumpEventQueue();
+      expect(
+        container.read(navigationControllerProvider),
+        isA<NavOffRoute>(),
+      );
+      // Hâlâ rota dışında — TEKRAR okutmamalı.
+      expect(fakeTts.spoken, ['Rota dışına çıktınız']);
+    },
+  );
+
+  test(
+    "cancel() NavIdle'a döner ve konum dinlemeyi durdurur",
+    () async {
+      final plan = buildPlan();
+      await controller().start(plan);
+      await pumpEventQueue();
+
+      controller().cancel();
+      expect(container.read(navigationControllerProvider), isA<NavIdle>());
+
+      fakeTts.spoken.clear();
+      // Abonelik iptal edildiği için bu artık hiçbir şeyi tetiklememeli.
+      positionController.add(pointAtFraction(0.9));
+      await pumpEventQueue();
+
+      expect(container.read(navigationControllerProvider), isA<NavIdle>());
+      expect(fakeTts.spoken, isEmpty);
+    },
+  );
+}

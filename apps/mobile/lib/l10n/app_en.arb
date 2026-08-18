@@ -94,5 +94,15 @@
   "discoveryRadius5km": "5 km",
   "discoveryRadius15km": "15 km",
   "discoveryRadius30km": "30 km",
-  "discoveryRadius50km": "50 km"
+  "discoveryRadius50km": "50 km",
+  "navigationTitle": "Navigation",
+  "navigationIdleMessage": "No active navigation",
+  "navigationContinueMessage": "Continue on your route",
+  "navigationDistanceLabel": "Distance",
+  "navigationDurationLabel": "Duration",
+  "navigationElevationLabel": "Elevation gain",
+  "navigationReroutingMessage": "Recalculating route…",
+  "navigationOffRouteMessage": "You are off route",
+  "navigationArrivedTitle": "You have arrived",
+  "navigationCancelButton": "Cancel"
 }

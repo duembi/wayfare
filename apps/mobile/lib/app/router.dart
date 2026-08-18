@@ -9,6 +9,7 @@ import 'package:routes/features/discovery/presentation/discovery_screen.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/location/presentation/location_permission_screen.dart';
 import 'package:routes/features/map/presentation/map_screen.dart';
+import 'package:routes/features/navigation/presentation/navigation_screen.dart';
 import 'package:routes/features/profile/presentation/profile_screen.dart';
 import 'package:routes/features/route_detail/presentation/route_detail_screen.dart';
 import 'package:routes/features/route_editor/presentation/route_editor_screen.dart';
@@ -21,6 +22,7 @@ const _routeEditorPath = '/route-editor';
 const _discoveryPath = '/discover';
 const _routeDetailPath = '/route';
 const _profilePath = '/profile';
+const _navigationPath = '/navigation';
 
 /// Uygulamanın rota tablosu ve korumalı rota (redirect guard) mantığı. İki
 /// kademeli koruma: (1) oturum yoksa `/sign-in`'e, oturum varken
@@ -91,6 +93,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: _locationPermissionPath,
         builder: (context, state) => const LocationPermissionScreen(),
+      ),
+      // Faz 3: navigasyon ekranı. `NavigationScreen` hiçbir argüman
+      // almıyor (bkz. o dosyanın doc'u) — `NavigationController.start`'ın
+      // buraya girmeden ÖNCE çağrılmış olması bekleniyor.
+      GoRoute(
+        path: _navigationPath,
+        builder: (context, state) => const NavigationScreen(),
       ),
     ],
   );
