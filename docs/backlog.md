@@ -87,11 +87,6 @@
       test edilmiş senkron akışını riske atmadan ayrı bir sprint'te ele alınmalı.
 
 ## Faz 2, Sprint 2.1 — keşif sorgusu, bilerek kapsam dışı bırakılanlar
-- [ ] **`discover_routes` RPC'sinin sabit 15km arama yarıçapı** (`p_radius_m` varsayılanı,
-      bkz. `0004_discover_routes.sql`) filtre akışında kullanıcıya hiç açık değil.
-      Öneri: kategori çip'lerinin yanına bir mesafe slider'ı eklenmeli — Faz 2'nin
-      sonraki bir sprint'inde, gerçek kullanıcı geri bildirimiyle (varsayılan 15km'nin
-      şehir içi/kırsal kullanım için doğru olup olmadığı henüz bilinmiyor).
 - [ ] **`discover_routes` basit `LIMIT/OFFSET` sayfalama kullanıyor**, keyset (`WHERE
       hotness < $son_görülen`) değil — mevcut veri hacminde (birkaç bin rota) sorun
       değil, ama OFFSET büyüdükçe Postgres'in atlanan satırları hâlâ tarayıp atması
@@ -103,21 +98,23 @@
       (takip edilenler, Faz 4) bağımlı — o olmadan yarım bir kişiselleştirme formülü
       kurmak gerçek sinyal taşımaz. Faz 4'ten sonra, gerçek `affinity_score` girdisi
       varken ele alınmalı.
-- [ ] **`hotness`'ın gerçek formülü** (`wilson_lower_bound(star_count, view_count) ×
-      time_decay(age_hours)`, saatte bir `pg_cron` ile toplu güncellenen) Sprint
-      2.1'de YAZILMADI — `discover_routes` şimdilik `hotness DESC, created_at DESC`
-      ile sıralıyor ama `hotness` sütunu herkeste 0 (`star_count`, yıldızlama Sprint
-      2.2'de gelene kadar, hiç anlamlı veri taşımıyor; `view_count` sütunu da hiç
-      yok). Sprint 2.2'de yıldızlama ile birlikte ele alınmalı — kullanıcı ile
-      netleştirildi (bkz. bu sprint'in Claude Code oturumu).
+- [ ] **`hotness`'ın TAM formülü** (`wilson_lower_bound(star_count, view_count) ×
+      time_decay(age_hours)`) hâlâ uygulanmadı — Sprint 2.2'de `hotness DESC,
+      created_at DESC` sıralaması + BASİTLEŞTİRİLMİŞ bir formül canlıya alındı
+      (Hacker News gravity, doğrudan `star_count` üzerinden — bkz.
+      `0005_social_signal.sql`'deki `recompute_route_hotness()`), çünkü
+      `wilson_lower_bound`'un ihtiyaç duyduğu `view_count` (görüntülenme sayısı) hâlâ
+      HİÇ TAKİP EDİLMİYOR. `view_count` eklenmesi kendi başına bir özellik (rota
+      detay ekranı + görüntüleme sayacı) — o eklenince bu fonksiyon Wilson skorunu
+      da içerecek şekilde genişletilmeli.
+- [x] ~~`discover_routes` RPC'sinin sabit 15km arama yarıçapı~~ — Sprint 2.4'te
+      çözüldü, `RoutesPort.discoverRoutes`'a `radiusM` parametresi + keşif
+      ekranında 5/15/30/50km çip satırı eklendi.
 
 ## Faz 2, Sprint 2.3 — profil, bilerek kapsam dışı bırakılanlar
-- [ ] **Profil düzenleme ekranı yok** — `profiles.username`/`display_name`/`avatar_url`
-      RLS ile zaten kendi kullanıcısına açık (`profiles_update_own`, bkz.
-      `0002_profiles.sql`), ama bunu değiştirecek bir UI hiç yazılmadı. Kullanıcı adı
-      şu an sadece kayıt sırasında (`handle_new_user` trigger'ı) otomatik atanıyor.
-      Faz 2'nin "kullanıcı profili" maddesi salt görüntüleme + rota listesi olarak
-      yorumlandı, düzenleme ayrı bir iş.
+- [x] ~~Profil düzenleme ekranı yok~~ — Sprint 2.4'te çözüldü, `ProfilePort.
+      updateProfile` + kendi profilinde düzenle ikonu/diyaloğu eklendi
+      (`display_name`, RLS zaten `profiles_update_own` ile korumalıydı).
 - [ ] **Avatar yükleme yok** — `avatar_url` her zaman `null`, `ProfileScreen` bir
       placeholder ikon gösteriyor. Supabase Storage entegrasyonu
       docs/01_MIMARI_VE_TEKNOLOJI.md'de Faz 4 kapsamında ("Rota fotoğrafı/videosu +

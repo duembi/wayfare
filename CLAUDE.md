@@ -355,7 +355,8 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 ## 11. Mevcut durum
 
 ```
-FAZ:          2 — Keşif ve sosyal sinyal — TAMAMEN KAPALI (Sprint 2.1-2.4)
+FAZ:          2 TAMAMEN KAPALI (Sprint 2.1-2.4) — Faz 3 (Navigasyon)
+              BAŞLADI, sadece Sprint 3.1'in test edilebilir çekirdeği
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -381,7 +382,45 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `ColorScheme.fromSeed`'den (M3 kendi kontrast garantisi); (4)
               `MediaQuery.textScaler` hiçbir yerde clamp'lenmiyor + yeni bir
               widget testi (%200 ölçekte harita→keşif→detay→profil akışı)
-              taşma olmadan geçiyor. Faz 3'e (Navigasyon) geçilebilir.
+              taşma olmadan geçiyor.
+              [2026-08-18] Faz 2 sonrası dört iş PARALEL yürütüldü (izole
+              git worktree'lerde, tek tek doğrulanıp main'e merge edildi):
+              (a) backlog temizliği — `ProfilePort.updateProfile` (görünen
+              ad düzenleme) + `discover_routes`'a `radiusM` parametresi ve
+              keşif ekranında 5/15/30/50km çip satırı (her ikisi de
+              docs/backlog.md'den kaldırıldı); (b) `connectivity_banner_
+              test.dart`'ın Sprint 1.4'ten beri açık olan 3-testlik hang'i
+              GERÇEKTEN çözüldü — kök neden test dosyasındaki
+              `void dispose() => _controller.close();` idi (Dart'ta void ok
+              gövdesi runtime dönüş değerini SİLMİYOR, `addTearDown`
+              tear-off'u bunu bekliyordu, `container.dispose()`'un LIFO
+              sırasında SONRA çalışması yüzünden hiç tamamlanmıyordu) —
+              ÜRETİM KODUYLA (ConnectivityBanner/isConnectedProvider/
+              AnimatedSwitcher) hiç ilgisi yoktu, güvenlik ağı
+              `flutter_test_config.dart` artık gereksiz, silindi; (c) Faz
+              2'nin (0004/0005 migration'ları, yeni adapter'lar) tam bir
+              security-auditor incelemesi — KRİTİK/YÜKSEK bulgu yok, 1 ORTA
+              bulgu (`user_blocks` sadece OKUMA yönünü kapsıyordu, YAZMA
+              yönünü değil — engellenen biri hâlâ engelleyenin rotasını
+              yıldızlayabiliyor/yorum yapabiliyordu) `0006_
+              block_enforcement.sql` ile düzeltildi VE gerçek pgTAP testiyle
+              doğrulandı (İLK deneme, `user_blocks` üzerindeki KENDİ RLS'i
+              yüzünden çalışmadı — engellenen kullanıcı "kim beni
+              engelledi"yi RLS gereği göremiyordu, bu yüzden alt sorgu hep
+              boş dönüyordu; çözüm bir `security definer is_blocked_by()`
+              fonksiyonu — tam blok listesini sızdırmadan tek bir boolean
+              döner, misilleme riskini önlemek için blok listesi
+              engellenene hâlâ AÇILMADI); 1 DÜŞÜK bulgu (`reports.
+              target_id` hiçbir tabloya karşı doğrulanmıyor, Faz 4'ün
+              moderasyon hattı yazılırken ele alınmalı) docs/backlog.md'ye
+              eklendi. (d) Faz 3 Sprint 3.1'in SADECE cihaz gerektirmeyen,
+              tam test edilebilir çekirdeği: `NavState`/`NavEvent` sealed
+              hiyerarşisi + exhaustive `reduce()` (packages/core/lib/logic/
+              nav_reducer.dart), Valhalla manevra ayrıştırma (`Maneuver`,
+              `RouteSegment.maneuvers` — önceden atılıyordu), nokta-çoklu
+              çizgi rota-dışı mesafe hesabı (packages/core/lib/logic/
+              path_distance.dart, 25m yaya eşiği). UI/Riverpod/TTS/arka
+              plan konum YOK — sonraki Faz 3 sprint'lerinin işi.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
@@ -392,8 +431,17 @@ BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyo
               `MissingPluginException` görülüyor (`lineLayer#add` veya
               `fillLayer#add`, `maplibre_gl` platform kanalı) — temel harita
               şekillerini (kara/deniz) ETKİLEMİYOR, annotation/route-çizim
-              katmanlarına özgü görünüyor, kök nedeni araştırılmadı (native
-              plugin kaydının cold-start'ta bir yarış koşulu olabilir).
+              katmanlarına özgü görünüyor. [2026-08-18] Araştırıldı, kök
+              neden HÂLÂ kesinleşmedi ama en olası hipotez: Flutter iOS'un
+              "implicit engine" plugin-kayıt callback'i
+              (`didInitializeImplicitFlutterEngine`) ile Dart tarafının ilk
+              `MapLibreMap` platform-view'ını oluşturması arasında bir yarış
+              — `AppDelegate.swift` Flutter'ın KENDİ güncel `flutter create`
+              şablonuyla byte-byte aynı (uygulama-seviyesi bir hata değil),
+              bu yüzden plugin-kayıt zamanlamasını Flutter'ın önerdiği
+              desenden saparak değiştirmenin güvenli bir yolu bulunamadı
+              (diğer plugin'leri de etkileyebilirdi). Uygulama kodunda
+              düzeltme yapılmadı.
               Ayrıca bu makinede simülatör kendiliğinden "Shutdown" durumuna
               düşüp `flutter run`'ın bağlantısını kesebiliyor (birkaç kez
               gözlendi) — reboot + yeniden `flutter run` ile geçici olarak
@@ -410,13 +458,11 @@ BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyo
               §3'teki sqlcipher_flutter_libs artık gereksiz — Sprint 1.4'te
               SQLite3MultipleCiphers'a geçildi (bkz. app_database.dart), gerçek
               testle doğrulandı (PRAGMA cipher = chacha20)
-              connectivity_banner_test.dart'ın 3 testi gerçek bir hang'e
-              sahip (kök neden bulunamadı, sadece 30s'ye sınırlandı — bkz.
-              aşağıdaki [2026-08-17] notu). ConnectivityBanner widget'ı /
-              isConnectedProvider (StreamProvider) / AnimatedSwitcher
-              üçlüsünde bir yerde gerçek bir sorun var, ileride araştırılıp
-              düzeltilmeli — o zamana kadar bu 3 test CI'da HER ZAMAN
-              kırmızı kalacak (bu beklenen, YENİ bir regresyon değil)
+              [2026-08-18] connectivity_banner_test.dart'ın Sprint 1.4'ten
+              beri açık olan 3-testlik hang'i GERÇEKTEN çözüldü (bkz.
+              yukarıdaki SPRINT notunun (b) maddesi) — bu artık bilinen bir
+              borç DEĞİL, CI'da bu test dosyası artık güvenilir şekilde ve
+              hızlı geçiyor.
               [2026-08-17] Bu makinede `flutter test`/`melos test` (TÜM paket
               için tek seferde) şu anda GÜVENİLİR DEĞİL — frontend_server_aot
               derleyicisi bazen belirleyici biçimde donuyor (CPU zamanı 10+
@@ -461,9 +507,10 @@ BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyo
                  ile CI'dan hariç tutuldu, ki bu da design_system'ı Test
                  adımında `--ignore=design_system` ile tamamen atlamayı
                  gerektirdi (o paketteki TEK test türü golden).
-              CI artık ~7-8 dakikada güvenilir şekilde tamamlanıyor, tek
-              KALICI (CI altyapısı değil, gerçek ürün kodu) başarısızlık
-              connectivity_banner_test.dart'ın 3 testi — bkz. BİLİNEN BORÇ.
+              CI artık ~7-8 dakikada güvenilir şekilde tamamlanıyor. (O
+              zamanki tek KALICI başarısızlık, connectivity_banner_test.dart'ın
+              3 testiydi — 2026-08-18'de gerçek kök nedeni bulunup
+              düzeltildi, bkz. yukarıdaki SPRINT notu.)
 
               [2026-08-17] security-auditor, Sprint 1.4 çıktısını inceledi,
               4 bulgu buldu, 3'ü bu PR'da düzeltildi (regresyon testleriyle

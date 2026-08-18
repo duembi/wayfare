@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(16);
 
 -- Test kullanıcıları.
 insert into auth.users (id, email) values
@@ -180,6 +180,29 @@ select is(
   0,
   'engellenen kullanıcının yorumu alice''e görünmüyor'
 );
+
+-- [ORTA — güvenlik denetimi bulgusu, 0006_block_enforcement.sql'de
+-- düzeltildi, regresyon testi] Engelleme sadece OKUMA yönünde değil YAZMA
+-- yönünde de uygulanmalı: alice bob'u engellemişse, bob artık alice'in
+-- rotasını yıldızlayamamalı/yorum yapamamalı — bu, düzeltmeden ÖNCE hiçbir
+-- RLS politikası tarafından durdurulmuyordu.
+set local "request.jwt.claim.sub" = '22222222-2222-2222-2222-222222222222';
+
+select throws_ok(
+  $$ insert into route_stars (route_id, user_id)
+     values ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222') $$,
+  'new row violates row-level security policy for table "route_stars"',
+  'alice tarafından engellenen bob, alice''in rotasını yıldızlayamıyor'
+);
+
+select throws_ok(
+  $$ insert into route_comments (route_id, author_id, body)
+     values ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'x') $$,
+  'new row violates row-level security policy for table "route_comments"',
+  'alice tarafından engellenen bob, alice''in rotasına yorum yapamıyor'
+);
+
+set local "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
 
 -- ============================================================
 -- Hotness (Sprint 2.1'de iskeletti — bu sprint gerçek girdi üretiyor)
