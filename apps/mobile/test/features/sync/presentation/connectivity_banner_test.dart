@@ -23,7 +23,25 @@ final class _FakeConnectivityPort implements ConnectivityPort {
     _controller.add(value);
   }
 
-  void dispose() => _controller.close();
+  // BİLEREK `unawaited(...)`: `_controller.close()` bir `Future<void>`
+  // döndürüyor ve Dart'ta `void` dönüş tipi bu değeri ÇALIŞMA ZAMANINDA
+  // silmiyor — sadece statik olarak kullanılmasını engelliyor (ok
+  // fonksiyonu gövdesiyle `void dispose() => _controller.close();`
+  // yazılırsa gerçek Future runtime'da hâlâ mevcut olur). Bu metod
+  // `addTearDown(fakePort.dispose)` ile doğrudan (tear-off olarak)
+  // geçildiğinde, `addTearDown` çağrının GERÇEK dönüş değerine (o
+  // Future'a) bakıp onu bekliyor. `container.dispose()` (Riverpod'un
+  // dinleyici aboneliğini iptal eden çağrı) addTearDown'un LIFO
+  // sırasında bundan SONRA çalıştığı için, bu Future hiç tamamlanmıyordu
+  // ve test 30s timeout'a kadar asılı kalıyordu — asıl hang buradaydı,
+  // ne ConnectivityBanner'da ne AnimatedSwitcher'da ne de
+  // isConnectedProvider'da. `unawaited(...)` bu döndürülen Future'ı
+  // GERÇEKTEN atıyor (bir ifade cümlesi olarak kullanılıyor, dönüş
+  // değeri değil), böylece `dispose` tear-off olarak geçildiğinde de
+  // her zaman gerçekten `void` dönüyor.
+  void dispose() {
+    unawaited(_controller.close());
+  }
 }
 
 Widget _wrap(Widget child, ProviderContainer container) {
@@ -40,12 +58,6 @@ Widget _wrap(Widget child, ProviderContainer container) {
 void main() {
   late _FakeConnectivityPort fakePort;
   late ProviderContainer container;
-
-  // Bu dosyadaki testlerin 30s timeout'u için bkz. bu dizindeki
-  // flutter_test_config.dart — setUpAll() içinden ayarlamak İŞE YARAMIYOR
-  // (gerçek bir CI çalışmasıyla doğrulandı: testWidgets() çağrıları
-  // main() sırasında, setUpAll'dan ÖNCE zaten kayıtlı varsayılan timeout'u
-  // kullanıyor).
 
   setUp(() {
     fakePort = _FakeConnectivityPort();
