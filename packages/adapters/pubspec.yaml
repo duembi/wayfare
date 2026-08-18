@@ -40,6 +40,11 @@ dependencies:
   # çakıştığı doğrulandı. 10.3.1'in Android build.gradle'ı compileSdk=36
   # kullanıyor (doğrulandı) — Ç1'in kilidini bozmadan en güncel uyumlu sürüm.
   flutter_secure_storage: 10.3.1
+  # pub.dev'den doğrulandı (2026-08, en güncel stable) — Faz 3 "Sesli
+  # yönlendirme (TTS, çok dilli)" için `TtsPort`'un implementasyonu
+  # (`FlutterTtsAdapter`). `sdk: '>=3.4.0 <4.0.0'` istiyor, bu workspace'in
+  # `^3.12.2`'siyle uyumlu.
+  flutter_tts: 4.2.5
   # CLAUDE.md §3'te "en güncel stable" — pub.dev'den doğrulandı.
   geolocator: 14.0.3
   maplibre_gl: 0.26.2

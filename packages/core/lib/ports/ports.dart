@@ -8,3 +8,4 @@ export 'profile_port.dart';
 export 'routes_port.dart';
 export 'routing_port.dart';
 export 'social_port.dart';
+export 'tts_port.dart';

@@ -109,5 +109,15 @@
   "discoveryRadius5km": "5 km",
   "discoveryRadius15km": "15 km",
   "discoveryRadius30km": "30 km",
-  "discoveryRadius50km": "50 km"
+  "discoveryRadius50km": "50 km",
+  "navigationTitle": "Navigasyon",
+  "navigationIdleMessage": "Aktif navigasyon yok",
+  "navigationContinueMessage": "Rotanızı takip edin",
+  "navigationDistanceLabel": "Mesafe",
+  "navigationDurationLabel": "Süre",
+  "navigationElevationLabel": "Tırmanış",
+  "navigationReroutingMessage": "Yeniden rota hesaplanıyor…",
+  "navigationOffRouteMessage": "Rota dışına çıktınız",
+  "navigationArrivedTitle": "Hedefe ulaştınız",
+  "navigationCancelButton": "İptal et"
 }
