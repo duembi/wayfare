@@ -49,3 +49,29 @@ final mapPortProvider = Provider<MapPort?>((ref) {
   if (controller == null) return null;
   return MapLibreAdapter(controller);
 });
+
+/// [HeadingPort]'un somut implementasyonu — bkz. `locationPortProvider`
+/// (features/location/application/location_providers.dart), aynı desen.
+final headingPortProvider = Provider<HeadingPort>((ref) {
+  return const FlutterCompassHeadingAdapter();
+});
+
+/// Ham pusula okumalarını (`HeadingPort.headingStream()`) tek, paylaşılan bir
+/// [HeadingSmoother] üzerinden geçirip yumuşatılmış yön (derece) yayınlar.
+///
+/// `autoDispose`: kasıtlı. Harita ekranı bunu SADECE "yön takibi" açıkken
+/// dinler (`MapScreen._followHeading`) — bkz. CLAUDE.md kural 4, harita
+/// widget'ı bu provider'ı `watch` ETMEZ, sadece `ref.listen` ile imperatif
+/// tepki verir. Takip kapalıyken (varsayılan) hiçbir dinleyici kalmaz,
+/// provider dispose olur ve pusula donanımının dinlenmesi durur — bunu
+/// `autoDispose` olmadan (kalıcı bir provider) yapsaydık, kullanıcı takibi
+/// hiç açmasa bile bu ekrana her girişte pusula sensörü boşuna dinlenmeye
+/// devam ederdi (pil maliyeti).
+final StreamProvider<double> smoothedHeadingProvider =
+    StreamProvider.autoDispose<double>((ref) {
+      final smoother = HeadingSmoother();
+      return ref
+          .watch(headingPortProvider)
+          .headingStream()
+          .map((heading) => smoother.add(heading.degrees));
+    });

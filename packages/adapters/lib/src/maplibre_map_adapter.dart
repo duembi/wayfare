@@ -28,6 +28,14 @@ final class MapLibreAdapter implements MapPort {
     return _toDomain(camera);
   }
 
+  @override
+  Future<void> setBearing(double degrees) async {
+    // `moveCamera` (animasyonsuz) kasıtlı — bkz. [MapPort.setBearing] doc'u.
+    // `CameraUpdate.bearingTo` SADECE bearing'i değiştirir, hedef/zoom/tilt
+    // olduğu gibi kalır.
+    await _controller.moveCamera(maplibre.CameraUpdate.bearingTo(degrees));
+  }
+
   maplibre.CameraPosition _toMapLibre(CameraPosition position) {
     return maplibre.CameraPosition(
       target: maplibre.LatLng(

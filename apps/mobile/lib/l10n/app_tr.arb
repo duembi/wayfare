@@ -40,6 +40,8 @@
   "mapDrawRouteTooltip": "Rota çiz",
   "mapDiscoverTooltip": "Keşfet",
   "mapMyProfileTooltip": "Profilim",
+  "mapFollowHeadingEnableTooltip": "Haritayı yönüme göre döndür",
+  "mapFollowHeadingDisableTooltip": "Haritayı kuzeye sabitle",
   "routeEditorTitle": "Rota çiz",
   "routeEditorEmptyHint": "Başlamak için haritaya dokun",
   "routeEditorUndoTooltip": "Geri al",
