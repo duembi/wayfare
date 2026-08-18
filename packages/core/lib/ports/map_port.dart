@@ -8,4 +8,12 @@ abstract interface class MapPort {
 
   /// Son bilinen kamera durumu; harita henüz oluşturulmadıysa `null`.
   CameraPosition? get lastKnownCamera;
+
+  /// Kamera dönüşünü (bearing) [degrees]'e ayarlar; hedef/zoom/tilt'e
+  /// DOKUNMAZ (Faz 3, pusula-takipli harita döndürme). [moveCamera]'nın
+  /// aksine ANİMASYONSUZ ve ANINDA uygulanır — pusula okumaları saniyede
+  /// birkaç kez gelebiliyor (bkz. `HeadingSmoother`), her okumada ayrı bir
+  /// kamera animasyonu başlatmak animasyonların üst üste binmesine/titreşime
+  /// yol açar.
+  Future<void> setBearing(double degrees);
 }

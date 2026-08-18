@@ -31,6 +31,8 @@
   "mapDrawRouteTooltip": "Draw route",
   "mapDiscoverTooltip": "Discover",
   "mapMyProfileTooltip": "My profile",
+  "mapFollowHeadingEnableTooltip": "Rotate map to my heading",
+  "mapFollowHeadingDisableTooltip": "Lock map to north",
   "routeEditorTitle": "Draw route",
   "routeEditorEmptyHint": "Tap the map to get started",
   "routeEditorUndoTooltip": "Undo",
