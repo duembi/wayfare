@@ -22,6 +22,18 @@ dependencies:
   dio: 5.11.0
   flutter:
     sdk: flutter
+  # Faz 3 heading işi (HeadingPort). CLAUDE.md §3'te anılmıyor — pub.dev'den
+  # doğrulandı: 0.8.1 en güncel stable (21 ay önce yayınlandı ama pub
+  # points 150/160, doğrulanmış yayıncı, aktif kullanım — 73.7k haftalık
+  # indirme). `sensors_plus` DEĞİL bunun seçilmesinin sebebi: sensors_plus
+  # sadece ham ivmeölçer/jiroskop/manyetometre veriyor, füzyonlanmış heading
+  # yok (pub.dev'den doğrulandı) — docs/01_MIMARI_VE_TEKNOLOJI.md §5.3 kendi
+  # füzyon filtremizi yazmamızı açıkça yasaklıyor. flutter_compass'ın
+  # Android/iOS kaynak kodu incelenerek platformun füzyonlanmış sensörünü
+  # (TYPE_ROTATION_VECTOR / CLLocationManager füzyonlanmış pusula servisi)
+  # kullandığı doğrulandı — bkz. FlutterCompassHeadingAdapter doc'u. Min
+  # Dart SDK 2.12, bu projenin ^3.12.2'siyle çakışma yok.
+  flutter_compass: 0.8.1
   # CLAUDE.md §3 "9.x" diyor ama pub.dev'de artık 11.0.0 var (major sürüm
   # atlamış). 11.0.0'ı denedim ama Android tarafı compileSdk 37 istiyor,
   # Ç1'de kilitlediğimiz compileSdk 36 ile gerçek `flutter build apk` ile

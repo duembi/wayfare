@@ -1,5 +1,6 @@
 export 'auth_port.dart';
 export 'connectivity_port.dart';
+export 'heading_port.dart';
 export 'location_port.dart';
 export 'map_port.dart';
 export 'profile_port.dart';
