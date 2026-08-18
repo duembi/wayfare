@@ -153,6 +153,35 @@
       mantığı zaten `nav_reducer_test.dart`'ta kapsanıyor, controller'a bu
       ek yüzeyi şimdiden eklemek gerekçesiz bulundu.
 
+- [ ] **Harita döndürmede manyetik sapma (declination) telafisi yok** —
+      `HeadingPort`/`Heading.degrees` Android'de `TYPE_ROTATION_VECTOR`
+      üzerinden MANYETİK kuzeye göre, iOS'ta `CLHeading.trueHeading`
+      üzerinden COĞRAFİ (gerçek) kuzeye göre geliyor. Harita ekranındaki
+      "yön takibi" özelliği (bkz. `map_screen.dart`, `MapPort.setBearing`)
+      bu farkı düzeltmiyor — Android'de harita, konuma bağlı olarak
+      (Türkiye'de tipik olarak birkaç derece) gerçek yönden sapmış
+      dönebilir. Gerçek düzeltme ya konuma göre bir declination tablosu/API
+      sorgusu ya da iki platformu adapter katmanında ortak bir kuzey
+      referansına normalize etmek gerektirir — fiziksel cihazda
+      doğrulanmadan yapılmamalı.
+- [ ] **Yeniden rotalama (reroute) sadece rotanın SON noktasına gidiyor,
+      çoklu ara-nokta (via-waypoint) farkında değil** — `Navigation
+      Controller._reroute()` (`navigation_providers.dart`) rota sapması
+      sonrası `RoutingPort.route()`'u `[mevcut konum, plan.fullPolyline.
+      last]` ile çağırıyor; orijinal planın ara noktalarını (varsa) atlıyor.
+      Doğru bir çözüm `start()`'a orijinal waypoint listesinin (sadece
+      `RoutePlan` değil) de geçmesini gerektiriyor — rota editöründen
+      navigasyon başlatma akışı bunu henüz ayrıştırmıyor.
+- [ ] **Başarısız reroute sonrası otomatik yeniden deneme yok** —
+      `NavRerouting` durumundayken bir `RoutingPort.route()` çağrısı
+      başarısız olursa, `nav_reducer.dart`'ın `(NavRerouting, LocationTick)`
+      geçişi joker (`_ => state`) olduğundan hiçbir sonraki `LocationTick`
+      yeniden `_reroute()`'u tetiklemiyor — kullanıcı TTS ile hatayı duyar
+      ama uygulama sessizce `NavRerouting`'de kalır. Kasıtlı: sürekli ağ
+      hatasında API'yi dövmemek için otomatik döngü icat edilmedi. Ya
+      kullanıcıya manuel "tekrar dene" eylemi ya da sapma tespitini yeniden
+      tetikleyecek bir mekanizma eklenmeli.
+
 ## Faz 2, Sprint 2.3 — profil, bilerek kapsam dışı bırakılanlar
 - [x] ~~Profil düzenleme ekranı yok~~ — Sprint 2.4'te çözüldü, `ProfilePort.
       updateProfile` + kendi profilinde düzenle ikonu/diyaloğu eklendi

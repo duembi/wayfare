@@ -458,6 +458,43 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               Faz 3 Sprint 3.1'in bu 5 parçası (nav-reducer + heading + gpx +
               arka plan konum + TTS/UI) artık main'de, hepsi kendi
               testleriyle doğrulandı (core 84 test, mobile 82 test).
+              [2026-08-18] Kullanıcı ücretli/API-anahtarı gerektiren işleri
+              (MapTiler'a bağımlı offline harita indirme, RevenueCat/iyzico/
+              Paddle) BİLEREK ATLAYIP roadmap'in kalan ÜCRETSİZ iki parçasını
+              istedi — iki iş yine paralel worktree'lerde yürütülüp merge
+              edildi: (i) harita döndürme — `MapPort.setBearing(double)`
+              (yeni port metodu, `MapLibreMapAdapter`'da `moveCamera(Camera
+              Update.bearingTo(...))` ile anlık/animasyonsuz uygulanıyor),
+              harita ekranında varsayılan KAPALI bir "yön takibi" FAB'ı,
+              `smoothedHeadingProvider` (StreamProvider.autoDispose, ZATEN
+              var olan `HeadingSmoother`'ı besliyor) SADECE takip AÇIKKEN
+              `ref.listen` ile dinleniyor (CLAUDE.md kural 4 — harita
+              sahibi widget'ta `ref.watch` yasağı korunuyor, ayrıca bu
+              sayede varsayılan davranış hiç değişmediğinden mevcut
+              widget_test.dart testleri DOKUNULMADAN geçmeye devam etti).
+              Bilinen sınırlama (backlog'a eklendi): manyetik sapma
+              (declination) telafisi yok, Android `TYPE_ROTATION_VECTOR`
+              manyetik kuzeye göre, iOS `trueHeading` coğrafi kuzeye göre —
+              ikisi arasındaki (Türkiye'de birkaç derecelik) fark şimdilik
+              düzeltilmiyor. (ii) navigasyon giriş noktası + GERÇEK
+              yeniden rotalama — rota düzenleyicisine "Navigasyona başla"
+              butonu (plan hazır olunca aktif, `NavigationController.start
+              (plan, mode: ...)` çağırıp `/navigation`'a `push` ediyor);
+              `NavigationController` artık `NavRerouting`'e YENİ girişi
+              izleyip gerçekten `RoutingPort.route()`'u (mevcut konum →
+              planın SON noktası) tekrar çağırıyor, başarılıysa
+              `RouteRecalculated` dispatch ediyor, başarısızsa TTS ile
+              hata okuyup durumda kalıyor (ÖNCEDEN: `NavRerouting`
+              durumu saf reducer tarafından doğru tespit ediliyordu ama
+              hiçbir üst katman gerçekten Valhalla'ya tekrar sormuyordu —
+              artık soruyor). Bilinen sınırlama: reroute sadece SON
+              hedefe gidiyor, çoklu ara-nokta (via-waypoint) farkında
+              değil; başarısız reroute sonrası otomatik yeniden deneme YOK
+              (kasıtlı — ağ sürekli çökükken API'yi dövmemek için), ikisi
+              de docs/backlog.md'de. İki iş de birbirinden İZOLE dosyalara
+              dokunduğundan (harita ekranı vs. navigasyon/editör) merge'ler
+              çakışmasız (ikincisi fast-forward, biri sadece ARB
+              dosyalarında otomatik 2 satırlık merge) tamamlandı.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
