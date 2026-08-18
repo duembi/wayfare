@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/navigation/application/navigation_providers.dart';
+import 'package:routes/features/route_editor/application/route_editor_providers.dart';
 
 /// [LocationPort]'un sadece `positionStream()`'i gerçekten kullanan sahte
 /// implementasyonu — testin verdiği stream'i doğrudan döner, diğer
@@ -54,6 +55,34 @@ final class _FakeTtsPort implements TtsPort {
   Future<void> stop() async {}
 }
 
+/// Reroute testleri için kontrol edilebilir sahte [RoutingPort] —
+/// `route_editor`'ın `FakeRoutingPort`'unun (o dosyanın çözümü ANINDA
+/// tamamlanıyor) aksine, her çağrının [Completer]'ını dışarıda tutar: test
+/// "aynı anda iki reroute isteği uçuşmasın" senaryosunu doğrulamak için
+/// isteği İSTEDİĞİ AN tamamlayabilmeli (bkz. aşağıdaki "art arda gelen
+/// tick'ler" testi).
+final class _ControllableRoutingPort implements RoutingPort {
+  final List<List<Waypoint>> requestedWaypoints = [];
+  final List<TravelMode> requestedModes = [];
+  Completer<Result<RoutePlan, RoutingFailure>>? _pending;
+
+  @override
+  Future<Result<RoutePlan, RoutingFailure>> route({
+    required List<Waypoint> waypoints,
+    required TravelMode mode,
+  }) {
+    requestedWaypoints.add(waypoints);
+    requestedModes.add(mode);
+    _pending = Completer<Result<RoutePlan, RoutingFailure>>();
+    return _pending!.future;
+  }
+
+  /// En son bekleyen `route()` çağrısını [result] ile tamamlar.
+  void completeLatest(Result<RoutePlan, RoutingFailure> result) {
+    _pending?.complete(result);
+  }
+}
+
 void main() {
   // Ekvator boyunca, sadece boylamı değişen düz bir hat — bkz.
   // `packages/core/test/logic/nav_reducer_test.dart`'taki aynı gerekçe:
@@ -100,6 +129,7 @@ void main() {
 
   late StreamController<LatLng> positionController;
   late _FakeTtsPort fakeTts;
+  late _ControllableRoutingPort fakeRouting;
   late ProviderContainer container;
 
   setUp(() {
@@ -118,12 +148,14 @@ void main() {
 
     positionController = StreamController<LatLng>.broadcast();
     fakeTts = _FakeTtsPort();
+    fakeRouting = _ControllableRoutingPort();
     container = ProviderContainer(
       overrides: [
         locationPortProvider.overrideWithValue(
           _FakeLocationPort(positionController.stream),
         ),
         ttsPortProvider.overrideWithValue(fakeTts),
+        routingPortProvider.overrideWithValue(fakeRouting),
       ],
     );
     addTearDown(container.dispose);
@@ -145,7 +177,7 @@ void main() {
     'manevrayı okur',
     () async {
       final plan = buildPlan();
-      await controller().start(plan);
+      await controller().start(plan, mode: TravelMode.walk);
       await pumpEventQueue();
 
       final state = container.read(navigationControllerProvider);
@@ -162,7 +194,7 @@ void main() {
     'okur, aşmayan tekrar okutmaz',
     () async {
       final plan = buildPlan();
-      await controller().start(plan);
+      await controller().start(plan, mode: TravelMode.walk);
       await pumpEventQueue();
       fakeTts.spoken.clear();
 
@@ -191,7 +223,7 @@ void main() {
     "son manevra da geçilince NavArrived'a geçer ve varış mesajını okur",
     () async {
       final plan = buildPlan();
-      await controller().start(plan);
+      await controller().start(plan, mode: TravelMode.walk);
       await pumpEventQueue();
 
       positionController.add(pointAtFraction(0.35)); // -> ikinci manevra
@@ -211,7 +243,7 @@ void main() {
     "rota dışında kalmaya devam eden tick'ler tekrarlamaz",
     () async {
       final plan = buildPlan();
-      await controller().start(plan);
+      await controller().start(plan, mode: TravelMode.walk);
       await pumpEventQueue();
       fakeTts.spoken.clear();
 
@@ -242,7 +274,7 @@ void main() {
     "cancel() NavIdle'a döner ve konum dinlemeyi durdurur",
     () async {
       final plan = buildPlan();
-      await controller().start(plan);
+      await controller().start(plan, mode: TravelMode.walk);
       await pumpEventQueue();
 
       controller().cancel();
@@ -257,4 +289,134 @@ void main() {
       expect(fakeTts.spoken, isEmpty);
     },
   );
+
+  // Rota dışı kalma süresinin `kRerouteThreshold`ı (10 sn) GERÇEKTEN
+  // beklemeden aşması için `NavOffRoute.lastTickAt`'i doğrudan geçmişe
+  // ayarlıyoruz (bkz. `navigation_screen_test.dart`'taki AYNI teknik —
+  // Riverpod `Notifier.state`'i testten dışarıdan atanabilir). Bir sonraki
+  // tick, `tick.timestamp - lastTickAt` farkını `since`'e ekleyip eşiği
+  // tek adımda aşar — `nav_reducer_test.dart` bu birikim mantığını zaten
+  // ayrıca test ediyor, burada sadece eşiği GERÇEKTEN aşan bir durum
+  // üretmek yeterli.
+  NavOffRoute forceOffRoute(RoutePlan plan) => NavOffRoute(
+    plan: plan,
+    currentManeuverIndex: 0,
+    since: Duration.zero,
+    lastTickAt: DateTime.now().subtract(const Duration(seconds: 15)),
+  );
+
+  const offRoutePoint = LatLng(latitude: 0.001, longitude: 0.001);
+
+  group('yeniden rota hesaplama (NavRerouting)', () {
+    test(
+      "NavRerouting'e YENİ girmek route()'u GÜNCEL konum -> plan'ın NİHAİ "
+      'varışı ve hatırlanan mode ile TAM BİR kez çağırır',
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.bike);
+        await pumpEventQueue();
+
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavRerouting>(),
+        );
+        expect(fakeRouting.requestedWaypoints, hasLength(1));
+        expect(fakeRouting.requestedModes.single, TravelMode.bike);
+        final waypoints = fakeRouting.requestedWaypoints.single;
+        expect(waypoints, hasLength(2));
+        expect(waypoints[0].location, offRoutePoint);
+        expect(waypoints[1].location, end); // plan.fullPolyline.last
+      },
+    );
+
+    test(
+      'reroute BAŞARILI olursa RouteRecalculated dispatch edilir ve yeni '
+      "NavActive'e geçilir",
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+        expect(fakeRouting.requestedWaypoints, hasLength(1));
+
+        final newPlan = buildPlan();
+        fakeRouting.completeLatest(Ok(newPlan));
+        await pumpEventQueue();
+
+        final state = container.read(navigationControllerProvider);
+        expect(state, isA<NavActive>());
+        expect((state as NavActive).plan, same(newPlan));
+      },
+    );
+
+    test(
+      'reroute BAŞARISIZ olursa çökmez, TTS ile hata okur ve '
+      "NavRerouting'de kalır",
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+        fakeTts.spoken.clear();
+
+        fakeRouting.completeLatest(const Err(RoutingNetworkUnavailable()));
+        await pumpEventQueue();
+
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavRerouting>(),
+        );
+        expect(fakeTts.spoken, ['Rota yeniden hesaplanamadı']);
+      },
+    );
+
+    test(
+      'bir reroute isteği SÜRERKEN gelen ek off-route tetiklemeleri '
+      'İKİNCİ bir route() çağrısı YAPMAZ',
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+        expect(
+          fakeRouting.requestedWaypoints,
+          hasLength(1),
+          reason: 'ilk istek atılmış olmalı',
+        );
+
+        // İlk istek HÂLÂ bekliyor (completeLatest çağrılmadı) — durumu
+        // tekrar NavOffRoute'a zorlayıp eşiği yeniden aştırmak, gerçek bir
+        // "reroute sürerken tekrar sapıldı" senaryosunu simüle ediyor.
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+
+        expect(
+          fakeRouting.requestedWaypoints,
+          hasLength(1),
+          reason:
+              '_rerouteInFlight bayrağı ikinci çağrıyı engellemeliydi',
+        );
+
+        // İlk istek tamamlanınca akış normale döner.
+        final newPlan = buildPlan();
+        fakeRouting.completeLatest(Ok(newPlan));
+        await pumpEventQueue();
+        expect(container.read(navigationControllerProvider), isA<NavActive>());
+      },
+    );
+  });
 }

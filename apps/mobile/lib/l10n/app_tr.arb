@@ -119,5 +119,7 @@
   "navigationReroutingMessage": "Yeniden rota hesaplanıyor…",
   "navigationOffRouteMessage": "Rota dışına çıktınız",
   "navigationArrivedTitle": "Hedefe ulaştınız",
-  "navigationCancelButton": "İptal et"
+  "navigationCancelButton": "İptal et",
+  "navigationRerouteFailedMessage": "Rota yeniden hesaplanamadı",
+  "routeEditorStartNavigationTooltip": "Navigasyona başla"
 }

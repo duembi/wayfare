@@ -7,8 +7,10 @@ import 'package:design_system/design_system.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as maplibre;
 import 'package:routes/features/map/application/map_providers.dart';
+import 'package:routes/features/navigation/application/navigation_providers.dart';
 import 'package:routes/features/route_editor/application/route_editor_controller.dart';
 import 'package:routes/features/route_editor/application/route_editor_state.dart';
 import 'package:routes/features/route_editor/presentation/routing_failure_l10n.dart';
@@ -325,6 +327,7 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
             onPressed: () => unawaited(_exportGpx(context, l10n)),
             icon: const Icon(Icons.ios_share),
           ),
+          const _StartNavigationButton(),
         ],
       ),
       body: Stack(
@@ -365,6 +368,47 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
         ],
       ),
     );
+  }
+}
+
+/// "Navigasyona başla" eylemi — sadece `state.plan != null` iken aktif
+/// (canlı Valhalla önizlemesi olmadan navigasyon başlatılamaz, `plan`
+/// zaten en az 2 waypoint gerektirir). `_PreviewPanel`'la AYNI gerekçeyle
+/// (CLAUDE.md kural 4) `RouteEditorScreen`'in kendisi DEĞİL, AYRI bir
+/// `ConsumerWidget` `watch` eder — `select` ile sadece `plan != null`
+/// booleanına daralt: `AppBar.actions` her rota isteğinde (mesafe/süre
+/// güncellemesi) değil, sadece "artık başlatılabilir mi" durumu
+/// DEĞİŞTİĞİNDE rebuild olur, harita widget'ı hiç etkilenmez.
+final class _StartNavigationButton extends ConsumerWidget {
+  const _StartNavigationButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final canStart = ref.watch(
+      routeEditorControllerProvider.select((s) => s.plan != null),
+    );
+
+    return IconButton(
+      tooltip: l10n.routeEditorStartNavigationTooltip,
+      onPressed: canStart ? () => unawaited(_start(context, ref)) : null,
+      icon: const Icon(Icons.navigation_outlined),
+    );
+  }
+
+  Future<void> _start(BuildContext context, WidgetRef ref) async {
+    // `select` yukarıda sadece `plan != null`'ı izliyor — TAM (mode dahil)
+    // güncel durumu burada, ANDAKİ değeriyle `read` ediyoruz (build() sırasında
+    // `watch` edilen daraltılmış değer `mode`'u taşımıyor).
+    final state = ref.read(routeEditorControllerProvider);
+    final plan = state.plan;
+    if (plan == null) return; // Savunmacı — buton zaten devre dışı olurdu.
+
+    await ref
+        .read(navigationControllerProvider.notifier)
+        .start(plan, mode: state.mode);
+    if (!context.mounted) return;
+    unawaited(context.push('/navigation'));
   }
 }
 

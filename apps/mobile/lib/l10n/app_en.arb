@@ -110,5 +110,7 @@
   "navigationReroutingMessage": "Recalculating route…",
   "navigationOffRouteMessage": "You are off route",
   "navigationArrivedTitle": "You have arrived",
-  "navigationCancelButton": "Cancel"
+  "navigationCancelButton": "Cancel",
+  "navigationRerouteFailedMessage": "Couldn't recalculate the route",
+  "routeEditorStartNavigationTooltip": "Start navigation"
 }
