@@ -60,6 +60,7 @@
   "discoveryFailureNetworkUnavailable": "No internet connection. Couldn't load routes.",
   "discoveryFailureUnknown": "Something went wrong while loading routes.",
   "commonCancel": "Cancel",
+  "commonSave": "Save",
   "routeDetailNotFound": "This route could not be found.",
   "routeDetailStarTooltip": "Star",
   "routeDetailUnstarTooltip": "Unstar",
@@ -85,5 +86,13 @@
   "profileDraftBadge": "Draft",
   "profileFailureNetworkUnavailable": "No internet connection. Couldn't load profile.",
   "profileFailureNotFound": "This user could not be found.",
-  "profileFailureUnknown": "Something went wrong while loading the profile."
+  "profileFailureUnknown": "Something went wrong while loading the profile.",
+  "profileEditTooltip": "Edit display name",
+  "profileEditDialogTitle": "Edit display name",
+  "profileEditNameHint": "Display name",
+  "discoveryRadiusLabel": "Distance",
+  "discoveryRadius5km": "5 km",
+  "discoveryRadius15km": "15 km",
+  "discoveryRadius30km": "30 km",
+  "discoveryRadius50km": "50 km"
 }

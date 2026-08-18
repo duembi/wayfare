@@ -27,9 +27,7 @@ void main() {
     final client = SupabaseClient(
       _url,
       _anonKey,
-      authOptions: const AuthClientOptions(
-        authFlowType: AuthFlowType.implicit,
-      ),
+      authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
     );
     final result = await SupabaseAuthAdapter(
       client,
@@ -74,37 +72,45 @@ void main() {
     expect(result.valueOrNull!.username, isNotEmpty);
   });
 
-  test(
-    'getUserRoutes: kendi profilinde taslak DAHİL, başkasının '
-    'profilinde sadece yayınlanmış görünür',
-    () async {
-      await createRoute(
-        bobClient,
-        status: 'published',
-        title: 'Bob yayınlanmış',
-      );
-      await createRoute(bobClient, status: 'draft', title: 'Bob taslak');
-      final bobId = bobClient.auth.currentUser!.id;
+  test('updateProfile görünen adı günceller, getProfile bunu yansıtır '
+      '(backlog: "Profil düzenleme ekranı yok")', () async {
+    final adapter = SupabaseProfileAdapter(aliceClient);
+    final aliceId = aliceClient.auth.currentUser!.id;
 
-      final asBob = SupabaseRoutesAdapter(bobClient);
-      final ownProfileRoutes = await asBob.getUserRoutes(userId: bobId);
-      expect(ownProfileRoutes.isOk, isTrue);
-      expect(
-        ownProfileRoutes.valueOrNull!.map((r) => r.title),
-        containsAll(['Bob yayınlanmış', 'Bob taslak']),
-      );
+    final updateResult = await adapter.updateProfile(
+      displayName: 'Alice Güncellendi',
+    );
+    expect(updateResult.isOk, isTrue);
 
-      final asAlice = SupabaseRoutesAdapter(aliceClient);
-      final othersProfileRoutes = await asAlice.getUserRoutes(userId: bobId);
-      expect(othersProfileRoutes.isOk, isTrue);
-      expect(
-        othersProfileRoutes.valueOrNull!.map((r) => r.title),
-        contains('Bob yayınlanmış'),
-      );
-      expect(
-        othersProfileRoutes.valueOrNull!.map((r) => r.title),
-        isNot(contains('Bob taslak')),
-      );
-    },
-  );
+    final getResult = await adapter.getProfile(userId: aliceId);
+    expect(getResult.isOk, isTrue);
+    expect(getResult.valueOrNull!.displayName, 'Alice Güncellendi');
+  });
+
+  test('getUserRoutes: kendi profilinde taslak DAHİL, başkasının '
+      'profilinde sadece yayınlanmış görünür', () async {
+    await createRoute(bobClient, status: 'published', title: 'Bob yayınlanmış');
+    await createRoute(bobClient, status: 'draft', title: 'Bob taslak');
+    final bobId = bobClient.auth.currentUser!.id;
+
+    final asBob = SupabaseRoutesAdapter(bobClient);
+    final ownProfileRoutes = await asBob.getUserRoutes(userId: bobId);
+    expect(ownProfileRoutes.isOk, isTrue);
+    expect(
+      ownProfileRoutes.valueOrNull!.map((r) => r.title),
+      containsAll(['Bob yayınlanmış', 'Bob taslak']),
+    );
+
+    final asAlice = SupabaseRoutesAdapter(aliceClient);
+    final othersProfileRoutes = await asAlice.getUserRoutes(userId: bobId);
+    expect(othersProfileRoutes.isOk, isTrue);
+    expect(
+      othersProfileRoutes.valueOrNull!.map((r) => r.title),
+      contains('Bob yayınlanmış'),
+    );
+    expect(
+      othersProfileRoutes.valueOrNull!.map((r) => r.title),
+      isNot(contains('Bob taslak')),
+    );
+  });
 }

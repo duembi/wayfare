@@ -40,4 +40,23 @@ final class SupabaseProfileAdapter implements ProfilePort {
       return Err(UnknownProfileFailure(e.toString()));
     }
   }
+
+  @override
+  Future<Result<void, ProfileFailure>> updateProfile({
+    required String displayName,
+  }) async {
+    try {
+      await _client
+          .from('profiles')
+          .update({'display_name': displayName})
+          .eq('id', _client.auth.currentUser!.id);
+      return const Ok(null);
+    } on PostgrestException catch (e) {
+      return Err(UnknownProfileFailure(e.message));
+    } on SocketException {
+      return const Err(ProfileNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownProfileFailure(e.toString()));
+    }
+  }
 }

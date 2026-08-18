@@ -55,6 +55,14 @@ final class DiscoveryController extends Notifier<DiscoveryState> {
     unawaited(_search());
   }
 
+  /// Arama yarıçapını (metre) değiştirir (backlog: "discover_routes sabit
+  /// 15km arama yarıçapı") — mod/kategori filtreleriyle aynı desen,
+  /// değişince otomatik yeniden sorgular.
+  void setRadius(double radiusM) {
+    state = state.copyWith(radiusM: radiusM);
+    unawaited(_search());
+  }
+
   Future<void> _search() async {
     state = state.copyWith(isLoading: true);
 
@@ -65,6 +73,7 @@ final class DiscoveryController extends Notifier<DiscoveryState> {
           near: position,
           mode: state.mode,
           categories: state.categories,
+          radiusM: state.radiusM,
         );
 
     state = result.when(

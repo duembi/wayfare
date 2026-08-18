@@ -42,6 +42,11 @@ final class DiscoveryScreen extends ConsumerWidget {
                   state: state,
                   onCategoryToggled: controller.toggleCategory,
                 ),
+                const SizedBox(height: WfSpacing.sm),
+                _RadiusFilterRow(
+                  state: state,
+                  onRadiusSelected: controller.setRadius,
+                ),
               ],
             ),
           ),
@@ -123,6 +128,59 @@ final class _CategoryFilterRow extends StatelessWidget {
         RouteCategory.food => l10n.discoveryCategoryFood,
         RouteCategory.history => l10n.discoveryCategoryHistory,
         RouteCategory.nightlife => l10n.discoveryCategoryNightlife,
+      };
+}
+
+/// Sabit mesafe ön-ayarları (backlog: "discover_routes sabit 15km arama
+/// yarıçapı" hiç açık değildi) — mod/kategori çip satırlarıyla aynı
+/// desen: seçili çip'e tekrar dokunmak filtreyi SIFIRLAMAZ (mesafenin
+/// "Hepsi" karşılığı yok, her zaman bir değer seçili olmalı).
+const _radiusPresetsM = [5000.0, 15000.0, 30000.0, 50000.0];
+
+final class _RadiusFilterRow extends StatelessWidget {
+  const _RadiusFilterRow({required this.state, required this.onRadiusSelected});
+
+  final DiscoveryState state;
+  final ValueChanged<double> onRadiusSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    // Mod/kategori satırlarının aksine (`Wrap`) burada BİLEREK tek satır
+    // yatay kaydırma kullanıyoruz: `Wrap` metin ölçeği büyüdüğünde
+    // (Sprint 2.4, Prensip 6) birden fazla satıra taşıp altındaki sonuç
+    // listesinin `Expanded` alanını sıkıştırıyordu (gerçek widget testiyle
+    // yakalandı — bkz. "%200 metin ölçeği" testi). Görünür bir üst etiket
+    // yerine `Semantics.label` kullanmak dikey yer kaplamadan ekran
+    // okuyucuya bağlam veriyor.
+    return Semantics(
+      container: true,
+      label: l10n.discoveryRadiusLabel,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final radiusM in _radiusPresetsM) ...[
+              WfChip(
+                label: _radiusLabel(l10n, radiusM),
+                selected: state.radiusM == radiusM,
+                onSelected: (_) => onRadiusSelected(radiusM),
+              ),
+              const SizedBox(width: WfSpacing.sm),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _radiusLabel(AppLocalizations l10n, double radiusM) =>
+      switch (radiusM) {
+        5000.0 => l10n.discoveryRadius5km,
+        15000.0 => l10n.discoveryRadius15km,
+        30000.0 => l10n.discoveryRadius30km,
+        50000.0 => l10n.discoveryRadius50km,
+        _ => throw ArgumentError('Bilinmeyen mesafe ön-ayarı: $radiusM'),
       };
 }
 

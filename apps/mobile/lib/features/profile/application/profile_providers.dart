@@ -68,4 +68,28 @@ final class ProfileController extends Notifier<ProfileState> {
           state.copyWith(isLoadingRoutes: false, routesFailure: failure),
     );
   }
+
+  /// Görünen adı günceller (backlog: "Profil düzenleme ekranı yok") —
+  /// SADECE kendi profilini görüntülerken çağrılmalı (bkz.
+  /// `ProfileScreen`'in düzenleme ikonunun sadece kendi profilinde
+  /// gösterilmesi); `ProfilePort.updateProfile` bunu zaten RLS ile
+  /// kendi kullanıcısına kısıtlıyor. Başarılıysa `state.profile`'ı
+  /// sunucuya tekrar sormadan yerel olarak güncelliyoruz.
+  Future<Result<void, ProfileFailure>> saveDisplayName(String value) async {
+    final result = await ref
+        .read(profilePortProvider)
+        .updateProfile(displayName: value);
+    final current = state.profile;
+    if (result.isOk && current != null) {
+      state = state.copyWith(
+        profile: Profile(
+          id: current.id,
+          username: current.username,
+          displayName: value,
+          avatarUrl: current.avatarUrl,
+        ),
+      );
+    }
+    return result;
+  }
 }

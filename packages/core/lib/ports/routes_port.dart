@@ -6,10 +6,15 @@ import 'package:core/domain/domain.dart';
 abstract interface class RoutesPort {
   /// Verilen konuma yakın, yayınlanmış rotaları — opsiyonel mod/kategori
   /// filtreleriyle — hotness sırasına göre döndürür.
+  ///
+  /// [radiusM] arama yarıçapı (metre) — backlog: "discover_routes sabit
+  /// 15km arama yarıçapı"; varsayılan, `discover_routes` RPC'sinin kendi
+  /// varsayılanıyla (`0004_discover_routes.sql`'deki `p_radius_m`) aynı.
   Future<Result<List<RouteSummary>, RoutesFailure>> discoverRoutes({
     required LatLng near,
     TravelMode? mode,
     Set<RouteCategory> categories = const {},
+    double radiusM = 15000,
     int limit = 20,
     int offset = 0,
   });

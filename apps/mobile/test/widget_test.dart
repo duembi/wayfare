@@ -93,6 +93,7 @@ final class _FakeRoutesPort implements RoutesPort {
     required LatLng near,
     TravelMode? mode,
     Set<RouteCategory> categories = const {},
+    double radiusM = 15000,
     int limit = 20,
     int offset = 0,
   }) async {
@@ -206,14 +207,27 @@ final class _FakeSocialPort implements SocialPort {
 /// Sabit bir profil döndüren sahte port — `ProfileScreen`'i (Sprint 2.3)
 /// gerçek Supabase'e bağlanmadan test edebilmek için.
 final class _FakeProfilePort implements ProfilePort {
-  const _FakeProfilePort(this._profile);
+  _FakeProfilePort(this._profile);
 
-  final Profile _profile;
+  Profile _profile;
 
   @override
   Future<Result<Profile, ProfileFailure>> getProfile({
     required String userId,
   }) async => Ok(_profile);
+
+  @override
+  Future<Result<void, ProfileFailure>> updateProfile({
+    required String displayName,
+  }) async {
+    _profile = Profile(
+      id: _profile.id,
+      username: _profile.username,
+      displayName: displayName,
+      avatarUrl: _profile.avatarUrl,
+    );
+    return const Ok(null);
+  }
 }
 
 void main() {
@@ -287,6 +301,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+
+      // Bir mesafe çip'ine dokunmak (backlog: "discover_routes sabit 15km
+      // arama yarıçapı") de aynı şekilde çökertmemeli.
+      await tester.tap(find.text('30 km'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -323,77 +344,74 @@ void main() {
     },
   );
 
-  testWidgets(
-    'keşif kartına dokunmak rota detayını açar, yıldızlamak ve yorum '
-    'eklemek çökmez (Sprint 2.2)',
-    (tester) async {
-      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
-      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+  testWidgets('keşif kartına dokunmak rota detayını açar, yıldızlamak ve yorum '
+      'eklemek çökmez (Sprint 2.2)', (tester) async {
+    tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+    addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
 
-      final summary = RouteSummary(
-        id: 'route-1',
-        title: 'Test rotası',
-        categories: const [RouteCategory.nature],
-        mode: TravelMode.walk,
-        lengthM: 1200,
-        estDurationS: 900,
-        elevationGainM: 30,
-        starCount: 0,
-        commentCount: 0,
-        completionCount: 0,
-        distanceM: 250,
-        previewGeoJson: '{}',
-        createdAt: DateTime(2026),
-      );
+    final summary = RouteSummary(
+      id: 'route-1',
+      title: 'Test rotası',
+      categories: const [RouteCategory.nature],
+      mode: TravelMode.walk,
+      lengthM: 1200,
+      estDurationS: 900,
+      elevationGainM: 30,
+      starCount: 0,
+      commentCount: 0,
+      completionCount: 0,
+      distanceM: 250,
+      previewGeoJson: '{}',
+      createdAt: DateTime(2026),
+    );
 
-      await tester.pumpWidget(
-        await buildAuthenticatedApp(
-          discoveryResults: [summary],
-          routeDetails: {
-            'route-1': RouteDetail(
-              id: 'route-1',
-              creatorId: 'someone-else',
-              creatorUsername: 'someone_else',
-              title: 'Test rotası',
-              description: 'Açıklama metni',
-              categories: const [RouteCategory.nature],
-              mode: TravelMode.walk,
-              lengthM: 1200,
-              estDurationS: 900,
-              elevationGainM: 30,
-              starCount: 0,
-              commentCount: 0,
-              completionCount: 0,
-              createdAt: DateTime(2026),
-            ),
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      await buildAuthenticatedApp(
+        discoveryResults: [summary],
+        routeDetails: {
+          'route-1': RouteDetail(
+            id: 'route-1',
+            creatorId: 'someone-else',
+            creatorUsername: 'someone_else',
+            title: 'Test rotası',
+            description: 'Açıklama metni',
+            categories: const [RouteCategory.nature],
+            mode: TravelMode.walk,
+            lengthM: 1200,
+            estDurationS: 900,
+            elevationGainM: 30,
+            starCount: 0,
+            commentCount: 0,
+            completionCount: 0,
+            createdAt: DateTime(2026),
+          ),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.explore));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.explore));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Test rotası'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Test rotası'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Açıklama metni'), findsOneWidget);
-      expect(find.text('Henüz yorum yok'), findsOneWidget);
+    expect(find.text('Açıklama metni'), findsOneWidget);
+    expect(find.text('Henüz yorum yok'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.star_border));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.star_border));
+    await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.star), findsOneWidget);
-      expect(tester.takeException(), isNull);
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
-      await tester.enterText(find.byType(TextField).last, 'harika rota!');
-      await tester.tap(find.byIcon(Icons.send));
-      await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'harika rota!');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
 
-      expect(find.text('harika rota!'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(find.text('harika rota!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'harita ekranındaki "profilim" düğmesi kendi profilini açar, rota '
@@ -413,6 +431,33 @@ void main() {
       expect(find.text('Test User'), findsWidgets);
       expect(find.text('@test_user'), findsOneWidget);
       expect(find.text('Henüz rota yok'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'kendi profilinde düzenle ikonuna dokunmak, adı değiştirip kaydetmek '
+    'yeni adı gösterir (backlog: profil düzenleme ekranı)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(await buildAuthenticatedApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      // Kendi profili olduğu için düzenle ikonu görünmeli.
+      expect(find.byIcon(Icons.edit), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.edit));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Yeni İsim');
+      await tester.tap(find.text('Kaydet'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Yeni İsim'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
@@ -516,9 +561,7 @@ void main() {
     expect(find.byTooltip('Beni ortala'), findsOneWidget);
   });
 
-  testWidgets("Desteklenmeyen cihaz dili İngilizce'ye düşer", (
-    tester,
-  ) async {
+  testWidgets("Desteklenmeyen cihaz dili İngilizce'ye düşer", (tester) async {
     // fr desteklenen bir dil değil (sadece tr/en) — localeResolutionCallback
     // sessizce tr'ye değil, açıkça en'e düşmeli.
     tester.binding.platformDispatcher.localesTestValue = const [Locale('fr')];

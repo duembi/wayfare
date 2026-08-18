@@ -19,6 +19,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
     required LatLng near,
     TravelMode? mode,
     Set<RouteCategory> categories = const {},
+    double radiusM = 15000,
     int limit = 20,
     int offset = 0,
   }) async {
@@ -33,6 +34,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
             'p_categories': [
               for (final category in categories) _categoryToDb(category),
             ],
+          'p_radius_m': radiusM,
           'p_limit': limit,
           'p_offset': offset,
         },

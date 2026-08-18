@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/profile/application/profile_providers.dart';
 import 'package:routes/features/profile/application/profile_state.dart';
 import 'package:routes/features/profile/presentation/profile_failure_l10n.dart';
@@ -25,6 +28,8 @@ final class ProfileScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(profileControllerProvider(userId));
     final profile = state.profile;
+    final controller = ref.read(profileControllerProvider(userId).notifier);
+    final myUserId = ref.read(authPortProvider).currentUser?.id;
 
     return Scaffold(
       appBar: AppBar(
@@ -36,7 +41,63 @@ final class ProfileScreen extends ConsumerWidget {
           ? Center(
               child: Text(profileFailureMessage(l10n, state.profileFailure!)),
             )
-          : _ProfileBody(profile: profile!, state: state, l10n: l10n),
+          : _ProfileBody(
+              profile: profile!,
+              state: state,
+              l10n: l10n,
+              isOwnProfile: profile.id == myUserId,
+              onEditPressed: () =>
+                  _showEditDialog(context, l10n, controller, profile),
+            ),
+    );
+  }
+
+  void _showEditDialog(
+    BuildContext context,
+    AppLocalizations l10n,
+    ProfileController controller,
+    Profile profile,
+  ) {
+    final nameController = TextEditingController(
+      text: profile.displayName ?? '',
+    );
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.profileEditDialogTitle),
+          content: TextField(
+            controller: nameController,
+            decoration: InputDecoration(hintText: l10n.profileEditNameHint),
+            autofocus: true,
+          ),
+          actions: [
+            WfButton.text(
+              label: l10n.commonCancel,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            WfButton.primary(
+              label: l10n.commonSave,
+              onPressed: () async {
+                final value = nameController.text.trim();
+                if (value.isEmpty) return;
+                Navigator.of(dialogContext).pop();
+                final result = await controller.saveDisplayName(value);
+                if (!context.mounted) return;
+                if (!result.isOk) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        profileFailureMessage(l10n, result.failureOrNull!),
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -46,11 +107,21 @@ final class _ProfileBody extends StatelessWidget {
     required this.profile,
     required this.state,
     required this.l10n,
+    required this.isOwnProfile,
+    required this.onEditPressed,
   });
 
   final Profile profile;
   final ProfileState state;
   final AppLocalizations l10n;
+
+  /// `true` ise (görüntülenen profil çağıranın kendisiyse) isim yanında
+  /// bir düzenleme ikonu gösterilir.
+  final bool isOwnProfile;
+
+  /// Düzenleme ikonuna dokunulduğunda çağrılır — sadece [isOwnProfile]
+  /// `true` iken kullanılır.
+  final VoidCallback onEditPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -73,11 +144,23 @@ final class _ProfileBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (profile.displayName != null)
-                    Text(
-                      profile.displayName!,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
+                  Row(
+                    children: [
+                      if (profile.displayName != null)
+                        Flexible(
+                          child: Text(
+                            profile.displayName!,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      if (isOwnProfile)
+                        IconButton(
+                          icon: const Icon(Icons.edit),
+                          tooltip: l10n.profileEditTooltip,
+                          onPressed: onEditPressed,
+                        ),
+                    ],
+                  ),
                   Text(
                     '@${profile.username}',
                     style: Theme.of(context).textTheme.bodyMedium,

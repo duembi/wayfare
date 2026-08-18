@@ -10,6 +10,7 @@ final class DiscoveryState {
   const DiscoveryState({
     this.mode,
     this.categories = const {},
+    this.radiusM = 15000,
     this.results = const [],
     this.isLoading = false,
     this.failure,
@@ -19,6 +20,7 @@ final class DiscoveryState {
   const DiscoveryState.initial()
     : mode = null,
       categories = const {},
+      radiusM = 15000,
       results = const [],
       isLoading = false,
       failure = null;
@@ -28,6 +30,11 @@ final class DiscoveryState {
 
   /// Seçili kategoriler — boş = "Hepsi" (filtre yok).
   final Set<RouteCategory> categories;
+
+  /// Arama yarıçapı (metre) — backlog: "discover_routes sabit 15km arama
+  /// yarıçapı", varsayılan `RoutesPort.discoverRoutes`'un kendi
+  /// varsayılanıyla aynı (15000 = 15km).
+  final double radiusM;
 
   /// En son başarılı sorgu sonucu — yeni bir sorgu sürerken veya
   /// başarısız olduğunda bile ESKİ sonuç silinmez (liste aniden boşalmasın).
@@ -46,6 +53,7 @@ final class DiscoveryState {
     TravelMode? mode,
     bool clearMode = false,
     Set<RouteCategory>? categories,
+    double? radiusM,
     List<RouteSummary>? results,
     bool? isLoading,
     RoutesFailure? failure,
@@ -54,6 +62,7 @@ final class DiscoveryState {
     return DiscoveryState(
       mode: clearMode ? null : (mode ?? this.mode),
       categories: categories ?? this.categories,
+      radiusM: radiusM ?? this.radiusM,
       results: results ?? this.results,
       isLoading: isLoading ?? this.isLoading,
       failure: clearFailure ? null : (failure ?? this.failure),
