@@ -5,6 +5,30 @@
          adapters) tetikler. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Faz 3 — arka plan konum altyapısı (BackgroundLocationPort /
+         GeolocatorBackgroundLocationAdapter, packages/adapters). Hiçbir
+         ekran/controller henüz "her zaman" izni istemiyor — bu üç izin
+         sadece deklaratif; runtime'da tetiklenmedikçe kullanıcıya hiçbir
+         diyalog çıkmaz. `geolocator`'ın kendi README'sinden doğrulandı:
+         - ACCESS_BACKGROUND_LOCATION: Android 10+ arka planda güncelleme
+           almak için gerekli.
+         - FOREGROUND_SERVICE / FOREGROUND_SERVICE_LOCATION: Android 14+
+           (SDK 34) `location` türünde bir foreground service başlatmak
+           için gerekli (bkz. docs/01_MIMARI_VE_TEKNOLOJI.md "Arka plan
+           konum" — Android 14+ uyarısı).
+         - POST_NOTIFICATIONS: Android 13+ (SDK 33) foreground service'in
+           kalıcı bildirimini KULLANICIYA GÖSTEREBİLMEK için gerekli
+           (geolocator'ın örnek AndroidManifest.xml'inde de var).
+         Foreground service'in kendisi (`GeolocatorLocationService`)
+         `geolocator_android` paketinin KENDİ AndroidManifest.xml'inde zaten
+         `android:foregroundServiceType="location"` ile deklare edilmiş ve
+         Flutter'ın manifest merger'ı bunu otomatik birleştiriyor — burada
+         TEKRAR deklare EDİLMEDİ (geolocator_android 5.0.3 kaynağından
+         doğrulandı, çakışmayı önlemek için). -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="routes"
         android:name="${applicationName}"
