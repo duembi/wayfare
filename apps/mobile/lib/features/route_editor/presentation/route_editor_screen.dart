@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' show Point;
 
 import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as maplibre;
@@ -11,6 +13,7 @@ import 'package:routes/features/route_editor/application/route_editor_controller
 import 'package:routes/features/route_editor/application/route_editor_state.dart';
 import 'package:routes/features/route_editor/presentation/routing_failure_l10n.dart';
 import 'package:routes/l10n/app_localizations.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Waypoint dairelerinin görsel yarıçapı (piksel).
 const _waypointCircleRadius = 8.0;
@@ -212,6 +215,82 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
     }
   }
 
+  /// Güncel taslağı bir `.gpx` dosyası olarak OS'un paylaşım sayfasına
+  /// (Files'a kaydet / AirDrop / e-posta vb.) devreder. Kendi dosya
+  /// kaydetme/izin UI'sını yazmak yerine `share_plus`ın `XFile.fromData`'sı
+  /// kullanılıyor — üretilen GPX metni hiç diske YAZILMADAN doğrudan
+  /// bellekten paylaşılıyor.
+  Future<void> _exportGpx(BuildContext context, AppLocalizations l10n) async {
+    final waypoints = ref.read(routeEditorControllerProvider).waypoints;
+    if (waypoints.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.routeEditorGpxExportEmptyMessage)),
+      );
+      return;
+    }
+
+    final title = ref.read(routeEditorControllerProvider).title;
+    final xmlContent = writeGpx(
+      name: (title != null && title.isNotEmpty)
+          ? title
+          : l10n.routeEditorGpxDefaultRouteName,
+      waypoints: waypoints,
+    );
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              utf8.encode(xmlContent),
+              mimeType: 'application/gpx+xml',
+            ),
+          ],
+          fileNameOverrides: const ['route.gpx'],
+        ),
+      );
+    } on Object {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.routeEditorGpxExportError)));
+    }
+  }
+
+  /// Bir `.gpx` dosyası seçtirip içeriğini ayrıştırır ve MEVCUT taslağın
+  /// waypoint'lerinin YERİNE koyar (bkz.
+  /// `RouteEditorController.replaceAllWaypoints` doc'u — neden "değiştir",
+  /// "ekle" değil). `FileType.any` bilerek kullanılıyor — `.gpx` uzantısına
+  /// özel bir filtre iOS'ta ek bir UTI bildirimi (Info.plist) gerektirebilir
+  /// (bu görev kapsamında native tarafa dokunulmuyor); geçersiz/GPX-olmayan
+  /// bir dosya seçilirse zaten [parseGpx] [GpxParseException] fırlatıp
+  /// kullanıcıya net bir hata gösteriyor.
+  Future<void> _importGpx(BuildContext context, AppLocalizations l10n) async {
+    final file = await FilePicker.pickFile();
+    if (file == null) return;
+    if (!context.mounted) return;
+
+    try {
+      final bytes = await file.readAsBytes();
+      final waypoints = parseGpx(utf8.decode(bytes));
+      ref
+          .read(routeEditorControllerProvider.notifier)
+          .replaceAllWaypoints(waypoints);
+    } on GpxParseException {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.routeEditorGpxImportError)));
+    } on FormatException {
+      // utf8.decode bozuk/GPX-olmayan (ör. ikili) bir dosyada da
+      // fırlatabilir — kullanıcı açısından bu da bir "okunamadı" hatası.
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.routeEditorGpxImportError)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -233,7 +312,21 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
         defaultCameraPosition;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.routeEditorTitle)),
+      appBar: AppBar(
+        title: Text(l10n.routeEditorTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.routeEditorImportGpxTooltip,
+            onPressed: () => unawaited(_importGpx(context, l10n)),
+            icon: const Icon(Icons.file_open_outlined),
+          ),
+          IconButton(
+            tooltip: l10n.routeEditorExportGpxTooltip,
+            onPressed: () => unawaited(_exportGpx(context, l10n)),
+            icon: const Icon(Icons.ios_share),
+          ),
+        ],
+      ),
       body: Stack(
         children: [
           RepaintBoundary(
