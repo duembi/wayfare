@@ -123,5 +123,17 @@
   "navigationArrivedTitle": "Hedefe ulaştınız",
   "navigationCancelButton": "İptal et",
   "navigationRerouteFailedMessage": "Rota yeniden hesaplanamadı",
-  "routeEditorStartNavigationTooltip": "Navigasyona başla"
+  "routeEditorStartNavigationTooltip": "Navigasyona başla",
+  "navigationExportTrackButton": "İzi GPX olarak kaydet/paylaş",
+  "navigationExportTrackEmptyMessage": "Paylaşılacak bir iz kaydı yok.",
+  "navigationExportTrackError": "İz GPX olarak dışa aktarılamadı.",
+  "navigationTrackDefaultName": "Wayfare İzi",
+  "navigationRouteCoverageLabel": "Rotanın {percent}%'ini takip ettin",
+  "@navigationRouteCoverageLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

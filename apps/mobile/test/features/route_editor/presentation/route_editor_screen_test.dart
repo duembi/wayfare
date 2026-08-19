@@ -50,6 +50,33 @@ final class _NoOpLocationPort implements LocationPort {
   Future<LatLng> getCurrentPosition() => throw UnimplementedError();
 }
 
+/// [BackgroundLocationPort]'un no-op sahtesi — `NavigationController.start`
+/// artık `LocationPort` yerine BUNU dinliyor (bkz.
+/// `navigation_providers.dart`'taki `backgroundLocationPortProvider`
+/// doc'u); bu testler konum akışıyla değil sadece `start()`'ın çökmeden
+/// `/navigation`'a yönlendirdiğiyle ilgilendiğinden `_NoOpLocationPort`
+/// ile AYNI desen.
+final class _NoOpBackgroundLocationPort implements BackgroundLocationPort {
+  @override
+  Stream<LatLng> positionStream({
+    BackgroundLocationConfig config = const BackgroundLocationConfig(),
+  }) => const Stream.empty();
+
+  @override
+  Future<BackgroundLocationPermissionStatus> checkPermission() =>
+      throw UnimplementedError();
+
+  @override
+  Future<BackgroundLocationPermissionStatus> requestPermission() async =>
+      const BackgroundLocationPermissionDenied();
+
+  @override
+  Future<bool> openAppSettings() => throw UnimplementedError();
+
+  @override
+  Future<bool> openLocationSettings() => throw UnimplementedError();
+}
+
 /// Hiçbir şey konuşmayan sahte [TtsPort] — bu testler TTS içeriğiyle
 /// ilgilenmiyor, sadece `NavigationController.start`'ın çökmeden
 /// çalıştığını doğruluyor.
@@ -105,6 +132,9 @@ void main() {
           OutboxSyncService(repository: outboxRepo, handlers: const {}),
         ),
         locationPortProvider.overrideWithValue(_NoOpLocationPort()),
+        backgroundLocationPortProvider.overrideWithValue(
+          _NoOpBackgroundLocationPort(),
+        ),
         ttsPortProvider.overrideWithValue(_NoOpTtsPort()),
       ],
     );
@@ -171,8 +201,7 @@ void main() {
       await tester.pumpWidget(wrap());
       await tester.pump();
 
-      container
-          .read(routeEditorControllerProvider.notifier)
+      container.read(routeEditorControllerProvider.notifier)
         ..addWaypoint(const LatLng(latitude: 1, longitude: 1))
         ..addWaypoint(const LatLng(latitude: 2, longitude: 2));
 
@@ -194,8 +223,7 @@ void main() {
       await tester.pumpWidget(wrap());
       await tester.pump();
 
-      container
-          .read(routeEditorControllerProvider.notifier)
+      container.read(routeEditorControllerProvider.notifier)
         ..addWaypoint(const LatLng(latitude: 1, longitude: 1))
         ..addWaypoint(const LatLng(latitude: 2, longitude: 2));
       await tester.pump(const Duration(milliseconds: 30));
