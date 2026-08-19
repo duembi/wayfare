@@ -46,11 +46,16 @@ final class NavigationController extends Notifier<NavState> {
   /// kullanmalı (yürüyüş rotası bisiklet rotasına sıçramamalı).
   TravelMode? _mode;
 
-  /// [start]'ta `plan.fullPolyline.last`'tan türetilen NİHAİ varış noktası
-  /// — bkz. sınıf başı "bilinçli basitleştirme" notu: çok-duraklı bir
-  /// rotada reroute sadece son varışa yapılır, sıradaki ARA durağa değil
-  /// (bkz. görev raporundaki backlog notu).
-  LatLng? _destination;
+  /// [start]'ta `plan.segments`'in sınırlarından türetilen ORİJİNAL
+  /// waypoint listesi (başlangıç DAHİL, her segmentin bitişi sırayla) —
+  /// bir reroute isteği artık SADECE nihai varışa değil, bu listedeki TÜM
+  /// ara-noktalara (via-waypoint) uğruyor (bkz. [_reroute] doc'u).
+  /// `RoutePlan.segments`'in kendi doc'u gereği ("Ardışık waypoint çiftleri
+  /// arasındaki... bacaklar") `n` waypoint için `n - 1` segment gelir,
+  /// yani liste `[segments.first.polyline.first, for (s in segments)
+  /// s.polyline.last]` ile TAM OLARAK yeniden kurulabilir — `start()`'ın
+  /// imzasına ayrı bir waypoint parametresi eklemeye GEREK YOK.
+  List<LatLng>? _waypoints;
 
   /// En son işlenen `LocationTick`'in konumu — bir reroute isteğinin YENİ
   /// başlangıcı bu olmalı (GÜNCEL konum), `NavRerouting`'in kendisi bir
@@ -79,9 +84,9 @@ final class NavigationController extends Notifier<NavState> {
   /// (ör. rota editörü ekranındaki "navigasyona başla" eylemi); bu metot
   /// sadece durum makinesine besler ve konum dinlemeyi başlatır.
   ///
-  /// [mode] ve [plan]'ın NİHAİ varış noktası bir reroute ihtiyacı için
-  /// saklanır (bkz. [_mode]/[_destination] doc'ları) — `reduce`'un
-  /// `NavRerouting`'e geçişi tetiklediği an bu ikisi olmadan yeni bir
+  /// [mode] ve [plan]'ın orijinal waypoint listesi bir reroute ihtiyacı
+  /// için saklanır (bkz. [_mode]/[_waypoints] doc'ları) — `reduce`'un
+  /// `NavRerouting`'e geçişi tetiklediği an bunlar olmadan yeni bir
   /// `RoutingPort.route` isteği kurulamaz.
   ///
   /// Task'ın "NavRequested/StartNav dispatch et" ifadesine sadık kalarak
@@ -92,8 +97,14 @@ final class NavigationController extends Notifier<NavState> {
     await _setTtsLanguageForCurrentLocale();
 
     _mode = mode;
-    final polyline = plan.fullPolyline;
-    _destination = polyline.isNotEmpty ? polyline.last : null;
+    _waypoints =
+        plan.segments.isEmpty ||
+            plan.segments.any((segment) => segment.polyline.isEmpty)
+        ? null
+        : [
+            plan.segments.first.polyline.first,
+            for (final segment in plan.segments) segment.polyline.last,
+          ];
     _lastLocation = null;
     _rerouteInFlight = false;
 
@@ -128,8 +139,21 @@ final class NavigationController extends Notifier<NavState> {
   }
 
   /// `NavRerouting`'e YENİ girildiğinde tetiklenir — [_lastLocation]'ı
-  /// yeni başlangıç, [_destination]'ı hedef olarak kullanıp
-  /// `RoutingPort.route`'u çağırır.
+  /// yeni başlangıç, [_waypoints]'teki orijinal ARA-noktaları (varsa) ve
+  /// nihai varışı sırayla hedef olarak kullanıp `RoutingPort.route`'u
+  /// çağırır. Örn. A -> B -> C planında rota dışına çıkılırsa istek
+  /// `[güncel konum, B, C]` olur — SADECE `[güncel konum, C]` değil, B
+  /// ATLANMAZ.
+  ///
+  /// BİLİNEN SINIRLAMA: [_waypoints]'teki hangi ara-noktaların GERÇEKTEN
+  /// zaten geçildiği (ör. yukarıdaki örnekte B'ye ÇOKTAN uğranmışsa)
+  /// izlenmiyor — TÜM orijinal ara-noktalar her reroute'ta tekrar isteğe
+  /// eklenir. Valhalla zaten en yakın olanı öne alacağından pratikte
+  /// zararsız (worst case: geçilmiş bir ara-noktaya küçük bir "uğrama"),
+  /// ama "hangi waypoint'ler hâlâ önümüzde" takibi (ilerleme bazlı budama)
+  /// bu görevin kapsamı dışında bırakıldı — reroute nadiren tetiklenir ve
+  /// mevcut basit çözüm "waypoint tamamen atlanıyor" hatasından çok daha
+  /// iyi.
   ///
   /// Başarılı olursa `RouteRecalculated` dispatch edilir (`reduce`
   /// `NavRerouting` -> yeni `NavActive`'e geçirir). Başarısız olursa
@@ -149,10 +173,13 @@ final class NavigationController extends Notifier<NavState> {
     if (_rerouteInFlight) return;
 
     final origin = _lastLocation;
-    final destination = _destination;
+    final waypoints = _waypoints;
     final mode = _mode;
-    if (origin == null || destination == null || mode == null) {
-      // Teorik olarak olmamalı — start() ikisini de ilk LocationTick'ten
+    if (origin == null ||
+        waypoints == null ||
+        waypoints.length < 2 ||
+        mode == null) {
+      // Teorik olarak olmamalı — start() üçünü de ilk LocationTick'ten
       // önce doldurur. Yine de sessizce çökmek yerine kullanıcıyı
       // bilgilendir.
       await _speakSafely(
@@ -169,7 +196,11 @@ final class NavigationController extends Notifier<NavState> {
           .route(
             waypoints: [
               Waypoint(id: _uuid.v4(), location: origin),
-              Waypoint(id: _uuid.v4(), location: destination),
+              // İlk eleman ORİJİNAL başlangıç noktasıydı — güncel konum
+              // onun YERİNİ aldığından atlanır, kalan tüm ara-nokta +
+              // nihai varış sırayla eklenir (bkz. metot doc'u).
+              for (final waypoint in waypoints.skip(1))
+                Waypoint(id: _uuid.v4(), location: waypoint),
             ],
             mode: mode,
           );

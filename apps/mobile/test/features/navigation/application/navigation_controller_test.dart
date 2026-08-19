@@ -96,6 +96,9 @@ void main() {
     longitude: start.longitude + (end.longitude - start.longitude) * fraction,
   );
 
+  // A -> B -> C çoklu ara-nokta (via-waypoint) reroute testi için B.
+  final mid = pointAtFraction(0.5);
+
   // Nav_reducer_test.dart'ın `buildPlan()`'ıyla aynı iki manevralı plan:
   // ilk manevra rotanın %40'ı, ikincisi kalan %60'ı.
   RoutePlan buildPlan() {
@@ -120,6 +123,44 @@ void main() {
           distanceM: totalLengthM,
           durationS: 150,
           maneuvers: maneuvers,
+        ),
+      ],
+      totalDistanceM: totalLengthM,
+      totalDurationS: 150,
+    );
+  }
+
+  /// A (`start`) -> B (`mid`) -> C (`end`), İKİ segmentli (`n` waypoint
+  /// için `n - 1` segment, bkz. `RouteSegment` doc'u) bir plan — reroute'un
+  /// ARA-noktayı (B) atlamadığını doğrulamak için.
+  RoutePlan buildMultiWaypointPlan() {
+    final maneuvers = [
+      Maneuver(
+        instruction: 'Sağa dönün',
+        type: ManeuverType.right,
+        distanceM: totalLengthM / 2,
+        durationS: 60,
+      ),
+      Maneuver(
+        instruction: 'Hedefe ulaştınız',
+        type: ManeuverType.destination,
+        distanceM: totalLengthM / 2,
+        durationS: 90,
+      ),
+    ];
+    return RoutePlan(
+      segments: [
+        RouteSegment(
+          polyline: [start, mid],
+          distanceM: totalLengthM / 2,
+          durationS: 75,
+          maneuvers: [maneuvers[0]],
+        ),
+        RouteSegment(
+          polyline: [mid, end],
+          distanceM: totalLengthM / 2,
+          durationS: 75,
+          maneuvers: [maneuvers[1]],
         ),
       ],
       totalDistanceM: totalLengthM,
@@ -330,6 +371,26 @@ void main() {
         expect(waypoints, hasLength(2));
         expect(waypoints[0].location, offRoutePoint);
         expect(waypoints[1].location, end); // plan.fullPolyline.last
+      },
+    );
+
+    test(
+      'çoklu ara-nokta (via-waypoint) planında reroute TÜM ara-noktaları '
+      'içerir, sadece nihai varışı DEĞİL',
+      () async {
+        final plan = buildMultiWaypointPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+
+        final waypoints = fakeRouting.requestedWaypoints.single;
+        expect(waypoints, hasLength(3));
+        expect(waypoints[0].location, offRoutePoint);
+        expect(waypoints[1].location, mid, reason: 'ara-nokta B atlanmamalı');
+        expect(waypoints[2].location, end);
       },
     );
 

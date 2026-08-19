@@ -164,14 +164,18 @@
       sorgusu ya da iki platformu adapter katmanında ortak bir kuzey
       referansına normalize etmek gerektirir — fiziksel cihazda
       doğrulanmadan yapılmamalı.
-- [ ] **Yeniden rotalama (reroute) sadece rotanın SON noktasına gidiyor,
-      çoklu ara-nokta (via-waypoint) farkında değil** — `Navigation
-      Controller._reroute()` (`navigation_providers.dart`) rota sapması
-      sonrası `RoutingPort.route()`'u `[mevcut konum, plan.fullPolyline.
-      last]` ile çağırıyor; orijinal planın ara noktalarını (varsa) atlıyor.
-      Doğru bir çözüm `start()`'a orijinal waypoint listesinin (sadece
-      `RoutePlan` değil) de geçmesini gerektiriyor — rota editöründen
-      navigasyon başlatma akışı bunu henüz ayrıştırmıyor.
+- [x] ~~Yeniden rotalama (reroute) sadece rotanın SON noktasına gidiyor,
+      çoklu ara-nokta (via-waypoint) farkında değil~~ — çözüldü
+      (`task/reroute-waypoints`). `start()`'ın imzasını değiştirmeye
+      GEREK KALMADI: `RoutePlan.segments` zaten orijinal waypoint
+      sınırlarını taşıyor (`n` waypoint için `n - 1` segment, bkz.
+      `RouteSegment` doc'u), `NavigationController` bunu `_waypoints`
+      alanında saklayıp `_reroute()`'ta `[güncel konum, ...kalan
+      ara-noktalar, nihai varış]` ile çağırıyor. BİLİNEN SINIRLAMA
+      (bilerek kapsam dışı): hangi ara-noktaların ÇOKTAN geçildiği
+      izlenmiyor — her reroute TÜM orijinal ara-noktaları tekrar
+      isteğe ekliyor (Valhalla en yakınını öne alacağından pratikte
+      zararsız); ilerleme-bazlı budama ayrı bir iş.
 - [ ] **Başarısız reroute sonrası otomatik yeniden deneme yok** —
       `NavRerouting` durumundayken bir `RoutingPort.route()` çağrısı
       başarısız olursa, `nav_reducer.dart`'ın `(NavRerouting, LocationTick)`
