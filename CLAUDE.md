@@ -495,6 +495,36 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               dokunduğundan (harita ekranı vs. navigasyon/editör) merge'ler
               çakışmasız (ikincisi fast-forward, biri sadece ARB
               dosyalarında otomatik 2 satırlık merge) tamamlandı.
+              [2026-08-22] İki paralel worktree işi daha (`task/trip-
+              recording`, `task/reroute-waypoints`) main'e merge edildi:
+              (j) iz kaydı + GPX dışa aktarma + rota kapsama oranı —
+              `TrackPoint` (yeni domain tipi, `Waypoint`'ten kasıtlı
+              ayrı), `NavigationController.start()`'tan `NavArrived`'a
+              kadar her `LocationTick` `recordedTrack`'e ekleniyor;
+              `writeGpxTrack` (GPX 1.1) + varış ekranında "izi GPX olarak
+              kaydet/paylaş" düğmesi; `onRouteFraction` (map matching,
+              nokta-bazlı — bkz. backlog) varış özetinde % olarak
+              gösteriliyor. Konum kaynağı bu işle `LocationPort`'tan
+              `BackgroundLocationPort`'a geçti (arka plan konum artık
+              GERÇEKTEN bağlı, ama fiziksel cihaz doğrulaması hâlâ yok,
+              backlog güncellendi). (k) reroute artık çoklu ara-noktayı
+              (via-waypoint) atlamıyor — `RoutePlan.segments`'in zaten
+              taşıdığı orijinal waypoint sınırlarından türetilen
+              `_waypoints`, `_reroute()`'ta `[güncel konum, ...kalan
+              ara-noktalar, nihai varış]` ile isteğe ekleniyor (ÖNCEDEN
+              sadece son noktaya gidiyordu). Bilinen sınırlama: hangi
+              ara-noktaların çoktan geçildiği izlenmiyor (backlog'da).
+              İki iş `navigation_providers.dart`/`navigation_controller_
+              test.dart`'ta ORTAK dosyalara dokunuyordu — git `ort`
+              stratejisi ikisini de ÇAKIŞMASIZ otomatik birleştirdi,
+              elle inceleme ile de `_track`/`_waypoints` alanlarının
+              birbirinden bağımsız çalıştığı doğrulandı. Ayrıca bu
+              oturumda iki eski backlog maddesi ÇÖZÜLMÜŞ ama hiç
+              işaretlenmemiş bulundu (harita döndürme, navigasyonu
+              başlat giriş noktası) — düzeltildi. Format/analyze/tam CI
+              test seti (`--exclude-tags=valhalla,golden`, gerçek yerel
+              Supabase + Docker'a karşı) yeşil: core 93 test, mobile 101
+              test.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

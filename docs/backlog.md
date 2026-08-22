@@ -118,35 +118,33 @@
       tipini kabul ediyor, sadece içerik `parseGpx()`'e verilip başarısız olursa
       `GpxParseException` gösteriliyor. Kullanıcı deneyimi için dosya seçiciye
       `FileType.custom, allowedExtensions: ['gpx']` eklenmeli.
-- [ ] **Pusula/heading sensöründen harita döndürme (map rotation) yok** —
-      `HeadingPort`/`HeadingSmoother` (packages/core/lib/logic/heading_smoothing.dart)
-      hazır ve test edilmiş ama hiçbir ekranda kullanılmıyor. Navigasyon ekranı
-      gelince (Sprint 3.2+) haritayı kullanıcının yönüne göre döndürmek için
-      buraya bağlanmalı.
+- [x] ~~Pusula/heading sensöründen harita döndürme (map rotation) yok~~ —
+      çözüldü (`task/map-rotation`). `MapPort.setBearing(double)` +
+      `MapLibreMapAdapter`'da `moveCamera(CameraUpdate.bearingTo(...))`,
+      harita ekranında varsayılan KAPALI bir "yön takibi" FAB'ı,
+      `smoothedHeadingProvider` sadece takip AÇIKKEN dinleniyor. Kalan
+      bilinen sınırlama (manyetik sapma/declination telafisi) aşağıda ayrı
+      madde.
 - [ ] **Activity recognition / PDR (pedestrian dead reckoning) yok** — GPS sinyali
       zayıfken (tünel, yoğun bina arası) konum tahmini için düşünülmüştü, heading
       sensör çalışmasının kapsamı dışında bilerek bırakıldı. Gerçek bir ihtiyaç
       (kullanıcı şikayeti/veri) ortaya çıkmadan spekülatif olarak eklenmemeli.
-- [ ] **Arka plan konum (`BackgroundLocationPort`/`GeolocatorBackgroundLocationAdapter`)
-      hazır ama HİÇBİR ekrana/controller'a bağlı değil** — bilerek. Android
-      manifest izinleri (`ACCESS_BACKGROUND_LOCATION`, foreground service) ve iOS
-      `Info.plist` girdileri (`NSLocationAlwaysAndWhenInUseUsageDescription`,
-      `UIBackgroundModes: [location]`) eklendi, adapter testleri (fallback dahil)
-      gerçek platform mock'larıyla geçiyor — ama şunlar fiziksel cihaz olmadan
-      doğrulanamaz: gerçek Android foreground-service bildirimi görünürlüğü, iOS'un
-      arka planda GPS'i gerçekten canlı tutması, pil tüketimi, App Store'un arka
-      plan konum incelemesi. Aktivasyon (bir "rota takibi" ekranına bağlama +
-      izin isteme akışı + App Store'un talep ettiği ön yüzde çalışan bir
-      fallback'in gerçekten var olduğunun gösterilmesi) ayrı, fiziksel cihaz
-      testi gerektiren bir sprint'te ele alınmalı.
+- [x] ~~Arka plan konum (`BackgroundLocationPort`/`GeolocatorBackgroundLocationAdapter`)
+      hazır ama HİÇBİR ekrana/controller'a bağlı değil~~ — kısmen çözüldü
+      (`task/trip-recording`). `NavigationController.start()` artık
+      `LocationPort` yerine `BackgroundLocationPort`'u dinliyor, "her
+      zaman" izni best-effort isteniyor (red/hata navigasyonu ASLA
+      engellemiyor — `positionStream()` kendi içinde foreground-only'e
+      sessizce düşüyor). BİLİNEN SINIRLAMA (hâlâ fiziksel cihaz
+      gerektiriyor): gerçek Android foreground-service bildirimi
+      görünürlüğü, iOS'un arka planda GPS'i gerçekten canlı tutması, pil
+      tüketimi, App Store'un arka plan konum incelemesi hiçbiri
+      doğrulanmadı.
 
-- [ ] **"Navigasyonu başlat" giriş noktası yok** — `NavigationController`/
-      `NavigationScreen`/`/navigation` rotası hazır ve test edilmiş ama rota
-      detayı/düzenleyici ekranlarında hiçbir buton `controller.start(plan)`
-      çağırıp `/navigation`'a gitmiyor. `/navigation`'ı doğrudan ziyaret etmek
-      şu an sadece boşta mesajı gösteriyor. Gerçek bir rota planı (Valhalla'dan
-      `RoutingPort.route()` çağrısı) üretip `start()`'a vermek ayrı bir sprint
-      işi.
+- [x] ~~"Navigasyonu başlat" giriş noktası yok~~ — çözüldü. Rota
+      editöründe plan hazır olunca aktifleşen "Navigasyona başla" butonu
+      `NavigationController.start(plan, mode: ...)` çağırıp
+      `/navigation`'a `push` ediyor.
 - [ ] **`NavRerouting` (10s rota-dışı zaman aşımı) otomatik testlerde
       tetiklenmiyor** — deterministik test etmek `NavigationController`'a
       sahte bir saat (fake clock) enjekte etmeyi gerektirir; reducer'ın kendi
@@ -185,6 +183,14 @@
       hatasında API'yi dövmemek için otomatik döngü icat edilmedi. Ya
       kullanıcıya manuel "tekrar dene" eylemi ya da sapma tespitini yeniden
       tetikleyecek bir mekanizma eklenmeli.
+- [ ] **`onRouteFraction` (varış özetindeki "rotanın %X'ini takip ettin")
+      mesafe ağırlıklı değil, nokta-bazlı** — `track_matching.dart`
+      bilerek basit tutuldu: her `TrackPoint`in rotaya dik mesafesi
+      eşiğin altındaysa "rotada" sayılıyor, iki GPS örneği arasındaki
+      uzun bir sapma boşluğu hafife alınabiliyor. GPS örnekleme aralığı
+      zaten kabaca düzenli olduğundan pratikte önemli bir fark yaratması
+      beklenmiyor — gerçek bir veri/şikayet olmadan mesafe ağırlıklı
+      hesaba geçilmemeli.
 
 ## Faz 2, Sprint 2.3 — profil, bilerek kapsam dışı bırakılanlar
 - [x] ~~Profil düzenleme ekranı yok~~ — Sprint 2.4'te çözüldü, `ProfilePort.
