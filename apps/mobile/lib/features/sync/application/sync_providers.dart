@@ -63,26 +63,69 @@ final outboxSyncServiceProvider = Provider<OutboxSyncService>((ref) {
 /// outbox'a kuyruklanan her `'upsert_draft_route'` taşınımının kullanıcının
 /// O AN düzenlediği kendi taslağı olduğu VARSAYILIYOR (yani
 /// `isOwnActiveDraft: true`, sonuç hep `ConflictWinner.local`).
+/// `resolveConflict()`'i olduğu gibi buraya eklemek TEK BAŞINA hiçbir şey
+/// düzeltmez — `isOwnActiveDraft: true` iken zaten koşulsuz
+/// `ConflictWinner.local` döner; asıl sorun bu bayrağın doğrulanmadan
+/// varsayılmasıydı (aşağıda ele alınıyor), fonksiyonun çağrılıp
+/// çağrılmaması değil. `resolveConflict`, Faz 2'de başka kullanıcıların
+/// rotaları `RoutesCache`'e çekilirken (gerçek bir çakışma ihtimali
+/// olduğunda, isOwnActiveDraft: false) kullanılacak.
 ///
-/// [security-auditor bulgusu, ORTA, DÜZELTİLMEDİ — bkz. docs/backlog.md]
-/// Bu varsayım kodda GARANTİ EDİLMİYOR. `draftId` cihaz başına
-/// SharedPreferences'ta üretildiği için normal kurulumlarda çakışmaz, ama
-/// OS düzeyi yedekleme/geri yükleme (iOS/Android, ikisi de varsayılan açık)
-/// bekleyen bir outbox girdisini + draftId'yi BİREBİR başka bir cihaza
-/// taşıyabilir — bu durumda burada yazılan (muhtemelen eski) veri, o
-/// draftId'ye ait DAHA YENİ bir sunucu satırını sessizce ezebilir. Bilinen,
-/// kabul edilmiş risk — düzeltmesi (sunucu updated_at kontrolü VEYA
-/// yedekten hariç tutma) ayrı bir sprint'te ele alınacak, docs/backlog.md'de
-/// detaylı. `resolveConflict()`'i olduğu gibi buraya eklemek TEK BAŞINA hiçbir
-/// şey düzeltmez — `isOwnActiveDraft: true` iken zaten koşulsuz
-/// `ConflictWinner.local` döner; kırık olan bu bayrağın doğrulanmadan
-/// varsayılması, fonksiyonun çağrılıp çağrılmaması değil. `resolveConflict`,
-/// Faz 2'de başka kullanıcıların rotaları `RoutesCache`'e çekilirken (gerçek
-/// bir çakışma ihtimali olduğunda, isOwnActiveDraft: false) kullanılacak.
+/// [security-auditor bulgusu, ORTA, DÜZELTİLDİ — bkz. docs/backlog.md]
+/// `isOwnActiveDraft: true` varsayımı kodda GARANTİ EDİLMİYORDU. `draftId`
+/// cihaz başına SharedPreferences'ta üretildiği için normal kurulumlarda
+/// çakışmaz, ama OS düzeyi yedekleme/geri yükleme (iOS/Android, ikisi de
+/// varsayılan açık) bekleyen bir outbox girdisini + draftId'yi BİREBİR
+/// başka bir cihaza taşıyabilir — bu durumda burada yazılan (muhtemelen
+/// eski) veri, o draftId'ye ait DAHA YENİ bir sunucu satırını sessizce
+/// ezebilirdi. Düzeltme: upsert'ten önce sunucudaki satırın `updated_at`'i
+/// okunuyor, payload'daki yerel `updatedAt` (bkz.
+/// route_editor_controller.dart `_afterMutation`/`_enqueueSyncIfPossible`)
+/// ile karşılaştırılıyor — sunucu yerelden DAHA YENİYSE üzerine
+/// yazılmıyor, exception fırlatılıyor (`OutboxSyncService.syncPending()`
+/// bunu zaten yakalayıp `OutboxRepository.markFailed`'e çeviriyor, ayrı
+/// bir bildirim mekanizması gerekmiyor). Bilinen sınırlama: bu sadece
+/// "sessiz veri kaybını engeller", asıl kök nedeni (OS yedeklemesinin
+/// draftId'yi taşıması) ORTADAN KALDIRMAZ — o düzeltme (native
+/// backup-exclusion) native platform koduna dokunan ayrı bir iş, bu
+/// görevin kapsamı dışında.
 Future<void> _upsertDraftRoute(Map<String, dynamic> payload, Ref ref) async {
   final userId = ref.read(authPortProvider).currentUser?.id;
   if (userId == null) {
     throw StateError('Senkronize edilemedi: oturum yok');
+  }
+
+  final client = ref.read(supabaseClientProvider);
+  final draftId = payload['draftId'] as String;
+
+  final existingRow = await client
+      .from('routes')
+      .select('updated_at')
+      .eq('id', draftId)
+      .maybeSingle();
+
+  if (existingRow != null) {
+    final serverUpdatedAt = DateTime.parse(
+      existingRow['updated_at'] as String,
+    );
+    // Eski (bu düzeltmeden önce kuyruklanmış) outbox girdilerinde bu alan
+    // yok — payload'ı bilerek eski davranışa (koşulsuz upsert) düşürüyoruz,
+    // çünkü aksi halde bu girdiler `markFailed`'e düşüp hiç senkronize
+    // OLAMAZDI. Karşılaştırma sadece elimizde GERÇEKTEN iki taraflı veri
+    // varken yapılabilir.
+    final localUpdatedAtRaw = payload['updatedAt'] as String?;
+    if (localUpdatedAtRaw != null) {
+      final localUpdatedAt = DateTime.parse(localUpdatedAtRaw);
+      if (serverUpdatedAt.isAfter(localUpdatedAt)) {
+        throw StateError(
+          'Senkronize edilemedi: sunucudaki taslak (id=$draftId) yerel '
+          'sürümden daha yeni ($serverUpdatedAt > $localUpdatedAt) — '
+          'muhtemelen aynı draftId OS düzeyi yedeklemeyle başka bir '
+          'cihaza taşınmış ve orada daha yeni bir yazım oluşmuş. Sessiz '
+          'veri kaybını önlemek için üzerine yazılmadı.',
+        );
+      }
+    }
   }
 
   final waypoints = (payload['waypoints'] as List<dynamic>)
@@ -90,8 +133,8 @@ Future<void> _upsertDraftRoute(Map<String, dynamic> payload, Ref ref) async {
   final points = waypoints.map((w) => '${w['lng']} ${w['lat']} 0').join(', ');
   final wkt = 'SRID=4326;LINESTRING Z($points)';
 
-  await ref.read(supabaseClientProvider).from('routes').upsert({
-    'id': payload['draftId'],
+  await client.from('routes').upsert({
+    'id': draftId,
     'creator_id': userId,
     'title': payload['title'],
     'mode': payload['mode'],

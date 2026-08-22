@@ -154,4 +154,139 @@ void main() {
       await client.from('routes').delete().eq('id', draftId);
     },
   );
+
+  test(
+    'sunucu satırı yerelden DAHA YENİYSE upsert reddedilir, sunucu '
+    'satırı DEĞİŞMEZ (security-auditor bulgusu, ORTA)',
+    () async {
+      final signUpResult = await authPort.signUpWithEmail(
+        email: uniqueEmail(),
+        password: 'StrongPass123!',
+      );
+      final userId = signUpResult.valueOrNull!.id;
+      final outboxRepo = OutboxRepository(db);
+      const draftId = 'cccccccc-dddd-eeee-ffff-000000000000';
+
+      // Sunucuda "başka bir cihazdan" gelmiş gibi bir satır oluştur.
+      await client.from('routes').insert({
+        'id': draftId,
+        'creator_id': userId,
+        'title': 'Sunucudaki yeni sürüm',
+        'mode': 'walk',
+        'geom': 'SRID=4326;LINESTRING Z(29.0 41.0 0, 29.01 41.01 0)',
+      });
+      final serverRowBefore = await client
+          .from('routes')
+          .select()
+          .eq('id', draftId)
+          .single();
+      final serverUpdatedAt = DateTime.parse(
+        serverRowBefore['updated_at'] as String,
+      );
+
+      // Yerel taslak, sunucudaki satırdan ÖNCEKİ (eski) bir updatedAt
+      // taşıyor — draftId OS yedeklemesiyle taşınmış, bu cihaz hâlâ eski
+      // veriyle çalışıyor senaryosunu simüle eder.
+      final staleLocalUpdatedAt = serverUpdatedAt.subtract(
+        const Duration(minutes: 5),
+      );
+      await outboxRepo.enqueue(
+        id: draftId,
+        operationType: 'upsert_draft_route',
+        payload: {
+          'draftId': draftId,
+          'title': 'Eski cihazdaki taslak',
+          'mode': 'bike',
+          'updatedAt': staleLocalUpdatedAt.toUtc().toIso8601String(),
+          'waypoints': [
+            {'lat': 40.985, 'lng': 29.023},
+            {'lat': 40.99, 'lng': 29.028},
+          ],
+        },
+      );
+
+      await container.read(outboxSyncServiceProvider).syncPending();
+
+      // Girdi sessizce kaybolmamalı — `markFailed`'e düşüp 'failed'
+      // durumunda kuyrukta kalmalı (bkz. OutboxSyncService.syncPending,
+      // pendingEntries() 'pending' + 'failed' ikisini de döndürür).
+      final entries = await outboxRepo.pendingEntries();
+      final entry = entries.singleWhere((e) => e.id == draftId);
+      expect(entry.status, 'failed');
+      expect(entry.lastError, contains('daha yeni'));
+
+      // Asıl kritik doğrulama: sunucudaki satır DEĞİŞMEMİŞ olmalı.
+      final serverRowAfter = await client
+          .from('routes')
+          .select()
+          .eq('id', draftId)
+          .single();
+      expect(serverRowAfter['title'], 'Sunucudaki yeni sürüm');
+      expect(serverRowAfter['mode'], 'walk');
+
+      await client.from('routes').delete().eq('id', draftId);
+    },
+  );
+
+  test(
+    'sunucu satırı yerelden ESKİYSE veya HİÇ YOKSA upsert normal '
+    'şekilde devam eder (yerel updatedAt payload’da olsa bile)',
+    () async {
+      await authPort.signUpWithEmail(
+        email: uniqueEmail(),
+        password: 'StrongPass123!',
+      );
+      final outboxRepo = OutboxRepository(db);
+      const draftId = 'dddddddd-eeee-ffff-0000-111111111111';
+
+      // 1) Sunucuda satır YOK — ilk senkron, updatedAt payload'da olsa
+      // bile normal insert olarak devam etmeli.
+      await outboxRepo.enqueue(
+        id: draftId,
+        operationType: 'upsert_draft_route',
+        payload: {
+          'draftId': draftId,
+          'title': 'İlk kayıt',
+          'mode': 'walk',
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
+          'waypoints': [
+            {'lat': 40.985, 'lng': 29.023},
+            {'lat': 40.99, 'lng': 29.028},
+          ],
+        },
+      );
+      await container.read(outboxSyncServiceProvider).syncPending();
+
+      var row = await client.from('routes').select().eq('id', draftId).single();
+      expect(row['title'], 'İlk kayıt');
+
+      // 2) Sunucu satırı VAR ama yerelin updatedAt'i sunucudan DAHA
+      // YENİ (normal, tek cihazlık düzenleme akışı) — upsert devam
+      // etmeli.
+      final serverUpdatedAt = DateTime.parse(row['updated_at'] as String);
+      final freshLocalUpdatedAt = serverUpdatedAt.add(
+        const Duration(minutes: 1),
+      );
+      await outboxRepo.enqueue(
+        id: draftId,
+        operationType: 'upsert_draft_route',
+        payload: {
+          'draftId': draftId,
+          'title': 'İkinci kayıt (aynı cihaz)',
+          'mode': 'walk',
+          'updatedAt': freshLocalUpdatedAt.toUtc().toIso8601String(),
+          'waypoints': [
+            {'lat': 40.985, 'lng': 29.023},
+            {'lat': 40.99, 'lng': 29.028},
+          ],
+        },
+      );
+      await container.read(outboxSyncServiceProvider).syncPending();
+
+      row = await client.from('routes').select().eq('id', draftId).single();
+      expect(row['title'], 'İkinci kayıt (aynı cihaz)');
+
+      await client.from('routes').delete().eq('id', draftId);
+    },
+  );
 }

@@ -57,34 +57,31 @@
       Öneri: (1)'i Faz 1'de gerçek ekranlar gelince, custom_lint zaten başka bir sebeple
       (ör. Riverpod lint kuralları) kurulacaksa aynı pakete ekle.
 
-- [ ] **`upsert_draft_route`'un "her zaman kendi aktif taslağı" varsayımı kodda
-      GARANTİ EDİLMİYOR** (security-auditor bulgusu, 2026-08-17, ORTA — MEDIUM-HIGH/CRITICAL
-      düzeltildikten sonra kalan tek çözülmemiş bulgu). `sync_providers.dart`'taki
-      `_upsertDraftRoute`, `conflict_resolution.dart`'ın `resolveConflict()`'ini bilerek
-      çağırmıyor çünkü `isOwnActiveDraft: true` olduğu varsayılıyor — ama bu varsayımın
-      DOĞRU olduğunu hiçbir kod garanti etmiyor. `draftId` (`draft_id.dart`) cihaz başına
-      SharedPreferences'ta üretiliyor, bu yüzden NORMAL yeni kurulumlarda iki cihaz farklı
-      draftId alır (çakışma yok) — ama OS düzeyi yedekleme/geri yükleme (iOS iCloud/Android
-      Auto Backup, ikisi de VARSAYILAN olarak açık) SharedPreferences + yerel Drift DB'yi
-      (bekleyen outbox girdileri dahil) BİREBİR yeni bir cihaza taşıyabilir — bu durumda
-      iki cihaz aynı draftId'yi paylaşır ve biri diğerinin daha yeni sunucu yazımını
-      sessizce eski veriyle ezebilir. Not: `resolveConflict()`'i olduğu gibi çağırmak TEK
-      BAŞINA hiçbir şey düzeltmez — fonksiyon `isOwnActiveDraft: true` iken zaten koşulsuz
-      `ConflictWinner.local` döner, yani asıl kırık olan önerme bu bayrağın DOĞRULANMADAN
-      varsayılması. Gerçek düzeltme iki parçalı:
-      1. Upsert öncesi sunucudaki satırın `updated_at`'ini SELECT et, yerel taslağın kendi
-         `updatedAt`'i (RouteDraftDatabase zaten tutuyor) ile karşılaştır — sunucu daha
-         yeniyse (yani bu muhtemelen bir başka cihazın/oturumun yazımı), doğrudan üzerine
-         yazmak yerine kullanıcıya sor ya da en azından logla/flagle.
-      2. `route_drafts.sqlite` + draftId'nin tutulduğu SharedPreferences anahtarını OS
-         yedeklemesinden HARİÇ TUT (Android: `<full-backup-content>` XML ile şifreli DB
-         dosyalarını/`shared_prefs`'i dışla; iOS: ilgili dosyalara
-         `NSURLIsExcludedFromBackupKey` işaretle) — sorunu KÖKÜNDEN, yedekten geri
-         yüklenen bir cihazın hiç eski draftId/outbox durumu miras almamasını sağlayarak
-         çözer, (1)'den daha kapsamlı ama native platform kodu gerektirir.
-      Bilerek bu PR'da düzeltilmedi — (1) gerçek bir sunucu round-trip'i + dikkatli test
-      gerektiriyor, (2) native Android/iOS proje dosyalarına dokunuyor; ikisi de mevcut,
-      test edilmiş senkron akışını riske atmadan ayrı bir sprint'te ele alınmalı.
+- [x] ~~`upsert_draft_route`'un "her zaman kendi aktif taslağı" varsayımı kodda
+      GARANTİ EDİLMİYOR~~ (security-auditor bulgusu, 2026-08-17, ORTA) —
+      1. seçenek uygulanarak çözüldü (`task/draft-conflict-check`).
+      `_upsertDraftRoute` artık upsert'ten önce sunucudaki `routes` satırının
+      `updated_at`'ini SELECT ediyor; `route_editor_controller.dart`
+      (`_afterMutation`/`_enqueueSyncIfPossible`) outbox payload'ına yerel
+      taslağın `updatedAt`'ini eklemeye başladı (`RouteDraftRepository.saveDraft`
+      artık dışarıdan bir `updatedAt` alıyor, ikisi AYNI zaman damgasını
+      paylaşıyor). Sunucudaki satır yerelden DAHA YENİYSE upsert sessizce
+      üzerine yazmıyor, açıklayıcı bir `StateError` fırlatıyor —
+      `OutboxSyncService.syncPending()` bunu zaten yakalayıp
+      `OutboxRepository.markFailed`'e çeviriyor, ayrı bir bildirim mekanizması
+      gerekmedi. Yerel `updatedAt` payload'da yoksa (bu düzeltmeden önce
+      kuyruklanmış eski outbox girdileri) veya sunucuda hiç satır yoksa eski
+      davranışa (koşulsuz upsert) düşülüyor. Gerçek yerel Supabase'e karşı
+      `sync_providers_test.dart`'a iki yeni test eklendi: (a) sunucu-daha-yeni
+      senaryosunda upsert reddedilip sunucu satırının değişmediğini, (b)
+      sunucu-eski/yok senaryosunda normal akışın hâlâ çalıştığını doğruluyor.
+      **BİLİNEN SINIRLAMA:** 2. seçenek (`route_drafts.sqlite` +
+      draftId'nin SharedPreferences anahtarını OS yedeklemesinden native
+      platform koduyla HARİÇ TUTMA — Android `<full-backup-content>`/iOS
+      `NSURLIsExcludedFromBackupKey`) hâlâ YAPILMADI; bu görevin kapsamı
+      dışında, ayrı bir iş kalıyor. Şimdiki düzeltme sorunun KÖKÜNÜ
+      (draftId'nin cihazlar arası taşınabilmesi) ortadan kaldırmıyor, sadece
+      bunun sonucu olan sessiz veri kaybını engelliyor.
 
 ## Faz 2, Sprint 2.1 — keşif sorgusu, bilerek kapsam dışı bırakılanlar
 - [ ] **`discover_routes` basit `LIMIT/OFFSET` sayfalama kullanıyor**, keyset (`WHERE
@@ -113,11 +110,14 @@
 
 ## Faz 3, Sprint 3.1 — paralel altyapı turu, bilerek kapsam dışı bırakılanlar
 
-- [ ] **GPX içe aktarmada dosya seçici `.gpx` uzantısına göre filtrelenmiyor** —
-      `route_editor_screen.dart`'taki `file_picker` çağrısı şu an herhangi bir dosya
-      tipini kabul ediyor, sadece içerik `parseGpx()`'e verilip başarısız olursa
-      `GpxParseException` gösteriliyor. Kullanıcı deneyimi için dosya seçiciye
-      `FileType.custom, allowedExtensions: ['gpx']` eklenmeli.
+- [x] ~~GPX içe aktarmada dosya seçici `.gpx` uzantısına göre filtrelenmiyor~~ —
+      çözüldü. `route_editor_screen.dart`'taki `_importGpx` artık `FileType.
+      custom, allowedExtensions: ['gpx']` kullanıyor. ÖNCEKİ `FileType.any`
+      kararının gerekçesi ("iOS'ta ek bir UTI bildirimi gerekebilir")
+      `file_picker_darwin`'in kendi iOS kaynağı okunarak YANLIŞLANDI:
+      `UTType(filenameExtension:)` çalışma anında dinamik çözülüyor, Info.plist
+      bildirimi sadece uygulamanın BAŞKA uygulamalardan "Aç"ılabilir görünmesi
+      için gerekli — kendi seçici çağrımızı filtrelemek için değil.
 - [x] ~~Pusula/heading sensöründen harita döndürme (map rotation) yok~~ —
       çözüldü (`task/map-rotation`). `MapPort.setBearing(double)` +
       `MapLibreMapAdapter`'da `moveCamera(CameraUpdate.bearingTo(...))`,

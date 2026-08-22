@@ -262,13 +262,25 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
   /// Bir `.gpx` dosyası seçtirip içeriğini ayrıştırır ve MEVCUT taslağın
   /// waypoint'lerinin YERİNE koyar (bkz.
   /// `RouteEditorController.replaceAllWaypoints` doc'u — neden "değiştir",
-  /// "ekle" değil). `FileType.any` bilerek kullanılıyor — `.gpx` uzantısına
-  /// özel bir filtre iOS'ta ek bir UTI bildirimi (Info.plist) gerektirebilir
-  /// (bu görev kapsamında native tarafa dokunulmuyor); geçersiz/GPX-olmayan
-  /// bir dosya seçilirse zaten [parseGpx] [GpxParseException] fırlatıp
-  /// kullanıcıya net bir hata gösteriyor.
+  /// "ekle" değil). Seçiciye `FileType.custom, allowedExtensions: ['gpx']`
+  /// veriliyor — ÖNCEDEN `FileType.any` kullanılıyordu, gerekçesi "iOS'ta ek
+  /// bir UTI bildirimi (Info.plist) gerekebilir" varsayımıydı; bu varsayım
+  /// `file_picker_darwin` paketinin KENDİ iOS kaynağı (`IOSFilePickerHandler.
+  /// swift`, `resolveCustomContentTypes`) okunarak YANLIŞLANDI: extension'lar
+  /// `UTType(filenameExtension:)` ile ÇALIŞMA ANINDA dinamik bir UTType'a
+  /// çözülüyor, `public.data`'ya uyan herhangi bir uzantı için Info.plist
+  /// bildirimi GEREKMİYOR (o bildirim sadece uygulamanın BAŞKA uygulamalardan
+  /// "Aç"ılabilir bir tür olarak görünmesi için gerekli, kendi seçici
+  /// çağrımızı FİLTRELEMEK için değil). Geçersiz/GPX-olmayan bir dosya (ör.
+  /// uzantısı elle değiştirilmiş) yine de seçilebilir — o durumda zaten
+  /// [parseGpx] [GpxParseException] fırlatıp kullanıcıya net bir hata
+  /// gösteriyor, bu filtre sadece normal akışta gereksiz dosya
+  /// listelenmesini önlüyor.
   Future<void> _importGpx(BuildContext context, AppLocalizations l10n) async {
-    final file = await FilePicker.pickFile();
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['gpx'],
+    );
     if (file == null) return;
     if (!context.mounted) return;
 
