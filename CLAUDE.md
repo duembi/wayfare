@@ -525,6 +525,35 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               test seti (`--exclude-tags=valhalla,golden`, gerçek yerel
               Supabase + Docker'a karşı) yeşil: core 93 test, mobile 101
               test.
+              [2026-08-23] Backlog önem sırasına göre üç iş daha main'e
+              alındı: (l) GPX içe aktarmada dosya seçici artık `FileType.
+              custom, allowedExtensions: ['gpx']` — ÖNCEKİ `FileType.any`
+              kararının gerekçesi ("iOS'ta ek UTI bildirimi gerekebilir")
+              `file_picker_darwin`'in kendi iOS kaynağı okunarak
+              YANLIŞLANDI (`UTType(filenameExtension:)` çalışma anında
+              dinamik çözülüyor, Info.plist gerekmiyor). (m) security-
+              auditor'ın ORTA bulgusu (`upsert_draft_route`'un "her zaman
+              kendi aktif taslağı" varsayımı GARANTİ EDİLMİYORDU — OS
+              yedekleme/geri yükleme aynı draftId'yi başka cihaza taşıyıp
+              sessiz veri kaybına yol açabiliyordu) düzeltildi: upsert
+              öncesi sunucudaki `routes.updated_at` SELECT edilip yerel
+              taslağın `updatedAt`'iyle (artık outbox payload'ına ve
+              `RouteDraftRepository.saveDraft`'a aynı zaman damgasıyla
+              geçiyor) karşılaştırılıyor, sunucu daha yeniyse üzerine
+              yazılmıyor (`StateError` → `OutboxSyncService` zaten
+              `markFailed`'e çeviriyor). Native backup-exclusion (kök
+              nedenin kendisi) BİLEREK kapsam dışı, backlog'da. (n)
+              başarısız reroute sonrası otomatik yeniden deneme:
+              `NavigationController`'a (saf `NavState`'e DOKUNMADAN)
+              `LocationTick.timestamp` tabanlı 15sn'lik bir `kRerouteRetry
+              Threshold` eklendi — `NavRerouting`'de takılı kalan
+              kullanıcı artık hareket etmeye devam ettikçe otomatik
+              yeniden denenir, deneme sayısı sınırı YOK (eşiğin kendisi
+              zaten tick-başına dövmeyi engelliyor). Üçü de paralel
+              worktree'lerde ayrı ajanlarla yürütülüp incelendi, main'e
+              sırayla merge edildi (birbirleriyle dosya çakışması yok);
+              format/analyze/tam CI test seti her adımda ve son halde
+              yeşil.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
