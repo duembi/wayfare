@@ -16,17 +16,26 @@ final class RouteDraftRepository {
   /// listesi her seferinde tamamen değiştirilir — kısmi diff yerine basit
   /// sil-ve-yeniden-ekle, editördeki tek bir "taslağı kaydet" operasyonu
   /// için diff karmaşıklığına değmez.
+  ///
+  /// [updatedAt] verilmezse `DateTime.now()` kullanılır (önceki davranış).
+  /// `RouteEditorController._afterMutation` bunu AÇIKÇA geçiriyor — çünkü
+  /// aynı anda outbox'a kuyruklanan senkron payload'ı da (bkz.
+  /// sync_providers.dart `_upsertDraftRoute`'un çakışma kontrolü) BİREBİR
+  /// aynı zaman damgasını taşımalı; iki ayrı `DateTime.now()` çağrısı
+  /// (biri burada, biri payload'da) birkaç milisaniye kayabilir ve
+  /// karşılaştırmayı tutarsızlaştırabilirdi.
   Future<void> saveDraft({
     required String draftId,
     required TravelMode mode,
     required List<Waypoint> waypoints,
     String? title,
+    DateTime? updatedAt,
   }) async {
     await _db.transaction(() async {
       final existing = await (_db.select(
         _db.routeDrafts,
       )..where((d) => d.id.equals(draftId))).getSingleOrNull();
-      final now = DateTime.now();
+      final now = updatedAt ?? DateTime.now();
 
       await _db
           .into(_db.routeDrafts)

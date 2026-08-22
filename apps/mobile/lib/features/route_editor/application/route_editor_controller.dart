@@ -216,10 +216,15 @@ final class RouteEditorController extends Notifier<RouteEditorState>
   /// tepki veriyor.
   void _afterMutation() {
     _debouncer(() {
+      // Yerel Drift kaydı (_saveDraft) ile outbox payload'ına konan
+      // 'updatedAt' (_enqueueSyncIfPossible) AYNI zaman damgasını
+      // taşımalı — bkz. route_draft_repository.dart'ın `saveDraft`
+      // doc'u ve sync_providers.dart'taki çakışma kontrolü.
+      final updatedAt = DateTime.now();
       _pendingWork = Future.wait([
         _requestRoute(),
-        _saveDraft(),
-        _enqueueSyncIfPossible(),
+        _saveDraft(updatedAt),
+        _enqueueSyncIfPossible(updatedAt),
       ]);
     });
   }
@@ -247,7 +252,7 @@ final class RouteEditorController extends Notifier<RouteEditorState>
     );
   }
 
-  Future<void> _saveDraft() {
+  Future<void> _saveDraft(DateTime updatedAt) {
     return ref
         .read(routeDraftRepositoryProvider)
         .saveDraft(
@@ -255,6 +260,7 @@ final class RouteEditorController extends Notifier<RouteEditorState>
           title: state.title,
           mode: state.mode,
           waypoints: state.waypoints,
+          updatedAt: updatedAt,
         );
   }
 
@@ -272,7 +278,7 @@ final class RouteEditorController extends Notifier<RouteEditorState>
   /// kuyrukta kalıyor — burada yutulan exception sadece "hemen deneme"
   /// kısmının kendisiyle ilgili (ör. `syncPending()`'in bağımlı olduğu
   /// provider'lar test/geliştirme ortamında henüz kurulu değilse).
-  Future<void> _enqueueSyncIfPossible() async {
+  Future<void> _enqueueSyncIfPossible(DateTime updatedAt) async {
     if (state.waypoints.length < 2) return;
 
     try {
@@ -295,6 +301,13 @@ final class RouteEditorController extends Notifier<RouteEditorState>
               'draftId': _draftId,
               'title': syncTitle,
               'mode': state.mode.name,
+              // [security-auditor bulgusu, ORTA, DÜZELTİLDİ] handler
+              // (`_upsertDraftRoute`, sync_providers.dart) bunu sunucudaki
+              // satırın `updated_at`'iyle karşılaştırıp çakışma tespiti
+              // yapıyor — draftId'nin OS yedeklemesiyle başka bir cihaza
+              // taşınıp orada daha yeni bir yazım oluşması ihtimaline
+              // karşı.
+              'updatedAt': updatedAt.toUtc().toIso8601String(),
               'waypoints': [
                 for (final w in state.waypoints)
                   {'lat': w.location.latitude, 'lng': w.location.longitude},
