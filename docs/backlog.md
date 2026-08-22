@@ -110,11 +110,14 @@
 
 ## Faz 3, Sprint 3.1 — paralel altyapı turu, bilerek kapsam dışı bırakılanlar
 
-- [ ] **GPX içe aktarmada dosya seçici `.gpx` uzantısına göre filtrelenmiyor** —
-      `route_editor_screen.dart`'taki `file_picker` çağrısı şu an herhangi bir dosya
-      tipini kabul ediyor, sadece içerik `parseGpx()`'e verilip başarısız olursa
-      `GpxParseException` gösteriliyor. Kullanıcı deneyimi için dosya seçiciye
-      `FileType.custom, allowedExtensions: ['gpx']` eklenmeli.
+- [x] ~~GPX içe aktarmada dosya seçici `.gpx` uzantısına göre filtrelenmiyor~~ —
+      çözüldü. `route_editor_screen.dart`'taki `_importGpx` artık `FileType.
+      custom, allowedExtensions: ['gpx']` kullanıyor. ÖNCEKİ `FileType.any`
+      kararının gerekçesi ("iOS'ta ek bir UTI bildirimi gerekebilir")
+      `file_picker_darwin`'in kendi iOS kaynağı okunarak YANLIŞLANDI:
+      `UTType(filenameExtension:)` çalışma anında dinamik çözülüyor, Info.plist
+      bildirimi sadece uygulamanın BAŞKA uygulamalardan "Aç"ılabilir görünmesi
+      için gerekli — kendi seçici çağrımızı filtrelemek için değil.
 - [x] ~~Pusula/heading sensöründen harita döndürme (map rotation) yok~~ —
       çözüldü (`task/map-rotation`). `MapPort.setBearing(double)` +
       `MapLibreMapAdapter`'da `moveCamera(CameraUpdate.bearingTo(...))`,
