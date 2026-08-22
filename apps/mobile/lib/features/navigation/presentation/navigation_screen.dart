@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:routes/features/navigation/application/navigation_providers.dart';
 import 'package:routes/l10n/app_localizations.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Aktif navigasyon oturumunu gösteren minimal ekran (Faz 3 "Sesli
 /// yönlendirme (TTS, çok dilli)" görevinin UI ayağı).
@@ -44,6 +48,7 @@ final class NavigationScreen extends ConsumerWidget {
             final NavArrived arr => _ArrivedView(
               summary: arr.summary,
               l10n: l10n,
+              ref: ref,
             ),
           },
         ),
@@ -150,16 +155,37 @@ final class _OffRouteView extends StatelessWidget {
   }
 }
 
-/// `NavArrived`: tamamlanma özeti (mesafe/süre/tırmanış).
+/// `NavArrived`: tamamlanma özeti (mesafe/süre/tırmanış) + kaydedilen izin
+/// rota kapsama oranı (`onRouteFraction`, Faz 3 "map matching") + izi GPX
+/// olarak paylaşma düğmesi (Faz 3 "iz kaydı").
+///
+/// `track`/`plan`, `NavState.NavArrived`'ın KENDİSİNDE bulunmuyor (bkz.
+/// `NavigationController._lastPlan` doc'u) — bu yüzden `ref.read` ile
+/// controller'dan (watch DEĞİL — bu ekran zaten üstteki `NavigationScreen`
+/// `build`'inde TÜM `NavState`'i `watch` ediyor; `NavArrived`'a
+/// girildiğinde iz/plan artık DEĞİŞMEZ, tekrar tekrar watch etmenin
+/// gerekçesi yok, bkz. CLAUDE.md kural 4'ün ruhu — bu widget harita
+/// değil ama aynı "gereksiz yeniden-izlemeden kaçın" mantığı) düz
+/// getter'lar üzerinden okunuyor.
 final class _ArrivedView extends StatelessWidget {
-  const _ArrivedView({required this.summary, required this.l10n});
+  const _ArrivedView({
+    required this.summary,
+    required this.l10n,
+    required this.ref,
+  });
 
   final NavCompletionSummary summary;
   final AppLocalizations l10n;
+  final WidgetRef ref;
 
   @override
   Widget build(BuildContext context) {
     final elevationGainM = summary.elevationGainM;
+    final controller = ref.read(navigationControllerProvider.notifier);
+    final track = controller.recordedTrack;
+    final plan = controller.currentPlan;
+    final coverage = plan != null ? onRouteFraction(plan, track) : null;
+
     return Center(
       child: WfCard(
         child: Column(
@@ -191,9 +217,64 @@ final class _ArrivedView extends StatelessWidget {
                 ],
               ],
             ),
+            if (coverage != null) ...[
+              const SizedBox(height: WfSpacing.md),
+              Text(
+                l10n.navigationRouteCoverageLabel(
+                  (coverage * 100).round(),
+                ),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+            const SizedBox(height: WfSpacing.md),
+            OutlinedButton.icon(
+              onPressed: () => unawaited(_exportTrack(context, track)),
+              icon: const Icon(Icons.share_outlined),
+              label: Text(l10n.navigationExportTrackButton),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  /// Kaydedilen [track]'i bir `.gpx` dosyası olarak OS'un paylaşım
+  /// sayfasına devreder — `route_editor_screen.dart`'ın `_exportGpx`'iyle
+  /// AYNI desen (bellekten `XFile.fromData`, hiç diske yazmadan), tek
+  /// fark `writeGpx` yerine zaman damgalı `writeGpxTrack` kullanılması.
+  Future<void> _exportTrack(
+    BuildContext context,
+    List<TrackPoint> track,
+  ) async {
+    if (track.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.navigationExportTrackEmptyMessage)),
+      );
+      return;
+    }
+
+    final xmlContent = writeGpxTrack(
+      name: l10n.navigationTrackDefaultName,
+      points: track,
+    );
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              utf8.encode(xmlContent),
+              mimeType: 'application/gpx+xml',
+            ),
+          ],
+          fileNameOverrides: const ['track.gpx'],
+        ),
+      );
+    } on Object {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.navigationExportTrackError)),
+      );
+    }
   }
 }

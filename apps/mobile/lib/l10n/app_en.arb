@@ -114,5 +114,17 @@
   "navigationArrivedTitle": "You have arrived",
   "navigationCancelButton": "Cancel",
   "navigationRerouteFailedMessage": "Couldn't recalculate the route",
-  "routeEditorStartNavigationTooltip": "Start navigation"
+  "routeEditorStartNavigationTooltip": "Start navigation",
+  "navigationExportTrackButton": "Save/share track as GPX",
+  "navigationExportTrackEmptyMessage": "No recorded track to share.",
+  "navigationExportTrackError": "Couldn't export the track as GPX.",
+  "navigationTrackDefaultName": "Wayfare Track",
+  "navigationRouteCoverageLabel": "You followed {percent}% of the route",
+  "@navigationRouteCoverageLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

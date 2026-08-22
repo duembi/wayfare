@@ -4,28 +4,45 @@ import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/navigation/application/navigation_providers.dart';
 import 'package:routes/features/route_editor/application/route_editor_providers.dart';
 
-/// [LocationPort]'un sadece `positionStream()`'i gerçekten kullanan sahte
-/// implementasyonu — testin verdiği stream'i doğrudan döner, diğer
-/// metotlar `NavigationController` tarafından hiç çağrılmadığından
+/// [BackgroundLocationPort]'un sadece `positionStream()`'i gerçekten
+/// kullanan sahte implementasyonu — testin verdiği stream'i doğrudan döner.
+/// `requestPermission` [permissionBehavior] ile kontrol edilebilir (bkz.
+/// "izin reddi/exception başlatmayı ENGELLEMEZ" testi) — diğer metotlar
+/// `NavigationController` tarafından hiç çağrılmadığından
 /// `UnimplementedError` fırlatır.
-final class _FakeLocationPort implements LocationPort {
-  _FakeLocationPort(this._stream);
+final class _FakeBackgroundLocationPort implements BackgroundLocationPort {
+  _FakeBackgroundLocationPort(this._stream, {this.permissionBehavior});
 
   final Stream<LatLng> _stream;
 
-  @override
-  Stream<LatLng> positionStream() => _stream;
+  /// Çağrıldığında `requestPermission()`'ın davranışını belirler —
+  /// `null` ise varsayılan olarak `BackgroundLocationPermissionDenied`
+  /// döner. Bir exception fırlatmak için bir `Exception` fırlatan bir
+  /// closure verilebilir (bkz. "platform exception'ı yutar" testi).
+  final BackgroundLocationPermissionStatus Function()? permissionBehavior;
+
+  int requestPermissionCallCount = 0;
 
   @override
-  Future<LocationPermissionStatus> checkPermission() =>
-      throw UnimplementedError();
+  Stream<LatLng> positionStream({
+    BackgroundLocationConfig config = const BackgroundLocationConfig(),
+  }) => _stream;
 
   @override
-  Future<LocationPermissionStatus> requestPermission() =>
+  Future<BackgroundLocationPermissionStatus> requestPermission() async {
+    requestPermissionCallCount++;
+    final behavior = permissionBehavior;
+    if (behavior == null) {
+      return const BackgroundLocationPermissionDenied();
+    }
+    return behavior();
+  }
+
+  @override
+  Future<BackgroundLocationPermissionStatus> checkPermission() =>
       throw UnimplementedError();
 
   @override
@@ -33,9 +50,6 @@ final class _FakeLocationPort implements LocationPort {
 
   @override
   Future<bool> openLocationSettings() => throw UnimplementedError();
-
-  @override
-  Future<LatLng> getCurrentPosition() => throw UnimplementedError();
 }
 
 /// Söylenen her metni ve ayarlanan her dili sırayla kaydeden sahte
@@ -171,6 +185,7 @@ void main() {
   late StreamController<LatLng> positionController;
   late _FakeTtsPort fakeTts;
   late _ControllableRoutingPort fakeRouting;
+  late _FakeBackgroundLocationPort fakeBackgroundLocation;
   late ProviderContainer container;
 
   setUp(() {
@@ -190,10 +205,13 @@ void main() {
     positionController = StreamController<LatLng>.broadcast();
     fakeTts = _FakeTtsPort();
     fakeRouting = _ControllableRoutingPort();
+    fakeBackgroundLocation = _FakeBackgroundLocationPort(
+      positionController.stream,
+    );
     container = ProviderContainer(
       overrides: [
-        locationPortProvider.overrideWithValue(
-          _FakeLocationPort(positionController.stream),
+        backgroundLocationPortProvider.overrideWithValue(
+          fakeBackgroundLocation,
         ),
         ttsPortProvider.overrideWithValue(fakeTts),
         routingPortProvider.overrideWithValue(fakeRouting),
@@ -476,6 +494,195 @@ void main() {
         fakeRouting.completeLatest(Ok(newPlan));
         await pumpEventQueue();
         expect(container.read(navigationControllerProvider), isA<NavActive>());
+      },
+    );
+  });
+
+  group('arka plan konum (BackgroundLocationPort)', () {
+    test(
+      'start() artık LocationPort DEĞİL, BackgroundLocationPort. '
+      "positionStream()'i dinliyor — override edilen sahte port'tan "
+      "gelen tick'ler durum makinesine ULAŞIYOR",
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        // positionController (fakeBackgroundLocation'ın stream'i) üzerinden
+        // gelen bir tick, gerçekten NavActive'i ilerletiyorsa bu, controller'ın
+        // backgroundLocationPortProvider'a abone olduğunun kanıtı — eski
+        // LocationPort override edilmediğinden (bu testte hiç yok), eğer
+        // controller hâlâ LocationPort dinliyor olsaydı hiçbir override
+        // bulunamadığından ProviderContainer bir hata fırlatırdı (gerçek
+        // adapter'ı inşa etmeye çalışırdı) ya da tick hiç işlenmezdi.
+        positionController.add(pointAtFraction(0.35));
+        await pumpEventQueue();
+
+        final state = container.read(navigationControllerProvider);
+        expect(state, isA<NavActive>());
+        expect((state as NavActive).currentManeuverIndex, 1);
+      },
+    );
+
+    test(
+      'start() her çağrıldığında "her zaman" izni best-effort istenir '
+      '(requestPermission bir kez çağrılır)',
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        expect(fakeBackgroundLocation.requestPermissionCallCount, 1);
+      },
+    );
+
+    test(
+      'requestPermission REDDEDİLSE (BackgroundLocationPermissionDenied) '
+      'bile start() çökmez, navigasyon normal başlar',
+      () async {
+        fakeBackgroundLocation = _FakeBackgroundLocationPort(
+          positionController.stream,
+          permissionBehavior: () => const BackgroundLocationPermissionDenied(),
+        );
+        container = ProviderContainer(
+          overrides: [
+            backgroundLocationPortProvider.overrideWithValue(
+              fakeBackgroundLocation,
+            ),
+            ttsPortProvider.overrideWithValue(fakeTts),
+            routingPortProvider.overrideWithValue(fakeRouting),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final plan = buildPlan();
+        await container
+            .read(navigationControllerProvider.notifier)
+            .start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavActive>(),
+        );
+      },
+    );
+
+    test(
+      'requestPermission bir PLATFORM EXCEPTION fırlatsa bile start() '
+      'bunu yutar, navigasyon normal başlar (bkz. görev tanımı — '
+      "'denial or platform exception never blocks navigation')",
+      () async {
+        fakeBackgroundLocation = _FakeBackgroundLocationPort(
+          positionController.stream,
+          permissionBehavior: () =>
+              throw Exception('platform channel unavailable (test)'),
+        );
+        container = ProviderContainer(
+          overrides: [
+            backgroundLocationPortProvider.overrideWithValue(
+              fakeBackgroundLocation,
+            ),
+            ttsPortProvider.overrideWithValue(fakeTts),
+            routingPortProvider.overrideWithValue(fakeRouting),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final plan = buildPlan();
+        // Exception fırlamıyorsa (await tamamlanıyorsa) test zaten
+        // geçer — expect ile ek bir doğrulama.
+        await container
+            .read(navigationControllerProvider.notifier)
+            .start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavActive>(),
+        );
+      },
+    );
+  });
+
+  group('iz kaydı (TrackPoint biriktirme)', () {
+    test(
+      "start()'tan itibaren her LocationTick recordedTrack'e ekleniyor",
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+        expect(
+          controller().recordedTrack,
+          isEmpty,
+          reason: 'start() henüz hiç tick almadı',
+        );
+
+        positionController.add(pointAtFraction(0.2));
+        await pumpEventQueue();
+        positionController.add(pointAtFraction(0.35));
+        await pumpEventQueue();
+
+        final track = controller().recordedTrack;
+        expect(track, hasLength(2));
+        expect(track[0].location, pointAtFraction(0.2));
+        expect(track[1].location, pointAtFraction(0.35));
+      },
+    );
+
+    test('yeni bir start() ÖNCEKİ izi sıfırlar', () async {
+      final plan = buildPlan();
+      await controller().start(plan, mode: TravelMode.walk);
+      await pumpEventQueue();
+      positionController.add(pointAtFraction(0.2));
+      await pumpEventQueue();
+      expect(controller().recordedTrack, hasLength(1));
+
+      await controller().start(buildPlan(), mode: TravelMode.walk);
+      await pumpEventQueue();
+
+      expect(controller().recordedTrack, isEmpty);
+    });
+
+    test(
+      "varışa (NavArrived) ulaşıldıktan SONRA gelen tick'ler artık "
+      'kayda eklenmiyor',
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        // İki manevralı `buildPlan()`'da NavArrived'a ulaşmak, diğer
+        // testlerdeki (bkz. "son manevra da geçilince...") aynı iki adımı
+        // gerektiriyor: önce ikinci manevraya geç, sonra sonuna ulaş.
+        positionController.add(pointAtFraction(0.35)); // -> ikinci manevra
+        await pumpEventQueue();
+        positionController.add(pointAtFraction(0.99)); // -> NavArrived
+        await pumpEventQueue();
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavArrived>(),
+        );
+        final trackAtArrival = controller().recordedTrack.length;
+
+        positionController.add(pointAtFraction(1)); // varıştan sonraki tick
+        await pumpEventQueue();
+
+        expect(controller().recordedTrack, hasLength(trackAtArrival));
+      },
+    );
+
+    test(
+      'currentPlan varış sonrasında da, varıştan HEMEN önceki planda kalır',
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        positionController.add(pointAtFraction(0.99)); // -> NavArrived
+        await pumpEventQueue();
+
+        expect(controller().currentPlan, same(plan));
       },
     );
   });

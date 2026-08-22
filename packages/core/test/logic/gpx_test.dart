@@ -215,4 +215,66 @@ void main() {
       }
     });
   });
+
+  group('writeGpxTrack', () {
+    test('yazılan XML geçerli GPX 1.1 <trk>/<trkseg>/<trkpt> şeklinde', () {
+      final points = [
+        TrackPoint(location: a, timestamp: DateTime.utc(2026, 8, 19, 10)),
+        TrackPoint(
+          location: b,
+          timestamp: DateTime.utc(2026, 8, 19, 10, 0, 5),
+        ),
+      ];
+
+      final xmlContent = writeGpxTrack(name: 'Sabah Yürüyüşü', points: points);
+
+      expect(xmlContent, contains('version="1.1"'));
+      expect(xmlContent, contains('<trk>'));
+      expect(xmlContent, contains('<trkseg>'));
+      expect(xmlContent, contains('<trkpt'));
+      expect(xmlContent, contains('lat="40.98"'));
+      expect(xmlContent, contains('lon="29.02"'));
+      expect(xmlContent, contains('<name>Sabah Yürüyüşü</name>'));
+      // ISO 8601 UTC, saniye çözünürlüğü doğrulanabilir kısım.
+      expect(xmlContent, contains('<time>2026-08-19T10:00:00'));
+      expect(xmlContent, contains('<time>2026-08-19T10:00:05'));
+    });
+
+    test("yerel saat dilimi UTC'ye çevrilerek yazılır", () {
+      final local = DateTime(2026, 8, 19, 15, 30).toLocal();
+      final points = [TrackPoint(location: a, timestamp: local)];
+
+      final xmlContent = writeGpxTrack(name: 'x', points: points);
+
+      expect(xmlContent, contains('<time>${local.toUtc().toIso8601String()}'));
+    });
+
+    test('boş nokta listesi — boş <trkseg> üretir, exception yok', () {
+      final xmlContent = writeGpxTrack(name: 'Boş İz', points: const []);
+
+      expect(xmlContent, contains('<trk>'));
+      expect(xmlContent, contains('<trkseg'));
+      expect(xmlContent, isNot(contains('<trkpt')));
+    });
+
+    test(
+      'parseGpx round-trip — koordinatlar korunur (zaman damgası '
+      'parseGpx tarafından okunmuyor, bu beklenen)',
+      () {
+        final points = [
+          TrackPoint(location: a, timestamp: DateTime.now()),
+          TrackPoint(location: b, timestamp: DateTime.now()),
+          TrackPoint(location: c, timestamp: DateTime.now()),
+        ];
+
+        final xmlContent = writeGpxTrack(name: 'İz', points: points);
+        final parsed = parseGpx(xmlContent);
+
+        expect(
+          locations(parsed),
+          [for (final p in points) p.location],
+        );
+      },
+    );
+  });
 }

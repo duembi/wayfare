@@ -25,5 +25,6 @@ export 'route_summary.dart';
 export 'routes_failure.dart';
 export 'routing_failure.dart';
 export 'social_failure.dart';
+export 'track_point.dart';
 export 'travel_mode.dart';
 export 'waypoint.dart';

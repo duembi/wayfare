@@ -1,4 +1,5 @@
 import 'package:core/domain/lat_lng.dart';
+import 'package:core/domain/track_point.dart';
 import 'package:core/domain/waypoint.dart';
 import 'package:xml/xml.dart';
 
@@ -75,6 +76,67 @@ String writeGpx({required String name, required List<Waypoint> waypoints}) {
               },
             );
           }
+        },
+      );
+    },
+  );
+  return builder.buildDocument().toXmlString(pretty: true);
+}
+
+/// [points] listesini, [name] başlığıyla, GPX 1.1 `<trk>/<trkseg>/<trkpt>`
+/// XML metnine dönüştürür — kaydedilmiş bir GPS izinin (Faz 3 "iz kaydı")
+/// dışa aktarımı.
+///
+/// [writeGpx]'ten AYRI bir fonksiyon (aynı adı "repurpose" etmek yerine):
+/// semantik GERÇEKTEN farklı. [writeGpx] `<rte>` yazar (ÖNCEDEN planlanmış,
+/// zaman damgasız bir nokta dizisi, bkz. o fonksiyonun dosya başı doc'u);
+/// bu fonksiyon `<trk>` yazar (GPS alıcısının GERÇEKTEN kaydettiği bir
+/// hareket, her noktada GPX 1.1 şemasının zorunlu kıldığı ISO 8601 UTC
+/// `<time>` damgasıyla). `NavigationController`'ın topladığı [TrackPoint]
+/// listesi zaten bu zaman bilgisini taşıdığından ([Waypoint] taşımaz), iki
+/// fonksiyonu birleştirmek ya `Waypoint`'e anlamsız bir opsiyonel
+/// `timestamp` alanı eklemeyi ya da `writeGpx`'in imzasını
+/// bozmayı gerektirirdi — ikisi de gerekçesiz karmaşıklık.
+///
+/// [TrackPoint.timestamp] her zaman UTC'ye çevrilip (`toUtc()`) yazılır —
+/// GPX 1.1 şeması `<time>` için yerel saat dilimini DEĞİL, UTC'yi
+/// zorunlu kılar.
+String writeGpxTrack({required String name, required List<TrackPoint> points}) {
+  final builder = XmlBuilder()
+    ..processing('xml', 'version="1.0" encoding="UTF-8"');
+  builder.element(
+    'gpx',
+    attributes: {
+      'version': '1.1',
+      'creator': _gpxCreator,
+      'xmlns': 'http://www.topografix.com/GPX/1/1',
+    },
+    nest: () {
+      builder.element(
+        'trk',
+        nest: () {
+          builder
+            ..element('name', nest: name)
+            ..element(
+              'trkseg',
+              nest: () {
+                for (final point in points) {
+                  builder.element(
+                    'trkpt',
+                    attributes: {
+                      'lat': point.location.latitude.toString(),
+                      'lon': point.location.longitude.toString(),
+                    },
+                    nest: () {
+                      builder.element(
+                        'time',
+                        nest: point.timestamp.toUtc().toIso8601String(),
+                      );
+                    },
+                  );
+                }
+              },
+            );
         },
       );
     },

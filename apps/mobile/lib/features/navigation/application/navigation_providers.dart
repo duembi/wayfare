@@ -4,13 +4,24 @@ import 'package:adapters/adapters.dart';
 import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/route_editor/application/route_editor_providers.dart';
 import 'package:routes/l10n/app_localizations.dart';
 import 'package:uuid/uuid.dart';
 
 /// [TtsPort]'un somut implementasyonu.
 final ttsPortProvider = Provider<TtsPort>((ref) => FlutterTtsAdapter());
+
+/// [BackgroundLocationPort]'un somut implementasyonu.
+///
+/// `NavigationController.start()` artık `LocationPort` yerine BUNU
+/// dinliyor (bkz. [NavigationController.start] doc'u) — port kendi
+/// başına, "her zaman" izni yoksa foreground-only'e sessizce düşen bir
+/// fallback taşıdığından (bkz. `background_location_port.dart` dosya başı
+/// doc'u), bu değişim mevcut foreground-only davranışı BOZMUYOR, sadece
+/// "her zaman" izni VARSA arka planda da devam etme YETENEĞİ ekliyor.
+final backgroundLocationPortProvider = Provider<BackgroundLocationPort>(
+  (ref) => const GeolocatorBackgroundLocationAdapter(),
+);
 
 /// bkz. [NavigationController]. Aynı anda sadece TEK bir navigasyon aktif
 /// olabilir (task tanımı) — `RouteDetailController`'ın aksine (bkz. o
@@ -71,6 +82,22 @@ final class NavigationController extends Notifier<NavState> {
   /// TETİKLEMEZ.
   bool _rerouteInFlight = false;
 
+  /// [start]'tan itibaren, her `LocationTick`'te biriktirilen GERÇEK GPS
+  /// izi (Faz 3 "iz kaydı") — bkz. [recordedTrack]. Bu, saf `reduce`'un
+  /// `NavState`'inin BİR PARÇASI DEĞİL bilerek: kayıt "kullanıcı GERÇEKTE
+  /// nereden geçti" sorusuna cevap verir, durum makinesi ise "şu an
+  /// planlanan rotaya göre NEREDEYİZ" sorusuna — ikisi farklı
+  /// kaygılar, biri saf çekirdeğin (test edilebilirlik/exhaustive switch)
+  /// işi değil, bu controller'ın (yan etki biriktirme) işi.
+  final List<TrackPoint> _track = [];
+
+  /// En son bir `NavActive`/`NavOffRoute`/`NavRerouting` durumunda görülen
+  /// plan — `NavArrived`'ın kendisi bir `RoutePlan` TAŞIMADIĞINDAN (sadece
+  /// `NavCompletionSummary`, bkz. `nav_state.dart`), varış sonrası
+  /// [onRouteFraction] hesaplayabilmek için ayrıca saklanır. Bkz.
+  /// [_rememberPlanIfPresent].
+  RoutePlan? _lastPlan;
+
   @override
   NavState build() {
     ref.onDispose(() {
@@ -78,6 +105,16 @@ final class NavigationController extends Notifier<NavState> {
     });
     return const NavIdle();
   }
+
+  /// [start]'tan bu yana biriktirilen GPS izi — GPX dışa aktarma
+  /// (`writeGpxTrack`) ve varış özetindeki "rotanın %X'ini takip ettin"
+  /// (`onRouteFraction`) hesabı için `NavigationScreen` tarafından okunur.
+  /// Değişmez bir kopya döner (çağıran taraf iç listeyi kazayla
+  /// mutasyona uğratamaz).
+  List<TrackPoint> get recordedTrack => List.unmodifiable(_track);
+
+  /// Bkz. [_lastPlan] doc'u — `null` sadece hiç `start` çağrılmadıysa.
+  RoutePlan? get currentPlan => _lastPlan;
 
   /// Navigasyonu [plan] ile başlatır. [plan] bu controller'a ZATEN
   /// hesaplanmış gelir — gerçek `RoutingPort.route` çağrısı çağıranın işi
@@ -93,6 +130,18 @@ final class NavigationController extends Notifier<NavState> {
   /// önce `NavRequested` (kısaca `NavPlanning`'e uğrar), hemen ardından
   /// hazır planla `StartNav` gönderilir — `plan` zaten elde olduğundan bu
   /// iki geçiş art arda, aynı senkron adımda gerçekleşir.
+  ///
+  /// Konum kaynağı artık [backgroundLocationPortProvider]
+  /// (`BackgroundLocationPort`) — `LocationPort` DEĞİL. Başlamadan önce
+  /// "her zaman" izni best-effort istenir (`requestPermission`); ama bu
+  /// çağrı reddedilse, kullanıcı hiç cevap vermese ya da platform bir
+  /// exception fırlatsa DAHİ navigasyonun başlamasını ENGELLEMEZ —
+  /// `positionStream()` KENDİ İÇİNDE izin durumuna göre foreground-only
+  /// fallback'e düşer (bkz. `background_location_port.dart` dosya başı
+  /// doc'u, "ASLA hata fırlatmaz/stream'i kapatmaz"), bu yüzden
+  /// `requestPermission`'ın sonucu burada hiç OKUNMUYOR bile — tek amacı
+  /// OS'un "her zaman" diyaloğunu (varsa) TETİKLEMEK, `positionStream()`
+  /// zaten çağrıldığı an mevcut izne göre kendiliğinden doğru moda geçer.
   Future<void> start(RoutePlan plan, {required TravelMode mode}) async {
     await _setTtsLanguageForCurrentLocale();
 
@@ -107,18 +156,35 @@ final class NavigationController extends Notifier<NavState> {
           ];
     _lastLocation = null;
     _rerouteInFlight = false;
+    _track.clear();
+    _lastPlan = plan;
 
     _dispatch(const NavRequested());
     _dispatch(StartNav(plan));
 
+    final backgroundLocation = ref.read(backgroundLocationPortProvider);
+    try {
+      await backgroundLocation.requestPermission();
+    } on Exception {
+      // Best-effort — bkz. yukarıdaki doc: `positionStream()`'in kendi
+      // fallback'i bu red/hata durumunda zaten devreye girer.
+    }
+
     unawaited(_positionSubscription?.cancel());
-    _positionSubscription = ref
-        .read(locationPortProvider)
-        .positionStream()
-        .listen((location) {
-          _lastLocation = location;
-          _dispatch(LocationTick(location, DateTime.now()));
-        });
+    _positionSubscription = backgroundLocation.positionStream().listen((
+      location,
+    ) {
+      final timestamp = DateTime.now();
+      _lastLocation = location;
+      // Varışa ULAŞILDIKTAN sonra gelen tick'ler kayda eklenmez — "iz
+      // kaydı" görev tanımı gereği start()'tan cancel()/varışa kadar
+      // sürer, sonrasındaki örnekler zaten planlanan rotayla
+      // ilişkilendirilemez (kullanıcı muhtemelen yerinden ayrılıyordur).
+      if (state is! NavArrived) {
+        _track.add(TrackPoint(location: location, timestamp: timestamp));
+      }
+      _dispatch(LocationTick(location, timestamp));
+    });
   }
 
   /// Navigasyonu iptal eder: konum dinlemeyi durdurur, `NavIdle`'a döner.
@@ -132,10 +198,26 @@ final class NavigationController extends Notifier<NavState> {
     final previous = state;
     final next = reduce(previous, event);
     state = next;
+    _rememberPlanIfPresent(next);
     unawaited(_speak(previous, next));
     if (next is NavRerouting && previous is! NavRerouting) {
       unawaited(_reroute());
     }
+  }
+
+  /// [_lastPlan]'ı [state]'in taşıdığı plana günceller — bir reroute
+  /// [_reroute]'un `RouteRecalculated` ile YENİ bir plana geçmesi de
+  /// dahil. `NavArrived`'ın kendisi plan taşımadığından (`_ => null`)
+  /// bilerek DOKUNMAZ — varış sonrası [currentPlan] varıştan HEMEN önceki
+  /// planda kalmalı, sıfırlanmamalı.
+  void _rememberPlanIfPresent(NavState state) {
+    final plan = switch (state) {
+      final NavActive a => a.plan,
+      final NavOffRoute o => o.plan,
+      final NavRerouting r => r.stale,
+      _ => null,
+    };
+    if (plan != null) _lastPlan = plan;
   }
 
   /// `NavRerouting`'e YENİ girildiğinde tetiklenir — [_lastLocation]'ı
