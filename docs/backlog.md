@@ -174,15 +174,19 @@
       izlenmiyor — her reroute TÜM orijinal ara-noktaları tekrar
       isteğe ekliyor (Valhalla en yakınını öne alacağından pratikte
       zararsız); ilerleme-bazlı budama ayrı bir iş.
-- [ ] **Başarısız reroute sonrası otomatik yeniden deneme yok** —
-      `NavRerouting` durumundayken bir `RoutingPort.route()` çağrısı
-      başarısız olursa, `nav_reducer.dart`'ın `(NavRerouting, LocationTick)`
-      geçişi joker (`_ => state`) olduğundan hiçbir sonraki `LocationTick`
-      yeniden `_reroute()`'u tetiklemiyor — kullanıcı TTS ile hatayı duyar
-      ama uygulama sessizce `NavRerouting`'de kalır. Kasıtlı: sürekli ağ
-      hatasında API'yi dövmemek için otomatik döngü icat edilmedi. Ya
-      kullanıcıya manuel "tekrar dene" eylemi ya da sapma tespitini yeniden
-      tetikleyecek bir mekanizma eklenmeli.
+- [x] ~~Başarısız reroute sonrası otomatik yeniden deneme yok~~ — çözüldü
+      (`task/reroute-retry`). `packages/core`'daki saf `reduce()`'a
+      DOKUNULMADI (sealed `NavState` üzerindeki exhaustive switch'leri
+      etkilememek için) — yeniden deneme mantığı `NavigationController`'a
+      (mobile/application) eklendi: `_dispatch`, `NavRerouting`'de
+      KALINIRKEN gelen her `LocationTick`'te, son (başarısız) `_reroute()`
+      denemesinin tetikleyici tick zamanından bu yana geçen süreyi
+      `LocationTick.timestamp` üzerinden (DateTime.now() DEĞİL, aynı "saf
+      zaman" prensibiyle) hesaplayıp yeni bir `kRerouteRetryThreshold`
+      (15 sn) eşiğini aşınca `_reroute()`'u tekrar dener. Ayrı bir deneme
+      SAYISI sınırı eklenmedi: eşik zaten ardışık denemeler arasına bir
+      bekleme koyduğundan tick-başına Valhalla'yı dövme riski olmadan
+      doğal bir hız sınırlaması sağlıyor.
 - [ ] **`onRouteFraction` (varış özetindeki "rotanın %X'ini takip ettin")
       mesafe ağırlıklı değil, nokta-bazlı** — `track_matching.dart`
       bilerek basit tutuldu: her `TrackPoint`in rotaya dik mesafesi

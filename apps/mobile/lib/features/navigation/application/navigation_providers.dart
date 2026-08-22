@@ -11,6 +11,24 @@ import 'package:uuid/uuid.dart';
 /// [TtsPort]'un somut implementasyonu.
 final ttsPortProvider = Provider<TtsPort>((ref) => FlutterTtsAdapter());
 
+/// `NavRerouting`'de bir `_reroute()` denemesi BAŞARISIZ olduktan sonra,
+/// bir SONRAKİ `LocationTick`'in tekrar deneme tetikleyip
+/// tetiklemeyeceğine karar vermek için kullanılan eşik.
+///
+/// `packages/core/lib/logic/nav_reducer.dart`'taki `kRerouteThreshold`
+/// (10 sn, rota dışı kalmanın `NavRerouting`'e geçmesi için) İLE AYNI
+/// sabit DEĞİL — burası, zaten BAŞARISIZ olmuş bir ağ isteğinin ne sıklıkla
+/// tekrarlanacağını sınırlıyor (bkz. `docs/backlog.md`'deki "sürekli ağ
+/// hatasında Valhalla'yı sınırsız dövmemek" kaygısı). 15 sn seçildi:
+/// `kRerouteThreshold`'dan biraz daha uzun tutuldu ki art arda başarısız
+/// olan bir ağ isteği (ki kendisi de saniyeler sürebilir) tick başına
+/// gereksiz yere tekrar tekrar denenmesin — yine de kullanıcıyı uzun süre
+/// (dakikalarca) `NavRerouting`'de TAKILI bırakmayacak kadar kısa. Ayrı bir
+/// deneme SAYISI sınırı bilerek eklenmedi: bu eşik zaten ardışık
+/// denemeler arasına bir bekleme koyduğundan, tick-başına dövme riski
+/// olmadan doğal bir hız sınırlaması sağlıyor.
+const Duration kRerouteRetryThreshold = Duration(seconds: 15);
+
 /// [BackgroundLocationPort]'un somut implementasyonu.
 ///
 /// `NavigationController.start()` artık `LocationPort` yerine BUNU
@@ -81,6 +99,30 @@ final class NavigationController extends Notifier<NavState> {
   /// detayına bağımlı olmadan da aynı garantiyi verir) yeni bir istek
   /// TETİKLEMEZ.
   bool _rerouteInFlight = false;
+
+  /// En son bir `_reroute()` denemesinin TETİKLENDİĞİ `LocationTick`'in
+  /// zaman damgası (`NavRerouting`'e YENİ girişte VEYA bir sonraki
+  /// yeniden deneme tetiklendiğinde güncellenir) — `null` sadece hiç
+  /// deneme yapılmadıysa ya da girişi tetikleyen olay bir `LocationTick`
+  /// değilse (bkz. `_dispatch` doc'u). Bir sonraki `LocationTick`'in
+  /// yeniden deneme eşiğini ([kRerouteRetryThreshold]) aşıp aşmadığını
+  /// hesaplamak için kullanılır — `DateTime.now()` DEĞİL, HER ZAMAN
+  /// `LocationTick.timestamp` üzerinden (bkz. `nav_reducer.dart`'ın
+  /// "DateTime.now() YOK" prensibi, bu controller'da da uygulanıyor).
+  DateTime? _lastRerouteAttemptAt;
+
+  /// Sadece testler için görünür — [_lastRerouteAttemptAt]'i zorla ayarlar.
+  /// `navigation_controller_test.dart`'taki `forceOffRoute`'un
+  /// `NavOffRoute.lastTickAt`'i doğrudan geçmişe alma TEKNİĞİYLE AYNI amaç:
+  /// [kRerouteRetryThreshold]'ı testte GERÇEKTEN saniyelerce beklemeden
+  /// aştırmak (`_lastRerouteAttemptAt` `NavOffRoute.lastTickAt`'in aksine
+  /// PUBLIC `state`'in bir parçası olmadığından `controller().state = ...`
+  /// ile ayarlanamaz, bu yüzden ayrı bir test-only setter gerekli).
+  @visibleForTesting
+  DateTime? get lastRerouteAttemptAt => _lastRerouteAttemptAt;
+
+  @visibleForTesting
+  set lastRerouteAttemptAt(DateTime? value) => _lastRerouteAttemptAt = value;
 
   /// [start]'tan itibaren, her `LocationTick`'te biriktirilen GERÇEK GPS
   /// izi (Faz 3 "iz kaydı") — bkz. [recordedTrack]. Bu, saf `reduce`'un
@@ -156,6 +198,7 @@ final class NavigationController extends Notifier<NavState> {
           ];
     _lastLocation = null;
     _rerouteInFlight = false;
+    _lastRerouteAttemptAt = null;
     _track.clear();
     _lastPlan = plan;
 
@@ -200,9 +243,27 @@ final class NavigationController extends Notifier<NavState> {
     state = next;
     _rememberPlanIfPresent(next);
     unawaited(_speak(previous, next));
-    if (next is NavRerouting && previous is! NavRerouting) {
+    if (next is! NavRerouting) return;
+    if (previous is! NavRerouting) {
+      // NavRerouting'e YENİ giriş — mevcut davranış.
+      _lastRerouteAttemptAt = event is LocationTick ? event.timestamp : null;
       unawaited(_reroute());
+      return;
     }
+    // Hâlâ NavRerouting'deyiz — `reduce`'un `(NavRerouting, LocationTick)`
+    // case'i joker olduğundan bu, [_reroute]'un BAŞARISIZ olduğu bir
+    // önceki denemeden sonra gelen bir tick anlamına gelir (bkz. o
+    // metodun doc'u). `_rerouteInFlight` hâlâ true'ysa (önceki deneme
+    // devam ediyor) DOKUNMA — bitince zaten ya `NavActive`'e geçilir ya
+    // da bir sonraki tick burayı tekrar değerlendirir.
+    if (_rerouteInFlight || event is! LocationTick) return;
+    final lastAttempt = _lastRerouteAttemptAt;
+    if (lastAttempt != null &&
+        event.timestamp.difference(lastAttempt) < kRerouteRetryThreshold) {
+      return;
+    }
+    _lastRerouteAttemptAt = event.timestamp;
+    unawaited(_reroute());
   }
 
   /// [_lastPlan]'ı [state]'in taşıdığı plana günceller — bir reroute
@@ -239,18 +300,17 @@ final class NavigationController extends Notifier<NavState> {
   ///
   /// Başarılı olursa `RouteRecalculated` dispatch edilir (`reduce`
   /// `NavRerouting` -> yeni `NavActive`'e geçirir). Başarısız olursa
-  /// KULLANICI TTS ile bilgilendirilir ama durum `NavRerouting`'de
-  /// kalır — BİLİNEN SINIRLAMA: `reduce`'ta `(NavRerouting, LocationTick)`
-  /// case'i tanımlı değil (joker `_ => state`'e düşer), yani bir sonraki
-  /// tick bu metodu OTOMATİK tekrar tetiklemez ([_dispatch]'teki tetikleyici
-  /// koşul `previous is! NavRerouting` gerektiriyor, ama zaten
-  /// `NavRerouting`deyken gelen tick'ler durumu DEĞİŞTİRMİYOR). Kullanıcının
-  /// tekrar denemesi için (Faz 3'ün bir sonraki sprint'i) ya rota dışı
-  /// algısının kendisini yeniden tetikleyecek bir mekanizma ya da elle bir
-  /// "tekrar dene" eylemi gerekir — burada icat edilmedi (kapsam dışı, bkz.
-  /// görev raporu), otomatik bir yeniden deneme döngüsü YAZILMADI çünkü bu
-  /// başarısız bir ağ isteğini limitsiz tekrarlayıp Valhalla'yı
-  /// zorlayabilirdi.
+  /// KULLANICI TTS ile bilgilendirilir ve durum `NavRerouting`'de kalır —
+  /// `reduce`'ta `(NavRerouting, LocationTick)` case'i TANIMLI DEĞİL (joker
+  /// `_ => state`'e düşer, bkz. `nav_reducer.dart`), yani bu metodun
+  /// KENDİSİ bir sonraki `LocationTick`'i otomatik tekrar tetiklemez.
+  /// Yeniden deneme mantığı BİLEREK bu saf çekirdeğe değil [_dispatch]'e
+  /// kondu: [_dispatch], durum hâlâ `NavRerouting`deyken gelen her
+  /// `LocationTick`'te, [_lastRerouteAttemptAt]'ten bu yana
+  /// [kRerouteRetryThreshold] kadar zaman geçtiyse bu metodu TEKRAR çağırır
+  /// (bkz. o metodun doc'u) — sınırsız bir döngü DEĞİL, ardışık denemeler
+  /// arasına bir bekleme eşiği koyduğundan tick-başına Valhalla'yı dövme
+  /// riski yok.
   Future<void> _reroute() async {
     if (_rerouteInFlight) return;
 

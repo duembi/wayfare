@@ -460,6 +460,76 @@ void main() {
     );
 
     test(
+      'reroute BAŞARISIZ olduktan sonra, eşik süresini '
+      "(kRerouteRetryThreshold) aşan bir tick route()'u TEKRAR çağırır",
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+        expect(fakeRouting.requestedWaypoints, hasLength(1));
+
+        fakeRouting.completeLatest(const Err(RoutingNetworkUnavailable()));
+        await pumpEventQueue();
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavRerouting>(),
+        );
+
+        // Son (başarısız) denemenin zaman damgasını eşiğin ÜZERİNDE bir
+        // süre geçmişe zorla — `forceOffRoute`'un `lastTickAt`'i geçmişe
+        // alma TEKNİĞİYLE AYNI amaç, gerçekten `kRerouteRetryThreshold`
+        // kadar beklemeden (bkz. [NavigationController.lastRerouteAttemptAt]
+        // doc'u).
+        controller().lastRerouteAttemptAt = DateTime.now().subtract(
+          kRerouteRetryThreshold + const Duration(seconds: 1),
+        );
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+
+        expect(
+          fakeRouting.requestedWaypoints,
+          hasLength(2),
+          reason: 'eşik aşıldığından route() TEKRAR çağrılmalıydı',
+        );
+      },
+    );
+
+    test(
+      "reroute BAŞARISIZ olduktan sonra, eşiği AŞMAYAN bir tick route()'u "
+      'TEKRAR çağırmaz',
+      () async {
+        final plan = buildPlan();
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        controller().state = forceOffRoute(plan);
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+        expect(fakeRouting.requestedWaypoints, hasLength(1));
+
+        fakeRouting.completeLatest(const Err(RoutingNetworkUnavailable()));
+        await pumpEventQueue();
+
+        // Eşiği ZORLAMIYORUZ — son deneme zaman damgası hâlâ "az önce" (ilk
+        // giriş tick'inin gerçek zamanı). Hemen ardından gelen bu tick,
+        // gerçek zamanda sadece milisaniyeler sonra geldiğinden eşiği
+        // AŞMAZ.
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+
+        expect(
+          fakeRouting.requestedWaypoints,
+          hasLength(1),
+          reason: 'eşik aşılmadığından route() TEKRAR çağrılmamalıydı',
+        );
+      },
+    );
+
+    test(
       'bir reroute isteği SÜRERKEN gelen ek off-route tetiklemeleri '
       'İKİNCİ bir route() çağrısı YAPMAZ',
       () async {
