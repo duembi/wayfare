@@ -42,6 +42,31 @@
 
 ## Teknik borç
 
+- [ ] **`route_editor_controller_test.dart`'ın debounce coalesce testleri
+      GERÇEK GitHub Actions CI'da art arda İKİ KEZ başarısız oldu**
+      (2026-08-28, Sprint 4.2/4.3'ün push'larında — kodla İLGİSİZ, aynı
+      commit'ler yerelde tam yeşildi). Hata deseni ikisinde de AYNI:
+      "2 waypoint eklenince... TEK istek" ve "hızlı ardışık mutasyonlar...
+      TEK istek" testleri `callCount` için `Expected: <1> Actual: <2>`
+      veriyor — `Debouncer.call()`'ın `_timer?.cancel()` + yeni `Timer`
+      deseni SENKRON olduğundan (addWaypoint çağrıları arasında gerçek
+      zaman geçmiyor), bu teorik olarak zamanlamadan BAĞIMSIZ olmalıydı;
+      kök neden HENÜZ bulunmadı — şüpheli adaylar: (a) `build()`'in
+      başlattığı async `_init()`/`_loadDraft()` ile debounce'un
+      etkileşimi, (b) bir ÖNCEKİ testin `Timer`'ının `tearDown`'dan
+      SONRA ateşlenip sıradaki testin `fakeRouting.callCount`'unu
+      "sızdırarak" artırması (test izolasyonu sorunu). İKİ kez de
+      GERÇEK bir CI çalışmasıyla doğrulandı (kod: `gh run rerun --failed`
+      ile TEKRAR denendi, AYNI iki test AYNI şekilde başarısız oldu —
+      salt "yavaş runner" rastlantısı gibi görünmüyor). Yerelde
+      `flutter test` ile tek başına VEYA tam paket seti ile defalarca
+      çalıştırıldığında hep yeşil — sadece GERÇEK GitHub Actions
+      runner'ında tekrarlanıyor, bu ortam farkı da ayrı bir ipucu.
+      Dedike bir oturumda ele alınmalı; şimdilik CI'da rastgele kırmızı
+      görürsen önce BUNU şüphelen, tekrar çalıştırmak (rerun) şu ana
+      kadar ikinci denemede de aynı sonucu verdiği için ARTIK güvenilir
+      bir geçici çözüm SAYILMAMALI.
+
 - [x] ~~CI'da hardcoded string kontrolü~~ (Ç6, i18n) — 2. seçenek (grep tabanlı)
       uygulandı: `scripts/check_hardcoded_strings.sh`, CI'nın `quality` job'ına
       "Hardcoded string kontrolü" adımı olarak eklendi. `Text(...)`/
