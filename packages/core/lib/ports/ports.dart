@@ -4,6 +4,7 @@ export 'connectivity_port.dart';
 export 'heading_port.dart';
 export 'location_port.dart';
 export 'map_port.dart';
+export 'notification_port.dart';
 export 'profile_port.dart';
 export 'routes_port.dart';
 export 'routing_port.dart';

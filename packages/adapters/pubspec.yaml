@@ -20,6 +20,15 @@ dependencies:
   # CLAUDE.md §3'te "5.x" diyor — pub.dev'den doğrulandı (Sprint 1.3,
   # ValhallaAdapter'ın HTTP istemcisi).
   dio: 5.11.0
+  # ADR-0009 (push bildirim mimarisi) — `dart pub add --dry-run` ile
+  # önceden doğrulandı (analyzer<13.0.0 tavanıyla çakışma yok, bu depoda
+  # 5 kez ısırılmış bir sınıf hata). firebase_core, firebase_messaging'in
+  # zorunlu ön koşulu (FCM'in kendisi değil, Firebase App başlatma).
+  firebase_core: ^4.14.0
+  # ADR-0009 — FCM HTTP v1 API'sinin istemci tarafı: cihaz token'ı,
+  # ön/arka plan mesaj dinleme, izin isteme. `FirebaseNotificationAdapter`
+  # DIŞINDA hiçbir dosyaya import EDİLMEMELİ (ADR-0009 uygulama kuralı).
+  firebase_messaging: ^16.6.0
   flutter:
     sdk: flutter
   # Faz 3 heading işi (HeadingPort). CLAUDE.md §3'te anılmıyor — pub.dev'den

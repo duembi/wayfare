@@ -1,3 +1,4 @@
+export 'app_notification.dart';
 export 'auth_failure.dart';
 export 'auth_user.dart';
 export 'background_location_config.dart';
@@ -12,6 +13,7 @@ export 'moderator_report.dart';
 export 'nav_completion_summary.dart';
 export 'nav_event.dart';
 export 'nav_state.dart';
+export 'notification_failure.dart';
 export 'profile.dart';
 export 'profile_failure.dart';
 export 'report_status.dart';

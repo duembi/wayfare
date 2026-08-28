@@ -1,4 +1,5 @@
 export 'src/connectivity_adapter.dart';
+export 'src/firebase_notification_adapter.dart';
 export 'src/flutter_compass_heading_adapter.dart';
 export 'src/flutter_tts_adapter.dart';
 export 'src/geolocator_background_location_adapter.dart';
