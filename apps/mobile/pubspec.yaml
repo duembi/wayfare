@@ -30,6 +30,12 @@ dependencies:
   # diyaloğunu kullanır. 12.0.0 pub.dev'den doğrulandı (güncel stabil
   # sürüm).
   file_picker: 12.0.0
+  # ADR-0009 — `packages/adapters` üzerinden geliyordu ama main.dart
+  # `Firebase.initializeApp()`'i doğrudan çağırıyor (aynı gerekçeyle
+  # dio/flutter_secure_storage'ın burada da açıkça bildirilmesi gibi).
+  # `firebase_messaging` BİLEREK burada YOK — sadece
+  # `FirebaseNotificationAdapter`'da (bkz. o dosyanın doc'u).
+  firebase_core: ^4.14.0
   flutter:
     sdk: flutter
   flutter_localizations:

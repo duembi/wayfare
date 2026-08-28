@@ -78,6 +78,33 @@ final class _FakeGrantedLocationPort implements LocationPort {
   Stream<LatLng> positionStream() => const Stream.empty();
 }
 
+/// Faz 4, Sprint 4.5 — `notificationPortProvider`'ın gerçek implementasyonu
+/// (`FirebaseNotificationAdapter`) `Supabase.instance.client`'a dokunuyor,
+/// ki bu widget testlerinde HİÇ `Supabase.initialize()` çağrılmadığı için
+/// fırlar (bkz. `_FakeGrantedLocationPort`'un AYNI gerekçeli deseni — gerçek
+/// SDK adapter'ları widget testinde asla kullanılmaz). Tüm metotlar no-op.
+final class _FakeNotificationPort implements NotificationPort {
+  @override
+  Future<Result<void, NotificationFailure>> registerDevice() async =>
+      const Ok(null);
+
+  @override
+  Future<Result<void, NotificationFailure>> deregisterDevice() async =>
+      const Ok(null);
+
+  @override
+  Future<Result<List<AppNotification>, NotificationFailure>>
+  listNotifications() async => const Ok([]);
+
+  @override
+  Future<Result<void, NotificationFailure>> markAsRead({
+    required String notificationId,
+  }) async => const Ok(null);
+
+  @override
+  Stream<AppNotification> get onNotificationTapped => const Stream.empty();
+}
+
 /// Sabit (boş veya sabit) sonuç döndüren sahte port — Sprint 2.1'in keşif
 /// ekranını `Supabase.instance.client`'ı hiç initialize etmeden (bu
 /// testler main.dart'ı Supabase.initialize() ÇAĞIRMADAN pump ediyor)
@@ -355,6 +382,7 @@ void main() {
           ),
         ),
         sharedPreferencesProvider.overrideWithValue(prefs),
+        notificationPortProvider.overrideWithValue(_FakeNotificationPort()),
       ],
       child: const MyApp(),
     );

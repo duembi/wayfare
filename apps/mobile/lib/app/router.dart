@@ -12,6 +12,7 @@ import 'package:routes/features/location/presentation/location_permission_screen
 import 'package:routes/features/map/presentation/map_screen.dart';
 import 'package:routes/features/moderation/presentation/moderation_screen.dart';
 import 'package:routes/features/navigation/presentation/navigation_screen.dart';
+import 'package:routes/features/notifications/presentation/notifications_screen.dart';
 import 'package:routes/features/profile/presentation/profile_screen.dart';
 import 'package:routes/features/route_detail/presentation/route_detail_screen.dart';
 import 'package:routes/features/route_editor/presentation/route_editor_screen.dart';
@@ -24,6 +25,7 @@ const _routeEditorPath = '/route-editor';
 const _discoveryPath = '/discover';
 const _feedPath = '/feed';
 const _moderationPath = '/moderation';
+const _notificationsPath = '/notifications';
 const _routeDetailPath = '/route';
 const _profilePath = '/profile';
 const _navigationPath = '/navigation';
@@ -87,6 +89,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: _moderationPath,
         builder: (context, state) => const ModerationScreen(),
+      ),
+      GoRoute(
+        path: _notificationsPath,
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '$_routeDetailPath/:id',

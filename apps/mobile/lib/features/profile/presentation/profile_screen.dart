@@ -51,6 +51,15 @@ final class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(profile?.displayName ?? profile?.username ?? ''),
         actions: [
+          // Faz 4, Sprint 4.5 — bildirim kutusu SADECE kendi profilinde
+          // anlamlı (başkasının bildirimini göremezsin, bkz.
+          // `notifications_select_own` RLS'i).
+          if (profile != null && profile.id == myUserId)
+            IconButton(
+              icon: const Icon(Icons.notifications_outlined),
+              tooltip: l10n.notificationsTooltip,
+              onPressed: () => context.push('/notifications'),
+            ),
           // Faz 4, Sprint 4.4 — SADECE kendi profilinde VE moderatörken
           // görünür. Gerçek yetki kontrolü RLS'te (bkz.
           // ModerationScreen'in dosya başı doc'u), bu SADECE giriş

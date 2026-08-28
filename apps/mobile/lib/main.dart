@@ -1,9 +1,11 @@
 import 'package:adapters/adapters.dart';
 import 'package:design_system/design_system.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:routes/app/router.dart';
 import 'package:routes/app/shared_preferences_provider.dart';
+import 'package:routes/features/notifications/application/notification_providers.dart';
 import 'package:routes/features/sync/application/sync_providers.dart';
 import 'package:routes/features/sync/presentation/connectivity_banner.dart';
 import 'package:routes/l10n/app_localizations.dart';
@@ -47,8 +49,20 @@ Future<void> main() async {
     ),
   );
 
+  // ADR-0009 — push bildirimlerinin ön koşulu. `google-services.json`
+  // henüz bu depoda YOK (bkz. ADR-0009'un "Fazlama" kararı, bir Firebase
+  // konsolu projesi gerektiriyor) — bu durumda `initializeApp` fırlar.
+  // MapTiler API anahtarının eksik olduğu senaryoyla AYNI "best-effort,
+  // eksik yapılandırma UYGULAMAYI ÇÖKERTMEZ" felsefesi: push kaydı
+  // sessizce çalışmaz, uygulamanın geri kalanı normal işlemeye devam eder.
+  final firebaseFuture = Firebase.initializeApp().then(
+    (_) {},
+    onError: (_) {},
+  );
+
   final sharedPreferences = await sharedPreferencesFuture;
   await supabaseFuture;
+  await firebaseFuture;
 
   // Sır koda hardcode edilmez: DSN --dart-define ile verilir, ör.
   // `flutter run --dart-define=SENTRY_DSN=...`. Boş bırakılırsa Sentry
@@ -80,7 +94,14 @@ final class MyApp extends ConsumerWidget {
     // otomatik senkronize eder. Değeri (void) hiç değişmediği için bu
     // watch gereksiz rebuild'e yol açmaz — sadece dinleyiciyi uygulamanın
     // ömrü boyunca canlı tutar (bkz. sync_providers.dart doc'u).
-    ref.watch(outboxAutoSyncProvider);
+    //
+    // Faz 4, Sprint 4.5 — giriş/çıkışta push token kaydı ve bir push
+    // bildirimine dokunulunca doğru ekrana yönlendirme (bkz.
+    // notification_providers.dart doc'ları) AYNI desenle eklendi.
+    ref
+      ..watch(outboxAutoSyncProvider)
+      ..watch(pushRegistrationProvider)
+      ..watch(notificationTapNavigationProvider);
 
     return MaterialApp.router(
       // `onGenerateTitle`'a verilen context, MaterialApp'in kendi kurduğu

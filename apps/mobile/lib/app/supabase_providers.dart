@@ -14,3 +14,16 @@ final supabaseClientProvider = Provider<SupabaseClient>((ref) {
 final authPortProvider = Provider<AuthPort>((ref) {
   return SupabaseAuthAdapter(ref.watch(supabaseClientProvider));
 });
+
+/// [NotificationPort]'un somut implementasyonu (Faz 4, Sprint 4.5,
+/// ADR-0009). Bilerek `autoDispose` DEĞİL: `FirebaseNotificationAdapter`'ın
+/// FCM token yenileme dinleyicisi (bkz. adapter doc'u) uygulamanın ömrü
+/// boyunca tek bir örnekte yaşamalı, sıfırlanıp eski dinleyiciyi
+/// kaybetmemeli.
+final notificationPortProvider = Provider<NotificationPort>((ref) {
+  final adapter = FirebaseNotificationAdapter(
+    ref.watch(supabaseClientProvider),
+  );
+  ref.onDispose(adapter.dispose);
+  return adapter;
+});

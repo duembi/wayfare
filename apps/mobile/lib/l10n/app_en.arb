@@ -164,5 +164,25 @@
   "moderationStatusReviewed": "Reviewed",
   "moderationStatusActioned": "Actioned",
   "moderationMarkReviewedButton": "Mark reviewed",
-  "moderationMarkActionedButton": "Mark actioned"
+  "moderationMarkActionedButton": "Mark actioned",
+  "notificationsTooltip": "Notifications",
+  "notificationsTitle": "Notifications",
+  "notificationsEmptyHint": "No notifications yet",
+  "notificationsNewFollower": "{username} started following you",
+  "@notificationsNewFollower": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsNewComment": "{username} commented on your route",
+  "@notificationsNewComment": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsUnknownActor": "Someone"
 }

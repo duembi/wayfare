@@ -4,6 +4,14 @@
 include: package:very_good_analysis/analysis_options.10.3.0.yaml
 
 analyzer:
+  # firebase_messaging (ADR-0009) eklendikten sonra canlı bulundu: iOS'un
+  # SPM/CocoaPods entegrasyonu, pod kaynağını `apps/mobile/build/ios/
+  # SourcePackages/...` altına KOPYALIYOR — bu KENDİ ANALYSIS_OPTIONS'I
+  # olmayan, bizim kodumuz OLMAYAN bir vendor kopyası, `melos format`/
+  # `melos analyze`'ın `build/` gitignore'unu hiç saymadan içine girmesi
+  # yüzünden format:check'i kırıyordu (canlı doğrulandı).
+  exclude:
+    - '**/build/**'
   errors:
     avoid_dynamic_calls: error
     prefer_const_constructors: error

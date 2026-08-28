@@ -173,5 +173,25 @@
   "moderationStatusReviewed": "İncelendi",
   "moderationStatusActioned": "İşlem alındı",
   "moderationMarkReviewedButton": "İncelendi işaretle",
-  "moderationMarkActionedButton": "İşlem alındı işaretle"
+  "moderationMarkActionedButton": "İşlem alındı işaretle",
+  "notificationsTooltip": "Bildirimler",
+  "notificationsTitle": "Bildirimler",
+  "notificationsEmptyHint": "Henüz bildirimin yok",
+  "notificationsNewFollower": "{username} seni takip etmeye başladı",
+  "@notificationsNewFollower": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsNewComment": "{username} rotana yorum yaptı",
+  "@notificationsNewComment": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsUnknownActor": "Biri"
 }
