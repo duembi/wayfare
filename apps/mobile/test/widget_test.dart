@@ -95,7 +95,7 @@ final class _FakeRoutesPort implements RoutesPort {
     Set<RouteCategory> categories = const {},
     double radiusM = 15000,
     int limit = 20,
-    int offset = 0,
+    DiscoverRoutesCursor? cursor,
   }) async {
     final filtered = _results.where((route) {
       if (mode != null && route.mode != mode) return false;
@@ -330,6 +330,7 @@ void main() {
               completionCount: 0,
               distanceM: 250,
               previewGeoJson: '{}',
+              hotness: 0,
               createdAt: DateTime(2026),
             ),
           ],
@@ -362,6 +363,7 @@ void main() {
       completionCount: 0,
       distanceM: 250,
       previewGeoJson: '{}',
+      hotness: 0,
       createdAt: DateTime(2026),
     );
 
@@ -484,6 +486,7 @@ void main() {
         completionCount: 0,
         distanceM: 250,
         previewGeoJson: '{}',
+        hotness: 0,
         createdAt: DateTime(2026),
       );
 

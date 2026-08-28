@@ -4,7 +4,8 @@ import 'package:core/core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// [RoutesPort]'un Supabase implementasyonu — `discover_routes` RPC'sini
-/// çağırır (bkz. `infra/supabase/migrations/0004_discover_routes.sql`).
+/// çağırır (bkz. `infra/supabase/migrations/0007_discover_routes_keyset.sql`,
+/// keyset sayfalamaya geçmeden önceki sürüm `0004_discover_routes.sql`'de).
 /// PostgREST'in `.from()` filtre sözdizimi `ST_DWithin` gibi PostGIS
 /// fonksiyonlarını desteklemediği için RPC gerekiyor (repodaki ilk
 /// `.rpc()` kullanımı).
@@ -21,7 +22,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
     Set<RouteCategory> categories = const {},
     double radiusM = 15000,
     int limit = 20,
-    int offset = 0,
+    DiscoverRoutesCursor? cursor,
   }) async {
     try {
       final rows = await _client.rpc<List<dynamic>>(
@@ -36,7 +37,11 @@ final class SupabaseRoutesAdapter implements RoutesPort {
             ],
           'p_radius_m': radiusM,
           'p_limit': limit,
-          'p_offset': offset,
+          if (cursor != null) ...{
+            'p_cursor_hotness': cursor.hotness,
+            'p_cursor_created_at': cursor.createdAt.toIso8601String(),
+            'p_cursor_id': cursor.id,
+          },
         },
       );
 
@@ -172,6 +177,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
       completionCount: row['completion_count'] as int,
       distanceM: (row['distance_m'] as num).toDouble(),
       previewGeoJson: row['preview_geojson'] as String,
+      hotness: (row['hotness'] as num).toDouble(),
       createdAt: DateTime.parse(row['created_at'] as String),
     );
   }

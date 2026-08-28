@@ -9,14 +9,23 @@ abstract interface class RoutesPort {
   ///
   /// [radiusM] arama yarıçapı (metre) — backlog: "discover_routes sabit
   /// 15km arama yarıçapı"; varsayılan, `discover_routes` RPC'sinin kendi
-  /// varsayılanıyla (`0004_discover_routes.sql`'deki `p_radius_m`) aynı.
+  /// varsayılanıyla (`0007_discover_routes_keyset.sql`'deki `p_radius_m`)
+  /// aynı.
+  ///
+  /// [cursor] keyset (cursor tabanlı) sayfalama içindir — backlog:
+  /// "discover_routes basit LIMIT/OFFSET sayfalama kullanıyor". `null`
+  /// İLK sayfayı ister; sonraki sayfalar için çağıran taraf ÖNCEKİ
+  /// sonucun SON öğesinden `DiscoverRoutesCursor.fromLast` ile kurduğu
+  /// imleci geçirir. Bir OFFSET SAYISI kabul ETMEZ artık — Postgres'in
+  /// atlanan satırları hâlâ tarayıp atması gerekmiyor, sorgu doğrudan
+  /// imlecin GÖSTERDİĞİ satırdan devam ediyor (bkz. RPC'nin kendi doc'u).
   Future<Result<List<RouteSummary>, RoutesFailure>> discoverRoutes({
     required LatLng near,
     TravelMode? mode,
     Set<RouteCategory> categories = const {},
     double radiusM = 15000,
     int limit = 20,
-    int offset = 0,
+    DiscoverRoutesCursor? cursor,
   });
 
   /// Tek bir rotanın detay ekranı için tam alan setini döndürür (Sprint

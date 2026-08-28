@@ -24,6 +24,7 @@ final class RouteSummary {
     required this.completionCount,
     required this.distanceM,
     required this.previewGeoJson,
+    required this.hotness,
     required this.createdAt,
   });
 
@@ -63,6 +64,13 @@ final class RouteSummary {
   /// Basitleştirilmiş önizleme geometrisi, GeoJSON metni olarak
   /// (`geom_preview`).
   final String previewGeoJson;
+
+  /// Sıralamada kullanılan popülerlik skoru (bkz.
+  /// `recompute_route_hotness()`, `0005_social_signal.sql`) — UI'da
+  /// gösterilmez, SADECE `DiscoverRoutesCursor.fromLast` ile bir sonraki
+  /// sayfanın keyset imlecini kurmak için taşınır (bkz.
+  /// `RoutesPort.discoverRoutes` doc'u).
+  final double hotness;
 
   /// Oluşturulma zamanı.
   final DateTime createdAt;

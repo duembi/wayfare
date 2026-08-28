@@ -51,7 +51,11 @@ final class DiscoveryScreen extends ConsumerWidget {
             ),
           ),
           Expanded(
-            child: _ResultsList(state: state, l10n: l10n),
+            child: _ResultsList(
+              state: state,
+              l10n: l10n,
+              onLoadMore: controller.loadMore,
+            ),
           ),
         ],
       ),
@@ -185,10 +189,15 @@ final class _RadiusFilterRow extends StatelessWidget {
 }
 
 final class _ResultsList extends StatelessWidget {
-  const _ResultsList({required this.state, required this.l10n});
+  const _ResultsList({
+    required this.state,
+    required this.l10n,
+    required this.onLoadMore,
+  });
 
   final DiscoveryState state;
   final AppLocalizations l10n;
+  final VoidCallback onLoadMore;
 
   @override
   Widget build(BuildContext context) {
@@ -203,12 +212,34 @@ final class _ResultsList extends StatelessWidget {
     if (state.results.isEmpty) {
       return Center(child: Text(l10n.discoveryEmptyHint));
     }
+    // Backlog: "discover_routes basit LIMIT/OFFSET sayfalama kullanıyor" —
+    // liste SONUNDA, [DiscoveryState.hasMore] iken bir "daha fazla yükle"
+    // düğmesi/yükleniyor göstergesi eklenir (bkz. `DiscoveryController.
+    // loadMore`). Sonsuz kaydırma (scroll pozisyonunu dinlemek) YERİNE
+    // bilinçli olarak açık bir düğme: bu ekranda liste zaten kısa filtre
+    // satırlarının altında, otomatik tetiklenen bir ağ isteği (kullanıcı
+    // sadece göz atarken) `route_editor`'ın debounce felsefesiyle aynı
+    // "gereksiz istek atma" kaygısına aykırı olurdu.
+    final itemCount = state.results.length + (state.hasMore ? 1 : 0);
     return ListView.separated(
       padding: const EdgeInsets.all(WfSpacing.md),
-      itemCount: state.results.length,
+      itemCount: itemCount,
       separatorBuilder: (context, index) =>
           const SizedBox(height: WfSpacing.sm),
       itemBuilder: (context, index) {
+        if (index >= state.results.length) {
+          return Center(
+            child: state.isLoadingMore
+                ? const Padding(
+                    padding: EdgeInsets.all(WfSpacing.md),
+                    child: CircularProgressIndicator(),
+                  )
+                : TextButton(
+                    onPressed: onLoadMore,
+                    child: Text(l10n.discoveryLoadMore),
+                  ),
+          );
+        }
         final summary = state.results[index];
         return InkWell(
           onTap: () => context.push('/route/${summary.id}'),

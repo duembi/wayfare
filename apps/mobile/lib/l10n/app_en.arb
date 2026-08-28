@@ -67,6 +67,7 @@
   "discoveryEmptyHint": "No routes found with these filters",
   "discoveryFailureNetworkUnavailable": "No internet connection. Couldn't load routes.",
   "discoveryFailureUnknown": "Something went wrong while loading routes.",
+  "discoveryLoadMore": "Load more",
   "commonCancel": "Cancel",
   "commonSave": "Save",
   "routeDetailNotFound": "This route could not be found.",

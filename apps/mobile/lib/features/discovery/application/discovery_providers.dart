@@ -18,6 +18,12 @@ final discoveryControllerProvider =
       DiscoveryController.new,
     );
 
+/// Bir sayfada istenen rota sayısı — `DiscoveryController._search` ve
+/// `DiscoveryController.loadMore` arasında PAYLAŞILAN tek sabit: bir
+/// sayfanın DOLU gelip gelmediği (`results.length == kDiscoveryPageSize`)
+/// bu sabitle karşılaştırılarak [DiscoveryState.hasMore] hesaplanıyor.
+const kDiscoveryPageSize = 20;
+
 /// Keşif ekranının filtre akışını ("mod → kategori → sonuç") ve sorgu
 /// durumunu yönetir. Mod veya kategori seçimi her değiştiğinde otomatik
 /// olarak yeniden sorgular — route_editor'daki debounce'un aksine burada
@@ -64,7 +70,7 @@ final class DiscoveryController extends Notifier<DiscoveryState> {
   }
 
   Future<void> _search() async {
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(isLoading: true, hasMore: true);
 
     final position = await ref.read(locationPortProvider).getCurrentPosition();
     final result = await ref
@@ -74,16 +80,69 @@ final class DiscoveryController extends Notifier<DiscoveryState> {
           mode: state.mode,
           categories: state.categories,
           radiusM: state.radiusM,
+          // Şu an `RoutesPort.discoverRoutes`'un kendi varsayılanıyla
+          // (20) AYNI değer — redundant görünüyor ama BİLEREK açık
+          // yazıldı: `hasMore` hesabı bu sabitle karşılaştırıyor
+          // (`results.length == kDiscoveryPageSize`), o karşılaştırma
+          // port'un varsayılanına SESSİZCE bağımlı kalmamalı.
+          // ignore: avoid_redundant_argument_values
+          limit: kDiscoveryPageSize,
         );
 
     state = result.when(
       ok: (results) => state.copyWith(
         results: results,
         isLoading: false,
+        hasMore: results.length == kDiscoveryPageSize,
         clearFailure: true,
       ),
       // Eski sonuçlar BİLEREK silinmiyor — bkz. DiscoveryState.results doc'u.
       err: (failure) => state.copyWith(isLoading: false, failure: failure),
+    );
+  }
+
+  /// Backlog: "discover_routes basit LIMIT/OFFSET sayfalama kullanıyor" —
+  /// bu, RPC'nin keyset imlecini GERÇEKTEN kullanan tek çağrı yeri.
+  /// [DiscoveryState.results]'ın SON öğesinden `DiscoverRoutesCursor.
+  /// fromLast` ile kurulan imleç ile bir sonraki sayfayı ister ve
+  /// [DiscoveryState.results]'a EKLER (üzerine yazmaz) — `_search`'ün
+  /// aksine bu bir "yeni sorgu" değil, MEVCUT sonucun devamı.
+  ///
+  /// `state.hasMore` `false` ise, zaten bir "daha fazla yükle" isteği
+  /// SÜRÜYORSA, ya da sonuç hiç yoksa (imleç kuracak son öğe yok) sessizce
+  /// no-op — çağıran taraf (ekran) bu üç koşulu ZATEN "daha fazla yükle"
+  /// düğmesini GÖSTERMEYEREK karşılıyor, burası SADECE çift-tetiklenmeye
+  /// (ör. hızlı art arda dokunma) karşı bir güvenlik ağı.
+  Future<void> loadMore() async {
+    if (!state.hasMore || state.isLoadingMore || state.results.isEmpty) {
+      return;
+    }
+    state = state.copyWith(isLoadingMore: true);
+
+    final position = await ref.read(locationPortProvider).getCurrentPosition();
+    final result = await ref
+        .read(routesPortProvider)
+        .discoverRoutes(
+          near: position,
+          mode: state.mode,
+          categories: state.categories,
+          radiusM: state.radiusM,
+          // bkz. `_search`'teki AYNI satırın gerekçesi — `hasMore`
+          // hesabı bu sabitle karşılaştırıyor, port'un varsayılanına
+          // sessizce bağımlı kalmamalı.
+          // ignore: avoid_redundant_argument_values
+          limit: kDiscoveryPageSize,
+          cursor: DiscoverRoutesCursor.fromLast(state.results.last),
+        );
+
+    state = result.when(
+      ok: (nextPage) => state.copyWith(
+        results: [...state.results, ...nextPage],
+        isLoadingMore: false,
+        hasMore: nextPage.length == kDiscoveryPageSize,
+        clearFailure: true,
+      ),
+      err: (failure) => state.copyWith(isLoadingMore: false, failure: failure),
     );
   }
 }

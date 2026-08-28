@@ -76,6 +76,7 @@
   "discoveryEmptyHint": "Bu filtrelerle rota bulunamadı",
   "discoveryFailureNetworkUnavailable": "İnternet bağlantısı yok. Rotalar yüklenemedi.",
   "discoveryFailureUnknown": "Rotalar yüklenirken bir şeyler ters gitti.",
+  "discoveryLoadMore": "Daha fazla yükle",
   "commonCancel": "Vazgeç",
   "commonSave": "Kaydet",
   "routeDetailNotFound": "Bu rota bulunamadı.",

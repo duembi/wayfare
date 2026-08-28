@@ -84,11 +84,22 @@
       bunun sonucu olan sessiz veri kaybını engelliyor.
 
 ## Faz 2, Sprint 2.1 — keşif sorgusu, bilerek kapsam dışı bırakılanlar
-- [ ] **`discover_routes` basit `LIMIT/OFFSET` sayfalama kullanıyor**, keyset (`WHERE
-      hotness < $son_görülen`) değil — mevcut veri hacminde (birkaç bin rota) sorun
-      değil, ama OFFSET büyüdükçe Postgres'in atlanan satırları hâlâ tarayıp atması
-      pahalılaşır. Gerçek kullanıcı verisiyle sayfa sayısı büyüdüğünde keyset'e
-      geçilmeli.
+- [x] ~~`discover_routes` basit `LIMIT/OFFSET` sayfalama kullanıyor~~ — çözüldü
+      (`0007_discover_routes_keyset.sql`). RPC artık `p_offset` yerine son
+      görülen satırın `(hotness, created_at, id)` üçlüsünü `p_cursor_*`
+      parametreleriyle alıyor, `WHERE (hotness, created_at, id) < (cursor...)`
+      ile doğrudan doğru satırdan devam ediyor — determinizm için `order by`'a
+      üçüncü bir sütun (`id desc`) eklendi ve eski `routes_hotness_idx`
+      üç-sütunlu bir indeksle (`hotness desc, created_at desc, id desc`)
+      değiştirildi. Dart tarafında yeni bir `DiscoverRoutesCursor` value type
+      (`RouteSummary`'ye eklenen `hotness` alanından `.fromLast` ile kurulur),
+      `RoutesPort.discoverRoutes`'un `offset` parametresi `cursor`'a döndü.
+      Keşif ekranına GERÇEKTEN kullanan bir "daha fazla yükle" düğmesi
+      eklendi (`DiscoveryController.loadMore`, `DiscoveryState.hasMore`/
+      `isLoadingMore`) — bir port yeteneği hiç çağrılmadan "kapatılmış"
+      sayılmasın diye. Hem pgTAP'ta (sayfa1+sayfa2 tekrarsız/eksiksiz TAM 3
+      satır) hem Dart adapter testinde (3 rota oluşturup 2 sayfada gerçek
+      cursor'la çekme) canlı doğrulandı.
 - [ ] **Kişiselleştirme skoru uygulanmadı** (docs/01_MIMARI_VE_TEKNOLOJI.md §2.2:
       `final = 0.5×hotness + 0.3×proximity_score + 0.2×affinity_score`, ağırlıklar
       config'ten okunabilir, A/B test edilebilir). `affinity_score` sosyal grafiğe

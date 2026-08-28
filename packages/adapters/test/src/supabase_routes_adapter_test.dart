@@ -115,4 +115,78 @@ void main() {
 
     await client.from('routes').delete().eq('id', routeId);
   });
+
+  test(
+    'discoverRoutes keyset sayfalama: cursor verilmeden 1. sayfa, '
+    "DiscoverRoutesCursor.fromLast ile kurulan cursor'la 2. sayfa — "
+    'ikisi birlikte tekrarsız/eksiksiz tüm rotaları kapsar',
+    () async {
+      final routeIds = [
+        await signUpAndCreateRoute(
+          title: 'Sayfalama testi 1',
+          mode: 'walk',
+          categories: ['nature'],
+        ),
+        await signUpAndCreateRoute(
+          title: 'Sayfalama testi 2',
+          mode: 'walk',
+          categories: ['nature'],
+        ),
+        await signUpAndCreateRoute(
+          title: 'Sayfalama testi 3',
+          mode: 'walk',
+          categories: ['nature'],
+        ),
+      ];
+
+      final page1 = await adapter.discoverRoutes(
+        near: origin,
+        mode: TravelMode.walk,
+        limit: 2,
+      );
+      expect(page1.isOk, isTrue);
+      final page1Items = page1.valueOrNull!;
+      expect(page1Items.length, 2);
+
+      final page2 = await adapter.discoverRoutes(
+        near: origin,
+        mode: TravelMode.walk,
+        limit: 10,
+        cursor: DiscoverRoutesCursor.fromLast(page1Items.last),
+      );
+      expect(page2.isOk, isTrue);
+      final page2Items = page2.valueOrNull!;
+
+      final combinedIds = {
+        for (final item in page1Items) item.id,
+        for (final item in page2Items) item.id,
+      };
+      // Sadece bu testin oluşturduğu 3 rotaya bak — origin'e yakın başka
+      // testlerin rotaları da olabilir (aynı test dosyasındaki diğer
+      // testler kendi verisini kendi temizliyor, ama paralel çalışma
+      // riskine karşı sağlam kalsın diye kesişim alınıyor, tüm sonucun
+      // TAM 3 olduğu varsayılmıyor).
+      for (final id in routeIds) {
+        expect(
+          combinedIds.contains(id),
+          isTrue,
+          reason: "sayfa 1 + sayfa 2 birlikte $id'yi kapsamalı",
+        );
+      }
+      expect(
+        page1Items
+            .map((r) => r.id)
+            .toSet()
+            .intersection(
+              page2Items.map((r) => r.id).toSet(),
+            ),
+        isEmpty,
+        reason: 'sayfa 1 ve sayfa 2 arasında tekrar OLMAMALI',
+      );
+
+      for (final id in routeIds) {
+        await client.from('routes').delete().eq('id', id);
+      }
+    },
+  );
 }

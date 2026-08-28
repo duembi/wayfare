@@ -13,6 +13,8 @@ final class DiscoveryState {
     this.radiusM = 15000,
     this.results = const [],
     this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMore = true,
     this.failure,
   });
 
@@ -23,6 +25,8 @@ final class DiscoveryState {
       radiusM = 15000,
       results = const [],
       isLoading = false,
+      isLoadingMore = false,
+      hasMore = true,
       failure = null;
 
   /// Seçili ulaşım modu — `null` = "Hepsi" (filtre yok).
@@ -40,8 +44,23 @@ final class DiscoveryState {
   /// başarısız olduğunda bile ESKİ sonuç silinmez (liste aniden boşalmasın).
   final List<RouteSummary> results;
 
-  /// Bir `discoverRoutes` isteği sürüyor mu.
+  /// İLK sayfa için bir `discoverRoutes` isteği sürüyor mu — filtre
+  /// değişince tetiklenen sorgu. [isLoadingMore]'dan AYRI: ikisi aynı anda
+  /// true olamaz (bir filtre değişimi zaten mevcut "daha fazla yükle"
+  /// isteğini anlamsız kılar, `DiscoveryController._search` [results]'ı
+  /// tamamen yeniden kurar).
   final bool isLoading;
+
+  /// Backlog: "discover_routes basit LIMIT/OFFSET sayfalama kullanıyor" —
+  /// keyset sayfalamaya geçildikten sonra eklenen "daha fazla yükle"
+  /// isteği sürüyor mu (bkz. `DiscoveryController.loadMore`).
+  final bool isLoadingMore;
+
+  /// Son sayfanın DOLU (== `limit`) gelip gelmediği — `false` ise sunucuda
+  /// gösterilecek başka rota kalmadığı anlamına gelir, "daha fazla yükle"
+  /// düğmesi artık gösterilmemeli. Yeni bir arama (`_search`) her zaman
+  /// `true`'ya sıfırlar — henüz hiçbir sayfa istenmedi.
+  final bool hasMore;
 
   /// En son isteğin hatası, varsa. Başarılı bir istek bunu temizler.
   final RoutesFailure? failure;
@@ -56,6 +75,8 @@ final class DiscoveryState {
     double? radiusM,
     List<RouteSummary>? results,
     bool? isLoading,
+    bool? isLoadingMore,
+    bool? hasMore,
     RoutesFailure? failure,
     bool clearFailure = false,
   }) {
@@ -65,6 +86,8 @@ final class DiscoveryState {
       radiusM: radiusM ?? this.radiusM,
       results: results ?? this.results,
       isLoading: isLoading ?? this.isLoading,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
       failure: clearFailure ? null : (failure ?? this.failure),
     );
   }
