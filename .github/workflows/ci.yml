@@ -64,6 +64,12 @@ jobs:
       - name: Analyze
         run: melos analyze --fatal-infos
 
+      # Ç6'nın teknik borcu (bkz. docs/backlog.md > Teknik borç) — grep
+      # tabanlı, bilinçli kaba bir kontrol; script'in kendi başı doc'u
+      # gerekçeyi/istisna mekanizmasını açıklıyor.
+      - name: Hardcoded string kontrolü
+        run: ./scripts/check_hardcoded_strings.sh
+
       # `melos test` (built-in) yerine `melos exec` kullanılıyor çünkü ekstra
       # argümanlar (--exclude-tags, --timeout) geçirmemiz gerekiyor, built-in
       # `test` bunu desteklemiyor. `valhalla` etiketli testler CI'da HARİÇ

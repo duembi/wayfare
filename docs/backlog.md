@@ -42,20 +42,20 @@
 
 ## Teknik borç
 
-- [ ] **CI'da hardcoded string kontrolü** (Ç6, i18n) — şu an hiçbir otomatik kontrol yok,
-      sadece disiplin. İki seçenek değerlendirildi, ikisi de bilerek şimdi eklenmedi çünkü
-      false-positive riski yüksek (debug log'ları, asset path'leri, semantic label'lar,
-      format string'leri gibi meşru ham string'leri de yakalar) ve custom_lint altyapısı
-      henüz kurulu değil (bkz. Ç2 notu — flutter-import yasağı için de custom_lint yerine
-      analyzer kuralı tercih edildi):
-      1. **custom_lint kuralı** — `Text(...)`, `Text.rich(...)`, `SelectableText(...)`,
-         `AppBar(title: ...)` gibi widget'lara doğrudan `StringLiteral` geçilmesini yasakla,
-         `lib/l10n/` hariç. En doğru çözüm ama bir custom_lint paketi yazmak gerekiyor.
-      2. **CI'da grep tabanlı kontrol** — `rg "Text\(['\"]" lib/ --glob '!lib/l10n/**'` gibi
-         bir adım. Hızlı ama kaba; format string'leri ve zaten-yasal ham string'leri
-         (ör. `Text('•')` gibi ayraçlar) manuel istisna listesine almak gerekir.
-      Öneri: (1)'i Faz 1'de gerçek ekranlar gelince, custom_lint zaten başka bir sebeple
-      (ör. Riverpod lint kuralları) kurulacaksa aynı pakete ekle.
+- [x] ~~CI'da hardcoded string kontrolü~~ (Ç6, i18n) — 2. seçenek (grep tabanlı)
+      uygulandı: `scripts/check_hardcoded_strings.sh`, CI'nın `quality` job'ına
+      "Hardcoded string kontrolü" adımı olarak eklendi. `Text(...)`/
+      `SelectableText(...)` çağrılarına DOĞRUDAN geçilen string literal'leri
+      hedefler, `lib/l10n/` üretilen dosyalarını ve TAMAMI interpolasyon olan
+      string'leri (`Text('${x}')` gibi — zaten çözülmüş bir değer gösteriyor,
+      ham metin değil) hariç tutar. Meşru bir istisna (ayraç/sembol gibi
+      çeviri gerektirmeyen ham string) satır sonuna eklenen
+      `// wf-ignore: hardcoded-text` yorumuyla atlanabilir. Gerçek bir
+      hardcoded string ile (`Text('Merhaba dünya')`) ve hem interpolasyon hem
+      ignore-yorumu istisnalarıyla canlı test edildi — üçü de beklenen
+      şekilde davrandı. custom_lint tabanlı 1. seçenek (daha doğru ama bir
+      paket yazmayı gerektiriyor) hâlâ yapılmadı; Riverpod lint kuralları
+      gibi başka bir sebeple custom_lint kurulursa aynı pakete taşınabilir.
 
 - [x] ~~`upsert_draft_route`'un "her zaman kendi aktif taslağı" varsayımı kodda
       GARANTİ EDİLMİYOR~~ (security-auditor bulgusu, 2026-08-17, ORTA) —
