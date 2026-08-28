@@ -18,6 +18,10 @@ final class RouteDetailState {
     this.isLoadingComments = false,
     this.isSubmittingComment = false,
     this.socialFailure,
+    this.media = const [],
+    this.isLoadingMedia = false,
+    this.isUploadingMedia = false,
+    this.mediaFailure,
   });
 
   /// Boş bir detay ekranı — henüz hiçbir şey yüklenmedi.
@@ -30,7 +34,11 @@ final class RouteDetailState {
       comments = const [],
       isLoadingComments = true,
       isSubmittingComment = false,
-      socialFailure = null;
+      socialFailure = null,
+      media = const [],
+      isLoadingMedia = true,
+      isUploadingMedia = false,
+      mediaFailure = null;
 
   /// Rota detayı — yüklenene kadar `null`.
   final RouteDetail? detail;
@@ -60,9 +68,21 @@ final class RouteDetailState {
   /// En son sosyal işlemin (yıldız/yorum/rapor/engelle) hatası, varsa.
   final SocialFailure? socialFailure;
 
+  /// Faz 4, Sprint 4.3 — rotanın fotoğrafları, galeri sırasına göre.
+  final List<RouteMedia> media;
+
+  /// İlk fotoğraf listesi isteği sürüyor mu.
+  final bool isLoadingMedia;
+
+  /// Bir fotoğraf ekleme isteği sürüyor mu.
+  final bool isUploadingMedia;
+
+  /// Fotoğraf ekleme/silme işleminden kaynaklanan hata, varsa.
+  final RoutesFailure? mediaFailure;
+
   /// Alanları seçici olarak değiştiren bir kopya döner. `detailFailure`/
-  /// `socialFailure` `null` YAPMAK için `clearDetailFailure`/
-  /// `clearSocialFailure` bayraklarını kullan — bkz.
+  /// `socialFailure`/`mediaFailure` `null` YAPMAK için `clearDetailFailure`/
+  /// `clearSocialFailure`/`clearMediaFailure` bayraklarını kullan — bkz.
   /// `RouteEditorState.copyWith`'in aynı gerekçeli notu.
   RouteDetailState copyWith({
     RouteDetail? detail,
@@ -76,6 +96,11 @@ final class RouteDetailState {
     bool? isSubmittingComment,
     SocialFailure? socialFailure,
     bool clearSocialFailure = false,
+    List<RouteMedia>? media,
+    bool? isLoadingMedia,
+    bool? isUploadingMedia,
+    RoutesFailure? mediaFailure,
+    bool clearMediaFailure = false,
   }) {
     return RouteDetailState(
       detail: detail ?? this.detail,
@@ -91,6 +116,12 @@ final class RouteDetailState {
       socialFailure: clearSocialFailure
           ? null
           : (socialFailure ?? this.socialFailure),
+      media: media ?? this.media,
+      isLoadingMedia: isLoadingMedia ?? this.isLoadingMedia,
+      isUploadingMedia: isUploadingMedia ?? this.isUploadingMedia,
+      mediaFailure: clearMediaFailure
+          ? null
+          : (mediaFailure ?? this.mediaFailure),
     );
   }
 }

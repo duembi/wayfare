@@ -19,6 +19,7 @@ export 'route_category.dart';
 export 'route_comment.dart';
 export 'route_detail.dart';
 export 'route_list_item.dart';
+export 'route_media.dart';
 export 'route_plan.dart';
 export 'route_segment.dart';
 export 'route_status.dart';

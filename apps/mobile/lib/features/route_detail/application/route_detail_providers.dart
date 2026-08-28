@@ -50,7 +50,64 @@ final class RouteDetailController extends Notifier<RouteDetailState> {
     unawaited(Future.microtask(_loadDetail));
     unawaited(Future.microtask(_loadStarStatus));
     unawaited(Future.microtask(_loadComments));
+    unawaited(Future.microtask(_loadMedia));
     return const RouteDetailState.initial();
+  }
+
+  /// Faz 4, Sprint 4.3 — fotoğrafları yükler.
+  Future<void> _loadMedia() async {
+    final result = await ref
+        .read(routesPortProvider)
+        .getRouteMedia(routeId: routeId);
+    state = result.when(
+      ok: (media) => state.copyWith(media: media, isLoadingMedia: false),
+      err: (failure) =>
+          state.copyWith(isLoadingMedia: false, mediaFailure: failure),
+    );
+  }
+
+  /// Rotaya yeni bir fotoğraf ekler — SADECE rota sahibi çağırmalı
+  /// (`RoutesPort.addRouteMedia`'nın RLS kısıtı zaten bunu zorunlu kılıyor,
+  /// UI ayrıca `RouteDetailScreen`'in düzenleme ikonunun sadece kendi
+  /// rotasında gösterilmesiyle aynı desende gizliyor). Başarılıysa
+  /// sunucuya tekrar sormadan yerel listeye ekler.
+  Future<void> uploadPhoto({
+    required List<int> bytes,
+    required String fileExtension,
+  }) async {
+    state = state.copyWith(isUploadingMedia: true, clearMediaFailure: true);
+    final result = await ref
+        .read(routesPortProvider)
+        .addRouteMedia(
+          routeId: routeId,
+          bytes: bytes,
+          fileExtension: fileExtension,
+        );
+    state = result.when(
+      ok: (added) => state.copyWith(
+        media: [...state.media, added],
+        isUploadingMedia: false,
+      ),
+      err: (failure) =>
+          state.copyWith(isUploadingMedia: false, mediaFailure: failure),
+    );
+  }
+
+  /// Bir fotoğrafı siler — başarılıysa yerel listeden çıkarır.
+  Future<void> deletePhoto(String mediaId) async {
+    final result = await ref
+        .read(routesPortProvider)
+        .deleteRouteMedia(mediaId: mediaId);
+    state = result.when(
+      ok: (_) => state.copyWith(
+        media: [
+          for (final item in state.media)
+            if (item.id != mediaId) item,
+        ],
+        clearMediaFailure: true,
+      ),
+      err: (failure) => state.copyWith(mediaFailure: failure),
+    );
   }
 
   Future<void> _loadDetail() async {

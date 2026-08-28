@@ -291,3 +291,24 @@
       gibi tıklanabilir bir liste ekranı) Sprint 4.1'in kapsamı dışında
       bilerek bırakıldı — `follows_select_all` RLS'i zaten herkese açık
       olduğundan altyapı hazır, sadece UI eksik.
+
+## Faz 4, Sprint 4.3 — rota medyası, bilerek kapsam dışı bırakılanlar
+
+- [ ] **Bir rota SİLİNİRSE, `route_media` satırları CASCADE ile DB'den
+      siliniyor ama Storage'daki GERÇEK dosyalar SİLİNMİYOR** —
+      `0013_route_media.sql`'in kendi acceptance kriterinin ÖNGÖRDÜĞÜ TAM
+      olarak bu (bkz. sprint promptunun "bir trigger/Edge Function
+      gerekebilir, bu kabul kriterinin kendisi bunu ortaya çıkarsın"
+      notu): saf SQL bir trigger'la `storage.objects`'ten satır silmek
+      SADECE metadata'yı siler, GERÇEK S3/dosya sistemi nesnesini SİLMEZ
+      (bu, Storage'ın kendi HTTP API'si üzerinden yapılmalı — self-hosted
+      Postgres'ten pg_net gibi bir uzantıyla HTTP çağrısı yapmak mümkün
+      ama bu sprint'in kapsamına alınmadı). PRATİKTE şu an ZARARSIZ:
+      uygulamada HİÇBİR "rota sil" özelliği YOK (rotalar sadece
+      oluşturuluyor/düzenleniyor/yayınlanıyor), bu yüzden bir rota satırı
+      SADECE elle (ör. gelecekteki bir moderasyon/admin aracıyla)
+      silinirse ortaya çıkar. Tek bir fotoğrafı silme (`deleteRouteMedia`)
+      İSE Storage nesnesini DE GERÇEKTEN siliyor (adapter'da doğru sırada:
+      önce Storage, sonra DB satırı) — sorun SADECE rota-seviyesi cascade
+      senaryosunda. Rota silme özelliği eklenince BU İŞ de birlikte ele
+      alınmalı.

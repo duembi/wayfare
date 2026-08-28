@@ -356,8 +356,8 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 
 ```
 FAZ:          2 ve 3 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4
-              (Sosyal graf) BAŞLADI, Sprint 4.1-4.2 bitti (takip/takipçi,
-              akış + kişiselleştirme skoru)
+              (Sosyal graf) BAŞLADI, Sprint 4.1-4.3 bitti (takip/takipçi,
+              akış + kişiselleştirme skoru, rota medyası)
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -608,6 +608,33 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               cursor tipi icat edilmedi), harita ekranına "akış" FAB'ı.
               pgTAP 59 test (8 yeni), core 94, adapters 45, mobile 108
               test (2 yeni) — hepsi yeşil.
+              [2026-08-28] Sprint 4.3 (Rota fotoğrafı/videosu) bitti.
+              `0013_route_media.sql`: `route_media` tablosu (avatar
+              Storage deseninin AYNISI, TEK fark yol düzeni —
+              `{route_id}/{rastgele_ad}.{ext}`, bir rotanın BİRDEN FAZLA
+              fotoğrafı olabildiğinden) + RLS (`routes_select_published_
+              or_own`'un AYNI görünürlük kuralı: yayınlanmış herkese,
+              taslak sadece sahibine), `route-media` public bucket'ı.
+              `RoutesPort`'a `getRouteMedia`/`addRouteMedia`/
+              `deleteRouteMedia` eklendi — `deleteRouteMedia` ÖNCE
+              Storage nesnesini, SONRA DB satırını siliyor (doğru sıra).
+              `RouteDetailScreen`'e basit bir yatay galeri + (SADECE rota
+              sahibiyken) "ekle" karesi/silme rozeti eklendi —
+              `ProfileScreen`'in avatar yükleme deseninin AYNISI, yeni
+              paket gerekmedi. **Bilinen sınırlama** (sprint'in kendi
+              acceptance kriterinin ÖNGÖRDÜĞÜ bulgu, docs/backlog.md'ye
+              işlendi): bir rota SİLİNİRSE `route_media` DB satırları
+              CASCADE ile gider ama Storage'daki GERÇEK dosyalar SİLİNMEZ
+              (saf SQL trigger bunu yapamaz, Storage'ın HTTP API'si
+              gerekir) — pratikte ZARARSIZ, çünkü uygulamada HİÇ "rota
+              sil" özelliği yok. Widget testinde `Image.network`'ün bu
+              ortamda GERÇEK bir ağ isteği atıp 400 ile reddedildiği
+              keşfedildi (Flutter'ın kendi test-binding davranışı) — dolu
+              bir galeriyi widget testinde doğrulamak yerine sadece
+              "ekle" karesinin `isOwner`'a göre görünürlüğü test edildi,
+              GERÇEK upload/list/delete döngüsü Dart adapter testinde
+              (gerçek Storage'a karşı) doğrulandı. pgTAP 66 test (7 yeni),
+              core 94, adapters 46, mobile 109 test (1 yeni) — hepsi yeşil.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

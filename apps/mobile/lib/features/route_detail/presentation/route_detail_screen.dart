@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/discovery/presentation/routes_failure_l10n.dart';
 import 'package:routes/features/route_detail/application/route_detail_providers.dart';
@@ -37,6 +39,13 @@ final class RouteDetailScreen extends ConsumerWidget {
       if (failure != null && failure != previous?.socialFailure) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(socialFailureMessage(l10n, failure))),
+        );
+      }
+      // Faz 4, Sprint 4.3 — fotoğraf ekleme/silme hatası, AYNI desen.
+      final mediaFailure = next.mediaFailure;
+      if (mediaFailure != null && mediaFailure != previous?.mediaFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(routesFailureMessage(l10n, mediaFailure))),
         );
       }
     });
@@ -218,6 +227,30 @@ final class _DetailBodyState extends State<_DetailBody> {
     super.dispose();
   }
 
+  /// Faz 4, Sprint 4.3 — `ProfileScreen._pickAndUploadAvatar`'ın (avatar
+  /// yükleme) AYNI deseni: `file_picker`'ın yerleşik `FileType.image`'ı
+  /// ile bir resim seçtirip `RouteDetailController.uploadPhoto`'ya
+  /// yükletir.
+  Future<void> _pickAndUploadPhoto(
+    BuildContext context,
+    RouteDetailController controller,
+  ) async {
+    final file = await FilePicker.pickFile(type: FileType.image);
+    if (file == null) return;
+    if (!context.mounted) return;
+
+    final bytes = await file.readAsBytes();
+    final extension = p
+        .extension(file.name)
+        .replaceFirst('.', '')
+        .toLowerCase();
+
+    await controller.uploadPhoto(
+      bytes: bytes,
+      fileExtension: extension.isEmpty ? 'jpg' : extension,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final detail = widget.detail;
@@ -235,6 +268,17 @@ final class _DetailBodyState extends State<_DetailBody> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),
+        const SizedBox(height: WfSpacing.sm),
+        // Faz 4, Sprint 4.3 — rota fotoğrafları. `isOwner` SADECE rota
+        // sahibiyken ekleme/silme kontrollerini gösterir (RLS zaten
+        // sunucu tarafında aynı kısıtı uyguluyor, bu sadece UI'ı gizliyor).
+        _PhotoGallery(
+          state: state,
+          isOwner: widget.myUserId == detail.creatorId,
+          l10n: l10n,
+          onAddPhoto: () => _pickAndUploadPhoto(context, widget.controller),
+          onDeletePhoto: widget.controller.deletePhoto,
+        ),
         const SizedBox(height: WfSpacing.sm),
         Wrap(
           spacing: WfSpacing.lg,
@@ -332,6 +376,123 @@ final class _DetailBodyState extends State<_DetailBody> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Rota fotoğrafları galerisi (Faz 4, Sprint 4.3) — bilerek BASİT: yatay
+/// kaydırma yeterli, karşılaştırma gerektiren bir carousel kütüphanesi
+/// EKLENMEDİ (sprint planının kendi kısıtı). `isOwner` iken sona bir
+/// "ekle" karesi eklenir; her fotoğrafın üstünde (SADECE `isOwner` iken)
+/// bir silme rozeti var — `ProfileScreen`'in avatar kamera rozetinin AYNI
+/// deseni (Material varsayılan 48dp dokunma hedefi KORUNUYOR, bkz. o
+/// dosyanın kendi gerekçeli notu).
+final class _PhotoGallery extends StatelessWidget {
+  const _PhotoGallery({
+    required this.state,
+    required this.isOwner,
+    required this.l10n,
+    required this.onAddPhoto,
+    required this.onDeletePhoto,
+  });
+
+  final RouteDetailState state;
+  final bool isOwner;
+  final AppLocalizations l10n;
+  final VoidCallback onAddPhoto;
+  final ValueChanged<String> onDeletePhoto;
+
+  static const _tileSize = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.media.isEmpty && !isOwner) {
+      // Başkasının hiç fotoğrafı yoksa boş bir galeri satırı göstermenin
+      // anlamı yok — kendi rotasında ise "ekle" karesi hâlâ görünmeli.
+      return const SizedBox.shrink();
+    }
+    return SizedBox(
+      height: _tileSize,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: state.media.length + (isOwner ? 1 : 0),
+        separatorBuilder: (context, index) =>
+            const SizedBox(width: WfSpacing.sm),
+        itemBuilder: (context, index) {
+          if (index >= state.media.length) {
+            return _AddPhotoTile(
+              isUploading: state.isUploadingMedia,
+              tooltip: l10n.routeDetailAddPhotoTooltip,
+              onPressed: onAddPhoto,
+            );
+          }
+          final photo = state.media[index];
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ClipRRect(
+                borderRadius: WfRadius.mdBorder,
+                child: Image.network(
+                  photo.url,
+                  width: _tileSize,
+                  height: _tileSize,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              if (isOwner)
+                Positioned(
+                  right: -16,
+                  top: -16,
+                  child: Material(
+                    color: Theme.of(context).colorScheme.error,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      icon: const Icon(Icons.close, size: 16),
+                      color: Theme.of(context).colorScheme.onError,
+                      tooltip: l10n.routeDetailDeletePhotoTooltip,
+                      onPressed: () => onDeletePhoto(photo.id),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+final class _AddPhotoTile extends StatelessWidget {
+  const _AddPhotoTile({
+    required this.isUploading,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final bool isUploading;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: _PhotoGallery._tileSize,
+      height: _PhotoGallery._tileSize,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
+          borderRadius: WfRadius.mdBorder,
+        ),
+        child: Center(
+          child: isUploading
+              ? const CircularProgressIndicator()
+              : IconButton(
+                  icon: const Icon(Icons.add_a_photo),
+                  tooltip: tooltip,
+                  onPressed: onPressed,
+                ),
+        ),
+      ),
     );
   }
 }

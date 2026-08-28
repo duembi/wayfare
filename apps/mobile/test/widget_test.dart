@@ -83,10 +83,19 @@ final class _FakeGrantedLocationPort implements LocationPort {
 /// testler main.dart'ı Supabase.initialize() ÇAĞIRMADAN pump ediyor)
 /// test edebilmek için.
 final class _FakeRoutesPort implements RoutesPort {
-  const _FakeRoutesPort(this._results, [this._details = const {}]);
+  _FakeRoutesPort(this._results, [this._details = const {}]);
 
   final List<RouteSummary> _results;
   final Map<String, RouteDetail> _details;
+
+  /// Faz 4, Sprint 4.3 — `routeId` başına fotoğraf listesi, boş başlar.
+  /// `addRouteMedia`/`deleteRouteMedia` bunu GERÇEKTEN güncelliyor —
+  /// hiçbir mevcut test dolu bir galeri tohumlamıyor (bkz.
+  /// "kendi rotasında fotoğraf galerisinin..." testinin dosya başı notu,
+  /// `Image.network` bu ortamda gerçek bir ağ isteği attığından kırılgan
+  /// olurdu), ama ekleme/silme akışının kendisi yine de gerçekçi kalsın
+  /// diye sabit `Ok([])` yerine bu şekilde tutuluyor.
+  final Map<String, List<RouteMedia>> _media = {};
 
   @override
   Future<Result<List<RouteSummary>, RoutesFailure>> discoverRoutes({
@@ -133,6 +142,37 @@ final class _FakeRoutesPort implements RoutesPort {
     int limit = 20,
     UserRoutesCursor? cursor,
   }) async => const Ok([]);
+
+  @override
+  Future<Result<List<RouteMedia>, RoutesFailure>> getRouteMedia({
+    required String routeId,
+  }) async => Ok(_media[routeId] ?? const []);
+
+  @override
+  Future<Result<RouteMedia, RoutesFailure>> addRouteMedia({
+    required String routeId,
+    required List<int> bytes,
+    required String fileExtension,
+  }) async {
+    final list = _media.putIfAbsent(routeId, () => []);
+    final added = RouteMedia(
+      id: 'media-${list.length}',
+      url: 'https://example.test/photo-${list.length}.jpg',
+      sortOrder: list.length,
+    );
+    list.add(added);
+    return Ok(added);
+  }
+
+  @override
+  Future<Result<void, RoutesFailure>> deleteRouteMedia({
+    required String mediaId,
+  }) async {
+    for (final list in _media.values) {
+      list.removeWhere((item) => item.id == mediaId);
+    }
+    return const Ok(null);
+  }
 }
 
 /// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —
@@ -485,6 +525,74 @@ void main() {
     expect(find.text('harika rota!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'kendi rotasında fotoğraf galerisinin "ekle" karesi görünür, '
+    'başkasının rotasında görünmez (Faz 4, Sprint 4.3)',
+    (tester) async {
+      // Bilerek HİÇ fotoğraf tohumlanmadı (boş `routeMedia`) —
+      // `Image.network` gerçek bir ağ isteği attığından (bu test
+      // ortamında her zaman 400 ile reddedilir, bkz. `file_picker`
+      // testlerinin de AYNI sebeple GPX seçiciyi hiç tıklamaması)
+      // dolu bir galeriyi widget testinde doğrulamak kırılgan olurdu —
+      // `isOwner`'a göre SADECE "ekle" karesinin görünürlüğü test ediliyor.
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      final summary = RouteSummary(
+        id: 'route-1',
+        title: 'Test rotası',
+        categories: const [RouteCategory.nature],
+        mode: TravelMode.walk,
+        lengthM: 1200,
+        estDurationS: 900,
+        elevationGainM: 30,
+        starCount: 0,
+        commentCount: 0,
+        completionCount: 0,
+        distanceM: 250,
+        previewGeoJson: '{}',
+        hotness: 0,
+        finalScore: 0,
+        createdAt: DateTime(2026),
+      );
+
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          discoveryResults: [summary],
+          routeDetails: {
+            'route-1': RouteDetail(
+              id: 'route-1',
+              // Kendi rotası — "ekle" karesi SADECE bu durumda görünür
+              // (bkz. `_PhotoGallery`'nin `isOwner` doc'u).
+              creatorId: _fakeUser.id,
+              creatorUsername: 'test_user',
+              title: 'Test rotası',
+              description: null,
+              categories: const [RouteCategory.nature],
+              mode: TravelMode.walk,
+              lengthM: 1200,
+              estDurationS: 900,
+              elevationGainM: 30,
+              starCount: 0,
+              commentCount: 0,
+              completionCount: 0,
+              createdAt: DateTime(2026),
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.explore));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Test rotası'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.add_a_photo), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'harita ekranındaki "profilim" düğmesi kendi profilini açar, rota '

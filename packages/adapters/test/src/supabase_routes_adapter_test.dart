@@ -213,4 +213,41 @@ void main() {
       await client.from('routes').delete().eq('id', routeId);
     },
   );
+
+  test(
+    "addRouteMedia/getRouteMedia/deleteRouteMedia döngüsü — Storage'a "
+    'GERÇEKTEN yükler ve siler (Faz 4, Sprint 4.3)',
+    () async {
+      final routeId = await signUpAndCreateRoute(
+        title: 'Medya testi',
+        mode: 'walk',
+        categories: ['nature'],
+      );
+      final fakeImageBytes = List<int>.filled(16, 0);
+
+      final addResult = await adapter.addRouteMedia(
+        routeId: routeId,
+        bytes: fakeImageBytes,
+        fileExtension: 'jpg',
+      );
+      expect(addResult.isOk, isTrue);
+      final added = addResult.valueOrNull!;
+      expect(added.url, contains(routeId));
+      expect(added.sortOrder, 0);
+
+      final listResult = await adapter.getRouteMedia(routeId: routeId);
+      expect(listResult.isOk, isTrue);
+      expect(listResult.valueOrNull!.map((m) => m.id), contains(added.id));
+
+      final deleteResult = await adapter.deleteRouteMedia(
+        mediaId: added.id,
+      );
+      expect(deleteResult.isOk, isTrue);
+
+      final afterDelete = await adapter.getRouteMedia(routeId: routeId);
+      expect(afterDelete.valueOrNull, isEmpty);
+
+      await client.from('routes').delete().eq('id', routeId);
+    },
+  );
 }

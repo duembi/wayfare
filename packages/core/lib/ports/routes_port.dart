@@ -83,4 +83,32 @@ abstract interface class RoutesPort {
     int limit = 20,
     UserRoutesCursor? cursor,
   });
+
+  /// Faz 4, Sprint 4.3 — bir rotanın fotoğraflarını, galeri sırasına göre
+  /// döner. RLS zaten doğru görünürlüğü sağlıyor (bkz.
+  /// `route_media_select_visible`, `0013_route_media.sql`) — [routeId]
+  /// yayınlanmışsa herkes, taslaksa sadece sahibi görür.
+  Future<Result<List<RouteMedia>, RoutesFailure>> getRouteMedia({
+    required String routeId,
+  });
+
+  /// [routeId]'ye yeni bir fotoğraf ekler — SADECE rota sahibi çağırabilir
+  /// (RLS reddi [RoutesFailure] olarak döner). `route-media` Storage
+  /// bucket'ına `{routeId}/{rastgele_ad}.{fileExtension}` yoluna yazar,
+  /// sonra `route_media`'ya bir satır ekler. Başarılıysa yeni [RouteMedia]
+  /// (sırayı de içeren) döner — çağıran taraf (`RouteDetailController`)
+  /// sunucuya tekrar sormadan yerel listeye ekleyebilsin diye.
+  Future<Result<RouteMedia, RoutesFailure>> addRouteMedia({
+    required String routeId,
+    required List<int> bytes,
+    required String fileExtension,
+  });
+
+  /// Bir fotoğrafı SİLER — hem Storage nesnesini hem `route_media`
+  /// satırını (bu sırayla: Storage önce, aksi halde bir hata Storage'da
+  /// erişilemez ama DB'de hâlâ referans edilen bir dosya bırakabilirdi).
+  /// SADECE rota sahibi çağırabilir.
+  Future<Result<void, RoutesFailure>> deleteRouteMedia({
+    required String mediaId,
+  });
 }

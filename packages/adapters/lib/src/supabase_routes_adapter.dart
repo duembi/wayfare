@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:core/core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -307,4 +308,129 @@ final class SupabaseRoutesAdapter implements RoutesPort {
         (category) => category.name == value,
         orElse: () => throw ArgumentError('Bilinmeyen route_category: $value'),
       );
+
+  @override
+  Future<Result<List<RouteMedia>, RoutesFailure>> getRouteMedia({
+    required String routeId,
+  }) async {
+    try {
+      final rows = await _client
+          .from('route_media')
+          .select('id, storage_path, sort_order')
+          .eq('route_id', routeId)
+          .order('sort_order');
+
+      return Ok([for (final row in rows) _toRouteMedia(row)]);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<RouteMedia, RoutesFailure>> addRouteMedia({
+    required String routeId,
+    required List<int> bytes,
+    required String fileExtension,
+  }) async {
+    try {
+      // Avatar yüklemenin (`SupabaseProfileAdapter.uploadAvatar`) AKSİNE
+      // bir rotanın BİRDEN FAZLA fotoğrafı olabileceğinden sabit bir
+      // dosya adı (upsert) yerine benzersiz bir ad gerekiyor —
+      // `microsecondsSinceEpoch` yeni bir bağımlılık (ör. `uuid`) EKLEMEDEN
+      // pratik bir benzersizlik sağlıyor (bir kullanıcının aynı mikro-
+      // saniyede iki fotoğraf yüklemesi gerçekçi değil).
+      final fileName =
+          '${DateTime.now().microsecondsSinceEpoch}.$fileExtension';
+      final path = '$routeId/$fileName';
+      await _client.storage
+          .from('route-media')
+          .uploadBinary(
+            path,
+            Uint8List.fromList(bytes),
+            fileOptions: FileOptions(
+              contentType: _contentTypeFor(fileExtension),
+            ),
+          );
+
+      final existingCount = await _client
+          .from('route_media')
+          .count()
+          .eq('route_id', routeId);
+      final row = await _client
+          .from('route_media')
+          .insert({
+            'route_id': routeId,
+            'storage_path': path,
+            'sort_order': existingCount,
+          })
+          .select('id, storage_path, sort_order')
+          .single();
+
+      return Ok(_toRouteMedia(row));
+    } on StorageException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<void, RoutesFailure>> deleteRouteMedia({
+    required String mediaId,
+  }) async {
+    try {
+      // Storage'daki GERÇEK dosyayı silmek için önce yolunu öğrenmemiz
+      // gerekiyor — `route_media_select_visible` RLS'i sahibin kendi
+      // (taslak dahil) medyasını görmesine zaten izin veriyor.
+      final row = await _client
+          .from('route_media')
+          .select('storage_path')
+          .eq('id', mediaId)
+          .maybeSingle();
+      if (row == null) return const Err(UnknownRoutesFailure('bulunamadı'));
+
+      // Sıra ÖNEMLİ (bkz. `RoutesPort.deleteRouteMedia`'nın doc'u): önce
+      // Storage, sonra DB satırı. `route_media_storage_delete_own` RLS'i
+      // (0013_route_media.sql) bu isteği zaten sahiplik kontrolüyle
+      // kısıtlıyor — DB satırını silme yetkisi olmayan biri buraya hiç
+      // ulaşamaz.
+      await _client.storage.from('route-media').remove([
+        row['storage_path'] as String,
+      ]);
+      await _client.from('route_media').delete().eq('id', mediaId);
+
+      return const Ok(null);
+    } on StorageException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  RouteMedia _toRouteMedia(Map<String, dynamic> row) {
+    final path = row['storage_path'] as String;
+    return RouteMedia(
+      id: row['id'] as String,
+      url: _client.storage.from('route-media').getPublicUrl(path),
+      sortOrder: row['sort_order'] as int,
+    );
+  }
+
+  String _contentTypeFor(String fileExtension) => switch (fileExtension) {
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+    _ => 'image/jpeg',
+  };
 }
