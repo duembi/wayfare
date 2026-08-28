@@ -231,6 +231,13 @@ create trigger notifications_push_webhook
 -- ============================================================
 -- Ortam kurulumu (migration DIŞINDA, elle yapılır — sır git'e girmez):
 --
+--   -- LOCAL: pg_net, DB konteynerinin İÇİNDEN çalışır — `127.0.0.1` DEĞİL,
+--   -- Docker network'ündeki Kong servisinin adı kullanılmalı (canlı
+--   -- doğrulandı, bkz. infra/supabase/functions/push/index.ts doc'u):
+--   --   select vault.create_secret(
+--   --     'http://kong:8000/functions/v1/push', 'push_edge_function_url'
+--   --   );
+--   -- PROD:
 --   select vault.create_secret(
 --     '<edge function URL, ör. https://xxxx.supabase.co/functions/v1/push>',
 --     'push_edge_function_url'

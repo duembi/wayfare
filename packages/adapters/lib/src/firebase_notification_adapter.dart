@@ -109,9 +109,14 @@ final class FirebaseNotificationAdapter implements NotificationPort {
     });
   }
 
-  // Edge Function, FCM'e SADECE data-only mesaj gönderir (bkz.
-  // ADR-0009 "Mimari" kararı 6 — bildirim metni cihazda, lokalizasyon
-  // ile üretilir, sunucu tarafında hardcode edilmez). `data` anahtarları:
+  // [ÖNEMLİ — v1 sınırlaması, bkz. infra/supabase/functions/push/index.ts
+  // doc'u] Edge Function hem `notification` (sistem tepsisi, arka
+  // planda/kapalıyken OS'un OTOMATİK gösterdiği, ŞU AN sabit Türkçe metin)
+  // HEM `data` (bu adapter'ın okuduğu, deep-link alanları) taşıyan bir
+  // FCM mesajı gönderiyor — SADECE `data` yeterli OLMAZDI: Android/iOS,
+  // uygulama arka plandayken/kapalıyken saf data mesajlarını sistem
+  // tepsisinde OTOMATİK göstermez, bu da ADR-0009'un asıl kabul kriterini
+  // ("cihaza gerçek bir push düşer") bozardı. `data` anahtarları:
   // notification_id/type/actor_id/route_id/comment_id — notifications
   // tablosunun sütunlarıyla BİREBİR aynı isimler.
   @override
