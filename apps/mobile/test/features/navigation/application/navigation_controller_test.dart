@@ -368,6 +368,41 @@ void main() {
 
   group('yeniden rota hesaplama (NavRerouting)', () {
     test(
+      "kRerouteThreshold'ı (10 sn) GERÇEKTEN aşan, controller'ın KENDİ "
+      'positionStream() akışından gelen (state elle ayarlanmadan) iki '
+      "rota-dışı tick, organik olarak NavOffRoute -> NavRerouting'e "
+      "geçirir — bkz. NavigationController.clock doc'u",
+      () async {
+        final plan = buildPlan();
+        var now = DateTime(2026);
+        controller().clock = () => now;
+
+        await controller().start(plan, mode: TravelMode.walk);
+        await pumpEventQueue();
+
+        // İlk rota-dışı tick: NavActive -> NavOffRoute (since=0).
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavOffRoute>(),
+        );
+
+        // Saati eşiğin (10 sn) ÜZERİNDE ilerlet, ikinci rota-dışı tick'i
+        // gönder — reducer'ın kendi birikim mantığı (`_advanceOffRoute`)
+        // bu tek adımda eşiği aşmalı.
+        now = now.add(const Duration(seconds: 11));
+        positionController.add(offRoutePoint);
+        await pumpEventQueue();
+
+        expect(
+          container.read(navigationControllerProvider),
+          isA<NavRerouting>(),
+        );
+      },
+    );
+
+    test(
       "NavRerouting'e YENİ girmek route()'u GÜNCEL konum -> plan'ın NİHAİ "
       'varışı ve hatırlanan mode ile TAM BİR kez çağırır',
       () async {

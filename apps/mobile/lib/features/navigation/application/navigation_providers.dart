@@ -124,6 +124,18 @@ final class NavigationController extends Notifier<NavState> {
   @visibleForTesting
   set lastRerouteAttemptAt(DateTime? value) => _lastRerouteAttemptAt = value;
 
+  /// Her `LocationTick`'in zaman damgasını üretmek için kullanılan saat —
+  /// varsayılan `DateTime.now`. `reduce()`'un kendisi saf kalır (bkz.
+  /// `nav_reducer.dart` dosya başı doc'u, "DateTime.now() YOK"), ama BU
+  /// controller gerçek `positionStream()` tick'lerine gerçek zaman damgası
+  /// eklemek ZORUNDA (satır aşağıdaki `start()`'a bkz.) — testlerde
+  /// `kRerouteThreshold`'ın (10 sn, `NavOffRoute` -> `NavRerouting`) GERÇEK
+  /// zaman geçmeden, controller'ın kendi `positionStream()` akışı üzerinden
+  /// (state'i elle `forceOffRoute` ile ayarlamadan) organik olarak
+  /// tetiklenebilmesi için bu saat testten değiştirilebilir olmalı.
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
+
   /// [start]'tan itibaren, her `LocationTick`'te biriktirilen GERÇEK GPS
   /// izi (Faz 3 "iz kaydı") — bkz. [recordedTrack]. Bu, saf `reduce`'un
   /// `NavState`'inin BİR PARÇASI DEĞİL bilerek: kayıt "kullanıcı GERÇEKTE
@@ -217,7 +229,7 @@ final class NavigationController extends Notifier<NavState> {
     _positionSubscription = backgroundLocation.positionStream().listen((
       location,
     ) {
-      final timestamp = DateTime.now();
+      final timestamp = clock();
       _lastLocation = location;
       // Varışa ULAŞILDIKTAN sonra gelen tick'ler kayda eklenmez — "iz
       // kaydı" görev tanımı gereği start()'tan cancel()/varışa kadar

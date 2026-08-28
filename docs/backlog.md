@@ -145,11 +145,19 @@
       editöründe plan hazır olunca aktifleşen "Navigasyona başla" butonu
       `NavigationController.start(plan, mode: ...)` çağırıp
       `/navigation`'a `push` ediyor.
-- [ ] **`NavRerouting` (10s rota-dışı zaman aşımı) otomatik testlerde
-      tetiklenmiyor** — deterministik test etmek `NavigationController`'a
-      sahte bir saat (fake clock) enjekte etmeyi gerektirir; reducer'ın kendi
-      mantığı zaten `nav_reducer_test.dart`'ta kapsanıyor, controller'a bu
-      ek yüzeyi şimdiden eklemek gerekçesiz bulundu.
+- [x] ~~`NavRerouting` (10s rota-dışı zaman aşımı) otomatik testlerde
+      tetiklenmiyor~~ — çözüldü. `NavigationController`'a `@visibleForTesting`
+      bir `clock` alanı eklendi (varsayılan `DateTime.now`, `start()`'ın
+      `positionStream()` dinleyicisi artık `clock()` çağırıyor —
+      `nav_reducer.dart`'ın saf `reduce()`'u HÂLÂ hiç `DateTime.now()`
+      çağırmıyor, sadece bu controller'ın gerçek tick'lere zaman damgası
+      ekleme sorumluluğu test edilebilir kılındı). Yeni bir
+      `navigation_controller_test.dart` testi state'i ELLE `forceOffRoute`
+      ile ayarlamadan, controller'ın KENDİ `positionStream()` akışından iki
+      rota-dışı tick göndererek (aralarında saati 11 sn ilerleterek)
+      `NavOffRoute -> NavRerouting` geçişinin organik olarak (reducer'ın
+      `_advanceOffRoute` birikim mantığı üzerinden) gerçekleştiğini
+      doğruluyor.
 
 - [ ] **Harita döndürmede manyetik sapma (declination) telafisi yok** —
       `HeadingPort`/`Heading.degrees` Android'de `TYPE_ROTATION_VECTOR`
