@@ -255,6 +255,142 @@ bağlantıyı aç → otomatik senkronize oluyor, çift kayıt YOK (idempotency 
 
 ---
 
+## Bölüm 2b — Faz 4 sprint promptları
+
+> Not: Faz 2 (Keşif/sosyal sinyal) ve Faz 3 (Navigasyon) için buradaki gibi
+> önceden yazılmış sprint promptları YOK — o iki faz, `01_MIMARI_VE_TEKNOLOJI.md`
+> §Faz 2/§Faz 3'ün kısa madde listesinden doğrudan uygulama sırasında
+> somutlaştırıldı (fiilen teslim edilen kapsam `CLAUDE.md` §11'in geçmişinde
+> kayıtlı). Faz 4 için Emre'nin isteğiyle ayrı bir plan çıkarıldı (2026-08-28) —
+> `01_MIMARI_VE_TEKNOLOJI.md` §Faz 4'ün 6 maddesinden (Takip/takipçi, Akış,
+> Rota medyası, Moderasyon, Bildirimler, Demo), Faz 1'in sprint formatında.
+
+### Sprint 4.1 — Takip/takipçi (sosyal graf temeli)
+
+```
+/feature Takip/takipçi
+
+- `follows` tablosu (follower_id, followed_id, created_at) + unique
+  (follower_id, followed_id) — çift takip kaydı fiziksel olarak imkansız
+- Kendini takip edememe: check constraint (follower_id <> followed_id)
+- RLS: herkes SELECT (takipçi/takip sayısı herkese açık bir profil alanı),
+  sadece kendi follower_id'sini INSERT/DELETE edebilir
+- SocialPort'a (ya da yeni bir SocialGraphPort'a) followUser/unfollowUser/
+  isFollowing/getFollowerCount/getFollowingCount
+- ProfileScreen: takip et/takipten çık butonu (SADECE başkasının profilinde,
+  kendi profilinde gösterilmez) + takipçi/takip edilen sayısı
+
+Kabul kriteri:
+A, B'yi takip eder → B'nin takipçi sayısı 1 artar. A takipten çıkar →
+sayaç geri düşer. Aynı ikili için art arda iki takip isteği tek satır
+üretir (unique constraint gerçekten test edilir).
+```
+
+### Sprint 4.2 — Akış (feed) + kişiselleştirme skorunun tamamlanması
+
+```
+/feature Takip akışı
+
+- `get_following_feed` RPC: çağıranın takip ettiği kullanıcıların son
+  yayınladığı rotalar, `created_at DESC` + keyset sayfalama — Sprint
+  4.1'in follows tablosuna JOIN, discoverRoutes/getUserRoutes'un keyset
+  desenini (bkz. DiscoverRoutesCursor/UserRoutesCursor) TEKRAR KULLAN,
+  yeni bir sayfalama şekli icat etme
+- FeedScreen: yeni bir sekme/rota, RouteSummaryCard'ı (discovery'den) TEKRAR
+  KULLAN
+- docs/backlog.md'deki "Kişiselleştirme skoru uygulanmadı" maddesi TAM
+  OLARAK BURADA çözülür — artık gerçek `affinity_score` girdisi var
+  (çağıran rota sahibini takip ediyor mu): discover_routes'a
+  `final = 0.5×hotness + 0.3×proximity_score + 0.2×affinity_score`
+  (docs/01_MIMARI_VE_TEKNOLOJI.md §2.2) eklenir, ağırlıklar config'ten
+  okunabilir olsun (A/B test edilebilir, spec'in kendi isteği)
+
+Kabul kriteri:
+Takip edilen birinin yeni yayınladığı rota feed'de görünür, takip
+edilmeyenin görünmez. discover_routes sonucunda, aynı hotness/mesafede
+takip edilen birinin rotası takip edilmeyenden yukarıda çıkar (gerçek
+bir affinity farkı test edilir, sadece "hata vermiyor" değil).
+```
+
+### Sprint 4.3 — Rota fotoğrafı/videosu (Storage)
+
+```
+/feature Rota medyası
+
+- `route_media` tablosu (route_id, storage_path, media_type, sort_order) +
+  RLS (sadece rota sahibi ekler/siler, herkes okur) — Sprint 2.3'ün avatar
+  Storage deseninin (bkz. `0009_avatar_storage.sql`) AYNISI, `avatars`
+  yerine `route-media` bucket'ı; route silinince medya cascade silinsin
+- Rota editörü/detay ekranına fotoğraf ekleme UI (file_picker,
+  FileType.image — avatar yüklemedeki AYNI desen)
+- Detay ekranında basit bir galeri (yatay kaydırma yeterli, karşılaştırma
+  gerektiren bir carousel kütüphanesi EKLENMESİN)
+- Image transformation (thumbnail) Supabase Pro plan gerektirebilir —
+  doğrulanmadan varsayılmasın, dev'de orijinal boyutla başla
+
+Kabul kriteri:
+Bir rotaya 3 fotoğraf eklenir, detay ekranında galeri olarak görünür,
+rota silinince route_media satırları da (cascade ile) siliniyor —
+storage'daki dosyaların da silindiği ayrıca doğrulanır (cascade sadece
+DB satırını siler, Storage nesnesini SİLMEZ — bir trigger/Edge Function
+gerekebilir, bu kabul kriterinin kendisi bunu ortaya çıkarsın).
+```
+
+### Sprint 4.4 — İçerik moderasyon hattı
+
+```
+/feature Moderasyon kuyruğu
+
+- Faz 2'nin DÜŞÜK bulgusu (`reports.target_id` hiçbir tabloya karşı
+  doğrulanmıyor) BURADA çözülsün — CHECK constraint veya target_type'a
+  göre şartlı bir foreign key deseni
+- `reports`'a durum sütunu (pending/reviewed/actioned) + 24 saatlik SLA
+  alanı (ör. `sla_deadline_at`, insert trigger'ıyla `created_at + 24h`)
+- Basit otomatik tarama: yorum/başlık için bir kötü-kelime listesi/regex —
+  YAPAY ZEKA/ML bir sınıflandırıcı DEĞİL (spec'in "otomatik tarama"sı
+  minimal başlasın, gerçek ihtiyaç görülmeden büyütülmesin)
+- Basit bir moderatör listesi ekranı — RLS ile SADECE moderatör rolüne
+  açık (yeni bir `profiles.role` sütunu veya ayrı bir `moderators` tablosu
+  gerekebilir, hangisi seçileceği bu sprintte netleşsin)
+
+Kabul kriteri:
+Uygunsuz bir yorum raporlanır → moderasyon kuyruğunda "pending" görünür.
+SLA süresi dolan bir rapor "overdue" olarak işaretlenir (pg_cron ile,
+mevcut `recompute_route_hotness`'ın saatlik job desenini TEKRAR KULLAN).
+```
+
+### Sprint 4.5 — Bildirimler (FCM/APNs)
+
+```
+/feature Push bildirimleri
+
+ÖNCE BİR ADR GEREKİR: FCM (Firebase) mi, doğrudan APNs+FCM ikilisi mi,
+yoksa üçüncü parti (OneSignal) mi — maliyet/karmaşıklık trade-off'u
+docs/adr/'a yazılmadan koda geçilmesin (ADR-0009 adayı).
+
+- Seçilen sağlayıcının Flutter SDK'sı, push token kaydı (yeni bir
+  `push_tokens` tablosu — profiles'a sütun EKLEME, bir kullanıcının
+  birden fazla cihazı olabilir)
+- Tetikleyiciler BAŞLANGIÇTA sadece ikiyle sınırlı: yeni takipçi, yeni
+  yorum — yıldızlama gibi yüksek frekanslı olaylar spam riski taşır,
+  gerçek bir şikayet olmadan eklenmesin (backlog'a not düşülsün)
+- Bildirime dokunma → ilgili ekrana (profil/rota detayı) deep link
+
+Kabul kriteri:
+B, A'yı takip edince A'nın cihazına gerçek bir push bildirimi gelir
+(gerçek bir cihaz/emulator ile, mock değil). Bildirime dokunmak doğru
+ekranı açar.
+```
+
+### 🎯 Faz 4 demo
+
+Bir kullanıcı başka birini takip eder → o kişinin yeni yayınladığı rota
+akışta görünür → rotaya fotoğraf eklenmiş, galeri olarak görünüyor →
+biri yorum yapar → takip edilen kişiye push bildirimi gider → uygunsuz
+bir yorum raporlanır ve moderasyon kuyruğuna (pending, SLA'lı) düşer.
+
+---
+
 ## Bölüm 3 — Günlük kullanım kalıpları
 
 ### Yeni özellik

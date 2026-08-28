@@ -105,7 +105,10 @@
       config'ten okunabilir, A/B test edilebilir). `affinity_score` sosyal grafiğe
       (takip edilenler, Faz 4) bağımlı — o olmadan yarım bir kişiselleştirme formülü
       kurmak gerçek sinyal taşımaz. Faz 4'ten sonra, gerçek `affinity_score` girdisi
-      varken ele alınmalı.
+      varken ele alınmalı. [2026-08-28] Faz 4 sprint planı çıkarıldı
+      (docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2b) — bu madde AÇIKÇA
+      Sprint 4.2'nin (Akış) kapsamına yazıldı, Sprint 4.1 (takip/takipçi)
+      tamamlanmadan önce ele alınmamalı.
 - [x] ~~`hotness`'ın TAM formülü (`wilson_lower_bound(star_count, view_count) ×
       time_decay(age_hours)`) hâlâ uygulanmadı~~ — çözüldü
       (`0008_route_view_count.sql`). `routes.view_count` sütunu +
