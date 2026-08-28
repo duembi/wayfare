@@ -366,8 +366,15 @@
 
 ## Faz 4, Sprint 4.5 — bildirimler (ADR-0009'un ortaya çıkardıkları)
 
-> Bunlar Sprint 4.5 KODLANMADAN önce, `0009-push-bildirim-mimarisi.md`
-> yazılırken ortaya çıkan işler. Sprint'in kendisi henüz başlamadı.
+> [2026-08-29] Sprint 4.5 KODLANDI: `push_tokens`/`notifications` tabloları
+> + RLS + tetikleyiciler + webhook (pgTAP yeşil), `push` Edge Function
+> (webhook zincirinin TAMAMI lokalde uçtan uca doğrulandı — SADECE gerçek
+> FCM/OAuth2 çağrısı doğrulanamadı, bkz. aşağıdaki yeni madde),
+> `NotificationPort`/`FirebaseNotificationAdapter` (Dart adapter testi
+> yeşil), `NotificationsScreen` + push token otomatik kayıt/silme +
+> dokunma-ile-yönlendirme (widget testleri yeşil). Aşağıdaki maddeler bu
+> sprint YAZILIRKEN ortaya çıktı, kodla KAPATILAMAZLAR (hukuk/hesap/ücret
+> işleri) — hâlâ açık.
 
 - [ ] **[BETA BLOKLAYICI — hukuki] KVKK aydınlatma metni + açık rıza akışı yok.**
       ADR-0009 gereği cihaz push tokenı ve bildirim içeriği yurt dışına
@@ -393,3 +400,20 @@
       istemiyorum" gibi). Sprint 4.5 OS seviyesindeki aç/kapa ile yetiniyor.
       Tetikleyici sayısı ikiden fazlaya çıkarsa (bkz. ADR-0009 uygulama
       kuralı 4) bu ayar gerçekten gerekli hale gelir.
+- [ ] **[Sprint 4.5'in kabul kriteri HENÜZ karşılanmadı] Gerçek Firebase
+      projesi/`google-services.json` yok** — Android için bile ücretsiz bir
+      Firebase konsolu projesi oluşturulup `google-services.json`
+      `apps/mobile/android/app/`'a eklenmeli, bir servis hesabı JSON'ı
+      indirilip `supabase secrets set FCM_SERVICE_ACCOUNT_JSON=...` ile
+      Edge Function'a, Vault'a da `push_edge_function_url`/
+      `push_edge_function_secret` prod değerleriyle yazılmalı. Bu adım
+      muhtemelen bir Google hesabı gerektirdiği için ELLE (Emre tarafından)
+      yapılmalı — bkz. `infra/supabase/functions/push/index.ts`'in dosya
+      başı "DOĞRULANMAMIŞ UYARI" notu: webhook zincirinin TAMAMI lokalde
+      kanıtlı, SADECE gerçek FCM/OAuth2 çağrısı test edilemedi.
+- [ ] **Push bildirim metni ŞU AN sabit Türkçe** (bkz.
+      `infra/supabase/functions/push/index.ts`'in "v1 SINIRLAMASI" notu) —
+      alıcının cihaz dili sunucu tarafında bilinmiyor, `push_tokens`'a bir
+      `locale` sütunu EKLENMEDİ (kapsam dışı bırakıldı). İngilizce cihazlar
+      da Türkçe push metni görür. Çok dilli hale getirmek `push_tokens`'a
+      bir sütun + Edge Function'a bir metin tablosu eklemek demek.

@@ -706,8 +706,42 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               Y-Statement'tan tek cümlelik özet eklendi. Projeye özgü
               "Kapı tipi" ve "Yeniden değerlendirme tetikleyicisi" korundu.
               Eski ADR'lar GERİYE DÖNÜK dönüştürülmedi (gereksiz churn).
+              [2026-08-29] Sprint 4.5 KODLANDI (ADR-0009 uygulandı):
+              `push_tokens`/`notifications` tabloları + RLS (ikisi de
+              ENABLE+FORCE, `notifications` istemciden SADECE `read_at`
+              güncellenebilir — `profiles.role` sızıntısıyla AYNI sınıf
+              hatayı baştan önlemek için column-level grant), `follows`/
+              `route_comments` INSERT trigger'ları (kendine bildirim YOK),
+              `notifications` INSERT → Vault'tan okunan URL/sır ile
+              `net.http_post` webhook (sır migration'a GÖMÜLMEDİ). `push`
+              Edge Function (Deno): paylaşılan sır doğrulaması, FCM HTTP
+              v1'e Web Crypto ile elle imzalanan RS256 JWT + OAuth2 (ekstra
+              kütüphane yok), geçersiz token temizleme. Webhook zincirinin
+              TAMAMI (`trigger → pg_net → Edge Function → sent_at`)
+              `supabase functions serve` ile lokalde UÇTAN UCA doğrulandı
+              (`http://kong:8000/functions/v1/push` — pg_net'in DB
+              konteynerinden Kong'a Docker network'ü üzerinden ulaştığı
+              gerçek URL, canlı bulundu) — SADECE gerçek FCM/OAuth2 çağrısı
+              doğrulanamadı (gerçek Firebase projesi/servis hesabı yok,
+              bkz. backlog). `NotificationPort` + `FirebaseNotificationAdapter`
+              (`firebase_messaging` SADECE bu dosyada; constructor Firebase'e
+              dokunmuyor — `listNotifications`/`markAsRead` bu sayede
+              Firebase kurulumundan bağımsız, gerçek local Supabase'e karşı
+              test edilebiliyor). `NotificationsScreen` + `ProfileScreen`'e
+              giriş ikonu + giriş/çıkışta otomatik push token kaydı/silme +
+              bildirime dokununca doğru ekrana yönlendirme (main.dart).
+              Yan bulgu: firebase_messaging eklenince iOS'un SPM/CocoaPods
+              entegrasyonu pod kaynağını `apps/mobile/build/` altına
+              kopyalamaya başladı, bu da `melos format/analyze`'ı kırdı —
+              `analysis_options.yaml`'a `**/build/**` exclude'u eklendi.
+              pgTAP 91 test (14 yeni), core/adapters/mobile testleri hepsi
+              yeşil (adapters +3 yeni Firebase adapter testi, mobile 111).
+              Kod tarafı TAMAM ama Sprint 4.5'in kabul kriteri ("gerçek
+              cihaza push düşer") HENÜZ karşılanmadı — gerçek Firebase
+              projesi/`google-services.json` gerekiyor, backlog'a eklendi.
 SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
-              — "Kabul edildi" (2026-08-28, Emre). Sprint 4.5 bu ADR'ı uyguluyor.
+              — "Kabul edildi" (2026-08-28, Emre). Sprint 4.5 kodlandı,
+              kabul kriteri gerçek Firebase projesi kurulunca doğrulanacak.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
