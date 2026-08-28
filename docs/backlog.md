@@ -363,3 +363,33 @@
       açık grant verilmemişti) canlı test edilerek keşfedildi —
       `service_role`'e `profiles.role` için açık bir grant eklenmesi
       GEREKTİ.
+
+## Faz 4, Sprint 4.5 — bildirimler (ADR-0009'un ortaya çıkardıkları)
+
+> Bunlar Sprint 4.5 KODLANMADAN önce, `0009-push-bildirim-mimarisi.md`
+> yazılırken ortaya çıkan işler. Sprint'in kendisi henüz başlamadı.
+
+- [ ] **[BETA BLOKLAYICI — hukuki] KVKK aydınlatma metni + açık rıza akışı yok.**
+      ADR-0009 gereği cihaz push tokenı ve bildirim içeriği yurt dışına
+      (Google/Apple) aktarılıyor. Bu, konum verisi işleyen bir uygulamada
+      (bkz. `01_MIMARI_VE_TEKNOLOJI.md` — konum "GDPR'da özel nitelikli veri"
+      sınıfına girebilir) ciddiye alınmalı. Yalnızca bildirimlerle de sınırlı
+      değil: Supabase (veri barındırma) ve Sentry (hata izleme) de aynı
+      kapsamda. **Beta öncesi bloklayıcı**, kod işi değil hukuk işi —
+      ADR-0007/0008'deki "hukuki danışmanlık" kalemiyle birlikte ele alınmalı.
+- [ ] **iOS push, $99'luk Apple Developer Program üyeliğine kilitli** —
+      APNs `.p8` kimlik doğrulama anahtarı ücretsiz Apple hesabıyla
+      ÜRETİLEMİYOR (doğrulandı). Sprint 4.5 bu yüzden **Android-önce**
+      planlandı; iOS ayrı bir alt iş olarak üyelik alındığında açılır.
+      Aynı üyelik zaten TestFlight/store yayını için de gerekli, yani
+      bildirimlere özgü ekstra bir masraf değil — sadece sıralamayı
+      belirliyor.
+- [ ] **Uygulama ÖN PLANDAYKEN bildirim görsel olarak gösterilmiyor** — FCM
+      ön plandaki uygulamada sistem bildirimi çizmez. Görsel bir bildirim
+      isteniyorsa `flutter_local_notifications` gibi ek bir paket gerekir.
+      Sprint 4.5'te ZORUNLU DEĞİL: ön planda uygulama-içi bir şerit/rozet
+      yeterli. Gerçek bir kullanıcı talebi doğmadan paket eklenmemeli.
+- [ ] **Uygulama-içi bildirim tercihleri yok** ("yeni yorum bildirimi
+      istemiyorum" gibi). Sprint 4.5 OS seviyesindeki aç/kapa ile yetiniyor.
+      Tetikleyici sayısı ikiden fazlaya çıkarsa (bkz. ADR-0009 uygulama
+      kuralı 4) bu ayar gerçekten gerekli hale gelir.

@@ -677,7 +677,37 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               yeşil. **Faz 4'ün 5 sprintlik planı artık TAMAMEN bitti**
               (kalan: Sprint 4.5 bildirimler, önce bir ADR — sağlayıcı
               seçimi — gerektiriyor).
-SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
+              [2026-08-28] Sprint 4.5 KODLANMADAN önce **ADR-0009**
+              (`0009-push-bildirim-mimarisi.md`) yazıldı — sprint planının
+              kendi şartıydı ("önce bir ADR gerekir"). Karar: **FCM HTTP v1
+              + `firebase_messaging` + Supabase Edge Function**, `Notification
+              Port` arkasında. Elenenler: OneSignal (zincire ÜÇÜNCÜ bir veri
+              işleyen ekliyor — bu projenin gizlilik duruşuyla çelişiyor),
+              `push` paketi (19 aydır yayın yok → ADR-0005'in KENDİ "6 ay
+              commit yok = eleme" kriterini ihlal ediyor), UnifiedPush
+              (iOS desteği yok + kalıcı bildirim gerektiriyor). Kararı
+              çevreleyen üç kısıt GERÇEKTEN doğrulandı, varsayılmadı:
+              (a) `dart pub add --dry-run firebase_messaging` bu depoda
+              çalıştırıldı — TEMİZ çözümlendi (7 paket: firebase_core 4.14.0,
+              firebase_messaging 16.6.0 + arayüzler), yani riverpod_generator
+              ve drift_dev'i öldüren analyzer <13.0.0 tavanına ÇARPMIYOR;
+              (b) `pg_net 0.20.4` yerel Postgres'te MEVCUT → Supabase'in
+              resmi DB-webhook→Edge Function tarifi bu projede uygulanabilir;
+              (c) APNs `.p8` anahtarı ÜCRETLİ Apple Developer üyeliği
+              gerektiriyor → **iOS push $99'a kilitli**, bu yüzden Sprint 4.5
+              ANDROID-ÖNCE planlandı. ADR ayrıca 4 yeni backlog maddesi
+              üretti (en önemlisi: KVKK aydınlatma metni — BETA BLOKLAYICI).
+              Gönderim yolu için FastAPI DEĞİL Edge Function seçildi
+              (services/api hiç deploy edilmedi, Fly.io ~$15/ay PoC
+              bütçesinde yok; Edge Functions Supabase Free'ye dahil).
+              Bu vesileyle `docs/adr/0000-sablon.md` de güncellendi: mevcut
+              Türkçe başlıklar KORUNDU (ADR-0001…0008 ile tutarlılık) ama
+              MADR 4.0'dan YAML ön-bilgi + "Karar etkenleri" + "Doğrulama",
+              Y-Statement'tan tek cümlelik özet eklendi. Projeye özgü
+              "Kapı tipi" ve "Yeniden değerlendirme tetikleyicisi" korundu.
+              Eski ADR'lar GERİYE DÖNÜK dönüştürülmedi (gereksiz churn).
+SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
+              — durumu "Önerildi"; Emre onaylayınca "Kabul edildi" yapılmalı
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
