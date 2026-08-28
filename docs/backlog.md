@@ -195,14 +195,18 @@
       SAYISI sınırı eklenmedi: eşik zaten ardışık denemeler arasına bir
       bekleme koyduğundan tick-başına Valhalla'yı dövme riski olmadan
       doğal bir hız sınırlaması sağlıyor.
-- [ ] **`onRouteFraction` (varış özetindeki "rotanın %X'ini takip ettin")
-      mesafe ağırlıklı değil, nokta-bazlı** — `track_matching.dart`
-      bilerek basit tutuldu: her `TrackPoint`in rotaya dik mesafesi
-      eşiğin altındaysa "rotada" sayılıyor, iki GPS örneği arasındaki
-      uzun bir sapma boşluğu hafife alınabiliyor. GPS örnekleme aralığı
-      zaten kabaca düzenli olduğundan pratikte önemli bir fark yaratması
-      beklenmiyor — gerçek bir veri/şikayet olmadan mesafe ağırlıklı
-      hesaba geçilmemeli.
+- [x] ~~`onRouteFraction` (varış özetindeki "rotanın %X'ini takip ettin")
+      mesafe ağırlıklı değil, nokta-bazlı~~ — çözüldü. `track_matching.dart`
+      artık her `TrackPoint` çiftinin arasındaki GERÇEK mesafeyi
+      (`distanceMeters`) hesaplıyor; bir bacak SADECE İKİ UCU DA rotadaysa
+      "rotada kat edilen mesafe"ye ekleniyor, sonuç bu toplamın izin GERÇEK
+      toplam uzunluğuna oranı. Tek noktalı iz veya toplam mesafesi sıfır
+      olan (kullanıcı tamamen durağan) izler için mesafe ağırlıklandırma
+      anlamsız kaldığından nokta-bazlı orana düşülüyor. Yeni testler hem
+      doğru oranı (elle hesaplanan bacak mesafeleriyle) hem de ESKİ
+      nokta-bazlı hesaptan GERÇEKTEN farklı bir sonuç ürettiğini
+      (uzun bir sapma bacağı artık tek nokta kadar hafife alınmıyor)
+      doğruluyor.
 
 ## Faz 2, Sprint 2.3 — profil, bilerek kapsam dışı bırakılanlar
 - [x] ~~Profil düzenleme ekranı yok~~ — Sprint 2.4'te çözüldü, `ProfilePort.
