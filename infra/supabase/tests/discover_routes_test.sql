@@ -145,12 +145,14 @@ select is(
 );
 
 -- Keyset (cursor tabanlı) sayfalama — backlog: "discover_routes basit
--- LIMIT/OFFSET sayfalama kullanıyor", bkz. 0007_discover_routes_keyset.sql.
--- 3 yayınlanmış rota var (alice x2 + bob x1, hepsi hotness=0 — test
--- ortamında recompute_route_hotness hiç çalışmadı, bu yüzden sıralama
--- created_at/id tie-break'ine düşüyor, TAM DA imlecin üçüncü alanının
--- gerekçesi). Sayfa 1 (limit=2) + imleçle istenen sayfa 2, tekrarsız ve
--- eksiksiz TAM 3 satırı kapsamalı.
+-- LIMIT/OFFSET sayfalama kullanıyor", bkz. 0007_discover_routes_keyset.sql
+-- (ham hotness üzerinden) ve 0011_discover_personalization.sql (artık
+-- final_score üzerinden — kişiselleştirme skoru eklenince cursor'ın
+-- taşıdığı alan da değişti). 3 yayınlanmış rota var (alice x2 + bob x1,
+-- hepsi AYNI konumda/hotness'ta olduğundan final_score'ları da eşit —
+-- sıralama created_at/id tie-break'ine düşüyor, TAM DA imlecin üçüncü
+-- alanının gerekçesi). Sayfa 1 (limit=2) + imleçle istenen sayfa 2,
+-- tekrarsız ve eksiksiz TAM 3 satırı kapsamalı.
 set local role authenticated;
 set local "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
 
@@ -167,18 +169,18 @@ select is(
   (
     with page1 as (
       select
-        id, hotness, created_at,
+        id, final_score, created_at,
         row_number() over () as rn
       from discover_routes(29.0, 41.0, p_radius_m := 500000, p_limit := 2)
     ),
     cursor_row as (
-      select hotness, created_at, id from page1 where rn = 2
+      select final_score, created_at, id from page1 where rn = 2
     ),
     page2 as (
       select id
       from discover_routes(
         29.0, 41.0, p_radius_m := 500000, p_limit := 10,
-        p_cursor_hotness := (select hotness from cursor_row),
+        p_cursor_score := (select final_score from cursor_row),
         p_cursor_created_at := (select created_at from cursor_row),
         p_cursor_id := (select id from cursor_row)
       )

@@ -356,7 +356,8 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 
 ```
 FAZ:          2 ve 3 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4
-              (Sosyal graf) BAŞLADI, Sprint 4.1 (takip/takipçi) bitti
+              (Sosyal graf) BAŞLADI, Sprint 4.1-4.2 bitti (takip/takipçi,
+              akış + kişiselleştirme skoru)
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -587,6 +588,26 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               (RouteDetailController.toggleStar'ın AYNI "anında doldur,
               geri al" deseni). pgTAP 51 test, core/adapters/mobile
               tam test seti (core 94, adapters 45, mobile 107) yeşil.
+              [2026-08-28] Sprint 4.2 (Akış + kişiselleştirme skoru) bitti.
+              `0011_discover_personalization.sql`: yeni `app_config`
+              tablosu (key/value, ağırlıklar buradan okunuyor — spec'in
+              "A/B test edilebilir" isteği), `discover_routes` artık
+              `final_score = w_hotness×hotness + w_proximity×proximity_
+              score + w_affinity×affinity_score` döndürüyor
+              (proximity_score doğrusal mesafe oranı, affinity_score
+              Sprint 4.1'in follows tablosuna dayalı ikili sinyal) ve
+              keyset cursor'ı ham hotness yerine final_score taşıyor
+              (final_score sorguya özgü, önceden hesaplanıp
+              saklanamadığından). `0012_following_feed.sql`:
+              `get_following_feed` RPC'si — SADECE takip edilenlerin
+              rotalarını kronolojik döner, kişiselleştirme skoru
+              kullanmıyor (zaten "kime öncelik ver" sorusu yok). Yeni
+              `apps/mobile/lib/features/feed/` (Discovery'nin AYNI
+              deseni: state/controller/screen, `UserRoutesCursor`'a
+              `RouteSummary` için ikinci bir factory eklendi, üçüncü bir
+              cursor tipi icat edilmedi), harita ekranına "akış" FAB'ı.
+              pgTAP 59 test (8 yeni), core 94, adapters 45, mobile 108
+              test (2 yeni) — hepsi yeşil.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

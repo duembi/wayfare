@@ -65,4 +65,22 @@ abstract interface class RoutesPort {
   Future<Result<void, RoutesFailure>> recordRouteView({
     required String routeId,
   });
+
+  /// Faz 4, Sprint 4.2 — çağıranın TAKİP ETTİĞİ kullanıcıların
+  /// yayınladığı rotaları, en yeniden en eskiye döner (`get_following_
+  /// feed` RPC'si, bkz. `0012_following_feed.sql`). `discoverRoutes`'un
+  /// AKSİNE bu bir keşif/sıralama sorgusu DEĞİL — kronolojik bir akış,
+  /// kişiselleştirme skoru burada anlamsız (zaten sadece takip
+  /// edilenler). [near] SADECE `RouteSummaryCard`'ın gösterdiği "uzaklık"
+  /// metriğini hesaplamak için, filtreleme amaçlı değil.
+  ///
+  /// [cursor] `UserRoutesCursor` — feed'in sıralaması da `getUserRoutes`
+  /// gibi `created_at desc, id desc` olduğundan AYNI (created_at + id)
+  /// imleç tipi tekrar kullanılıyor, üçüncü bir cursor tipi icat
+  /// edilmedi.
+  Future<Result<List<RouteSummary>, RoutesFailure>> getFollowingFeed({
+    required LatLng near,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  });
 }

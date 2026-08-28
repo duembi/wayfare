@@ -100,15 +100,21 @@
       sayılmasın diye. Hem pgTAP'ta (sayfa1+sayfa2 tekrarsız/eksiksiz TAM 3
       satır) hem Dart adapter testinde (3 rota oluşturup 2 sayfada gerçek
       cursor'la çekme) canlı doğrulandı.
-- [ ] **Kişiselleştirme skoru uygulanmadı** (docs/01_MIMARI_VE_TEKNOLOJI.md §2.2:
-      `final = 0.5×hotness + 0.3×proximity_score + 0.2×affinity_score`, ağırlıklar
-      config'ten okunabilir, A/B test edilebilir). `affinity_score` sosyal grafiğe
-      (takip edilenler, Faz 4) bağımlı — o olmadan yarım bir kişiselleştirme formülü
-      kurmak gerçek sinyal taşımaz. Faz 4'ten sonra, gerçek `affinity_score` girdisi
-      varken ele alınmalı. [2026-08-28] Faz 4 sprint planı çıkarıldı
-      (docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2b) — bu madde AÇIKÇA
-      Sprint 4.2'nin (Akış) kapsamına yazıldı, Sprint 4.1 (takip/takipçi)
-      tamamlanmadan önce ele alınmamalı.
+- [x] ~~Kişiselleştirme skoru uygulanmadı~~ (docs/01_MIMARI_VE_TEKNOLOJI.md §2.2:
+      `final = 0.5×hotness + 0.3×proximity_score + 0.2×affinity_score`) —
+      çözüldü, Faz 4 Sprint 4.2 (`0011_discover_personalization.sql`).
+      Ağırlıklar spec'in kendi isteğiyle ("A/B test edilebilir") yeni bir
+      `app_config` tablosuna (key/value, herkese açık salt-okunur) taşındı,
+      hardcode EDİLMEDİ. `proximity_score` doğrusal (`1 - distance_m/
+      radius_m`, ST_DWithin garantisi sayesinde ekstra clamp'a gerek
+      yok), `affinity_score` ikili (çağıran rota sahibini takip ediyor mu
+      — Sprint 4.1'in `follows` tablosu). `discover_routes`'un keyset
+      cursor'ı `p_cursor_hotness`'tan `p_cursor_score`'a geçti (final_score
+      SORGUYA ÖZGÜ, önceden hesaplanıp saklanamıyor — cursor'ın taşıdığı
+      değer de buna göre değişti). pgTAP'ta "aynı hotness/mesafede takip
+      edilen birinin final_score'u YÜKSEK, fark TAM OLARAK
+      discover_score_weight_affinity ağırlığı kadar" gerçek regresyon
+      testiyle doğrulandı.
 - [x] ~~`hotness`'ın TAM formülü (`wilson_lower_bound(star_count, view_count) ×
       time_decay(age_hours)`) hâlâ uygulanmadı~~ — çözüldü
       (`0008_route_view_count.sql`). `routes.view_count` sütunu +

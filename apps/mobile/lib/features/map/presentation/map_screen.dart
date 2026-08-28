@@ -146,6 +146,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ),
                 const SizedBox(height: WfSpacing.sm),
                 FloatingActionButton(
+                  heroTag: 'feed',
+                  tooltip: l10n.mapFeedTooltip,
+                  onPressed: () => context.push('/feed'),
+                  child: const Icon(Icons.dynamic_feed),
+                ),
+                const SizedBox(height: WfSpacing.sm),
+                FloatingActionButton(
                   heroTag: 'myProfile',
                   tooltip: l10n.mapMyProfileTooltip,
                   onPressed: () {

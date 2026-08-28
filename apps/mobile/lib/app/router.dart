@@ -6,6 +6,7 @@ import 'package:routes/features/auth/application/auth_providers.dart';
 import 'package:routes/features/auth/presentation/sign_in_screen.dart';
 import 'package:routes/features/auth/presentation/sign_up_screen.dart';
 import 'package:routes/features/discovery/presentation/discovery_screen.dart';
+import 'package:routes/features/feed/presentation/feed_screen.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/location/presentation/location_permission_screen.dart';
 import 'package:routes/features/map/presentation/map_screen.dart';
@@ -20,6 +21,7 @@ const _locationPermissionPath = '/location-permission';
 const _homePath = '/';
 const _routeEditorPath = '/route-editor';
 const _discoveryPath = '/discover';
+const _feedPath = '/feed';
 const _routeDetailPath = '/route';
 const _profilePath = '/profile';
 const _navigationPath = '/navigation';
@@ -71,6 +73,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: _discoveryPath,
         builder: (context, state) => const DiscoveryScreen(),
+      ),
+      GoRoute(
+        path: _feedPath,
+        builder: (context, state) => const FeedScreen(),
       ),
       GoRoute(
         path: '$_routeDetailPath/:id',

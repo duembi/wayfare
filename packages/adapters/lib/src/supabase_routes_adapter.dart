@@ -38,7 +38,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
           'p_radius_m': radiusM,
           'p_limit': limit,
           if (cursor != null) ...{
-            'p_cursor_hotness': cursor.hotness,
+            'p_cursor_score': cursor.score,
             'p_cursor_created_at': cursor.createdAt.toIso8601String(),
             'p_cursor_id': cursor.id,
           },
@@ -152,6 +152,70 @@ final class SupabaseRoutesAdapter implements RoutesPort {
     }
   }
 
+  @override
+  Future<Result<List<RouteSummary>, RoutesFailure>> getFollowingFeed({
+    required LatLng near,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  }) async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'get_following_feed',
+        params: {
+          'p_lng': near.longitude,
+          'p_lat': near.latitude,
+          'p_limit': limit,
+          if (cursor != null) ...{
+            'p_cursor_created_at': cursor.createdAt.toIso8601String(),
+            'p_cursor_id': cursor.id,
+          },
+        },
+      );
+
+      return Ok([
+        for (final row in rows.cast<Map<String, dynamic>>())
+          _toFeedSummary(row),
+      ]);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  /// `get_following_feed`'in satırını `_toSummary`'den AYRI bir mapper'a
+  /// ihtiyaç var çünkü RPC `final_score` sütunu DÖNMÜYOR (feed
+  /// kişiselleştirme sıralaması kullanmıyor, bkz. `RoutesPort.
+  /// getFollowingFeed`'in doc'u) — [RouteSummary.finalScore] yine de
+  /// dolu olmalı (non-nullable), bu yüzden [RouteSummary.hotness] ile
+  /// AYNI değere set ediliyor; hiçbir çağıran bunu okumuyor (feed
+  /// sayfalaması `UserRoutesCursor`'ın created_at/id'sini kullanıyor).
+  RouteSummary _toFeedSummary(Map<String, dynamic> row) {
+    final hotness = (row['hotness'] as num).toDouble();
+    return RouteSummary(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      categories: [
+        for (final value in (row['categories'] as List<dynamic>).cast<String>())
+          _categoryFromDb(value),
+      ],
+      mode: _modeFromDb(row['mode'] as String),
+      lengthM: (row['length_m'] as num).toDouble(),
+      estDurationS: (row['est_duration_s'] as num?)?.toInt(),
+      elevationGainM: (row['elevation_gain_m'] as num?)?.toDouble(),
+      starCount: row['star_count'] as int,
+      commentCount: row['comment_count'] as int,
+      completionCount: row['completion_count'] as int,
+      distanceM: (row['distance_m'] as num).toDouble(),
+      previewGeoJson: row['preview_geojson'] as String,
+      hotness: hotness,
+      finalScore: hotness,
+      createdAt: DateTime.parse(row['created_at'] as String),
+    );
+  }
+
   RouteListItem _toListItem(Map<String, dynamic> row) {
     return RouteListItem(
       id: row['id'] as String,
@@ -218,6 +282,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
       distanceM: (row['distance_m'] as num).toDouble(),
       previewGeoJson: row['preview_geojson'] as String,
       hotness: (row['hotness'] as num).toDouble(),
+      finalScore: (row['final_score'] as num).toDouble(),
       createdAt: DateTime.parse(row['created_at'] as String),
     );
   }

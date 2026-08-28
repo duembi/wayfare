@@ -39,6 +39,7 @@
   "mapCenterOnMeTooltip": "Beni ortala",
   "mapDrawRouteTooltip": "Rota çiz",
   "mapDiscoverTooltip": "Keşfet",
+  "mapFeedTooltip": "Akış",
   "mapMyProfileTooltip": "Profilim",
   "mapFollowHeadingEnableTooltip": "Haritayı yönüme göre döndür",
   "mapFollowHeadingDisableTooltip": "Haritayı kuzeye sabitle",
@@ -155,5 +156,7 @@
     }
   },
   "profileFollowButton": "Takip et",
-  "profileUnfollowButton": "Takibi bırak"
+  "profileUnfollowButton": "Takibi bırak",
+  "feedTitle": "Akış",
+  "feedEmptyHint": "Henüz kimseyi takip etmiyorsun ya da takip ettiklerin hiç rota paylaşmadı"
 }

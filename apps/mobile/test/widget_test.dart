@@ -126,6 +126,13 @@ final class _FakeRoutesPort implements RoutesPort {
   Future<Result<void, RoutesFailure>> recordRouteView({
     required String routeId,
   }) async => const Ok(null);
+
+  @override
+  Future<Result<List<RouteSummary>, RoutesFailure>> getFollowingFeed({
+    required LatLng near,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  }) async => const Ok([]);
 }
 
 /// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —
@@ -349,6 +356,31 @@ void main() {
   );
 
   testWidgets(
+    'harita ekranındaki "akış" düğmesi takip akışını açar, kimseyi takip '
+    'etmiyorsa boş durumu gösterir (Faz 4, Sprint 4.2)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(await buildAuthenticatedApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.dynamic_feed));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Akış'), findsWidgets);
+      expect(
+        find.text(
+          'Henüz kimseyi takip etmiyorsun ya da takip ettiklerin hiç '
+          'rota paylaşmadı',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'keşif ekranı gerçek bir sonucu kart olarak gösterir (Sprint 2.1)',
     (tester) async {
       await tester.pumpWidget(
@@ -368,6 +400,7 @@ void main() {
               distanceM: 250,
               previewGeoJson: '{}',
               hotness: 0,
+              finalScore: 0,
               createdAt: DateTime(2026),
             ),
           ],
@@ -401,6 +434,7 @@ void main() {
       distanceM: 250,
       previewGeoJson: '{}',
       hotness: 0,
+      finalScore: 0,
       createdAt: DateTime(2026),
     );
 
@@ -575,6 +609,7 @@ void main() {
         distanceM: 250,
         previewGeoJson: '{}',
         hotness: 0,
+        finalScore: 0,
         createdAt: DateTime(2026),
       );
 

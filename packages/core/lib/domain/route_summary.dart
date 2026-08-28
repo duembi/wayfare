@@ -25,6 +25,7 @@ final class RouteSummary {
     required this.distanceM,
     required this.previewGeoJson,
     required this.hotness,
+    required this.finalScore,
     required this.createdAt,
   });
 
@@ -65,12 +66,19 @@ final class RouteSummary {
   /// (`geom_preview`).
   final String previewGeoJson;
 
-  /// Sıralamada kullanılan popülerlik skoru (bkz.
-  /// `recompute_route_hotness()`, `0005_social_signal.sql`) — UI'da
-  /// gösterilmez, SADECE `DiscoverRoutesCursor.fromLast` ile bir sonraki
-  /// sayfanın keyset imlecini kurmak için taşınır (bkz.
-  /// `RoutesPort.discoverRoutes` doc'u).
+  /// Ham popülerlik skoru (bkz. `recompute_route_hotness()`,
+  /// `0005_social_signal.sql`/`0008_route_view_count.sql`) — UI'da
+  /// gösterilmez. Sıralama artık [finalScore]'a göre (bkz. onun doc'u);
+  /// bu alan sadece bilgi amaçlı taşınıyor.
   final double hotness;
+
+  /// Faz 4, Sprint 4.2 — kişiselleştirilmiş sıralama skoru
+  /// (`0.5×hotness + 0.3×proximity_score + 0.2×affinity_score`, bkz.
+  /// `0011_discover_personalization.sql`) — SORGUYA ÖZGÜ (konum/çağıranın
+  /// kimliği), her istekte yeniden hesaplanır. UI'da gösterilmez, SADECE
+  /// `DiscoverRoutesCursor.fromLast` ile bir sonraki sayfanın keyset
+  /// imlecini kurmak için taşınır.
+  final double finalScore;
 
   /// Oluşturulma zamanı.
   final DateTime createdAt;

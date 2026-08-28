@@ -30,6 +30,7 @@
   "mapCenterOnMeTooltip": "Center on me",
   "mapDrawRouteTooltip": "Draw route",
   "mapDiscoverTooltip": "Discover",
+  "mapFeedTooltip": "Feed",
   "mapMyProfileTooltip": "My profile",
   "mapFollowHeadingEnableTooltip": "Rotate map to my heading",
   "mapFollowHeadingDisableTooltip": "Lock map to north",
@@ -146,5 +147,7 @@
     }
   },
   "profileFollowButton": "Follow",
-  "profileUnfollowButton": "Unfollow"
+  "profileUnfollowButton": "Unfollow",
+  "feedTitle": "Feed",
+  "feedEmptyHint": "You're not following anyone yet, or they haven't shared a route"
 }
