@@ -1,5 +1,5 @@
 ---
-status: "Önerildi"
+status: "Kabul edildi"
 date: 2026-08-28
 decision-makers: Emre
 consulted: —
@@ -8,7 +8,7 @@ informed: —
 
 # ADR-0009: Push bildirim mimarisi — FCM HTTP v1 + Supabase Edge Function
 
-- **Durum:** Önerildi (Emre onaylayınca "Kabul edildi" yap)
+- **Durum:** Kabul edildi (2026-08-28, Emre)
 - **Tarih:** 2026-08-28
 - **Kapı tipi:** Çift yönlü (istemci SDK'sı) / **Tek yönlü** (cihaz token tabanı)
 - **Karar veren:** Emre

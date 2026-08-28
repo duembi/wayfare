@@ -707,7 +707,7 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               "Kapı tipi" ve "Yeniden değerlendirme tetikleyicisi" korundu.
               Eski ADR'lar GERİYE DÖNÜK dönüştürülmedi (gereksiz churn).
 SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
-              — durumu "Önerildi"; Emre onaylayınca "Kabul edildi" yapılmalı
+              — "Kabul edildi" (2026-08-28, Emre). Sprint 4.5 bu ADR'ı uyguluyor.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
