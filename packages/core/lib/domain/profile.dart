@@ -12,6 +12,7 @@ final class Profile {
     required this.avatarUrl,
     required this.followerCount,
     required this.followingCount,
+    required this.isModerator,
   });
 
   /// Kullanıcı kimliği (aynı zamanda `auth.users.id`).
@@ -37,6 +38,15 @@ final class Profile {
   /// Takip edilen kullanıcı sayısı (denormalize, AYNI trigger).
   final int followingCount;
 
+  /// `profiles.role == 'moderator'` (bkz. `0014_moderation.sql`) —
+  /// Emre'nin kararıyla ayrı bir `moderators` tablosu yerine tek bir
+  /// rol sütunu. UI'da SADECE moderasyon kuyruğu giriş noktasını
+  /// göstermek/gizlemek için kullanılır — GERÇEK yetki kontrolü her
+  /// zaman sunucu tarafında RLS ile yapılıyor (bkz.
+  /// `reports_select_moderator`/`reports_update_moderator`), bu alan
+  /// istemci tarafında bir bypass değil.
+  final bool isModerator;
+
   /// Alanları seçici olarak değiştiren bir kopya döner —
   /// `ProfileController`'ın sunucuya tekrar sormadan yerel state'i
   /// güncellediği yerlerde (görünen ad/avatar/takip sayacı) her seferinde
@@ -56,5 +66,6 @@ final class Profile {
     avatarUrl: avatarUrl ?? this.avatarUrl,
     followerCount: followerCount ?? this.followerCount,
     followingCount: followingCount ?? this.followingCount,
+    isModerator: isModerator,
   );
 }

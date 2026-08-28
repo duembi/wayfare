@@ -356,8 +356,8 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 
 ```
 FAZ:          2 ve 3 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4
-              (Sosyal graf) BAŞLADI, Sprint 4.1-4.3 bitti (takip/takipçi,
-              akış + kişiselleştirme skoru, rota medyası)
+              (Sosyal graf) BAŞLADI, Sprint 4.1-4.4 bitti (takip/takipçi,
+              akış + kişiselleştirme skoru, rota medyası, moderasyon)
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -635,6 +635,48 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               GERÇEK upload/list/delete döngüsü Dart adapter testinde
               (gerçek Storage'a karşı) doğrulandı. pgTAP 66 test (7 yeni),
               core 94, adapters 46, mobile 109 test (1 yeni) — hepsi yeşil.
+              [2026-08-28] Sprint 4.4 (İçerik moderasyon hattı) bitti.
+              Emre'nin kararıyla moderatör rolü `profiles.role` sütunu
+              (ayrı bir `moderators` tablosu değil). `0014_moderation.sql`:
+              Faz 2'nin DÜŞÜK bulgusu (reports.target_id doğrulanmıyordu)
+              bir BEFORE INSERT trigger'la çözüldü; reports'a status
+              (pending/reviewed/actioned) + 24 saatlik SLA
+              (`sla_deadline_at`, `is_overdue`, saatlik `pg_cron` job'ı
+              `recompute_route_hotness`'ın AYNI deseni) eklendi; minimal
+              bir kötü-kelime taraması yorum/rota başlığı için SİSTEM
+              raporu (`reporter_id = null`) üretiyor. Moderatörler TÜM
+              raporları görüp durumunu güncelleyebiliyor
+              (`reports_select_moderator`/`reports_update_moderator`),
+              sıradan kullanıcılar (raporu açan dahil) SADECE kendi
+              raporunu görür, DEĞİŞTİREMEZ.
+
+              **[KRİTİK — güvenlik, canlı test edilip DÜZELTİLDİ]**
+              `profiles.role` eklenince, `0002_profiles.sql`'in
+              tablo-geneli `grant update` + `profiles_update_own` RLS'i
+              BİRLEŞİNCE herhangi bir kullanıcı KENDİ rolünü
+              'moderator'a yükseltebilirdi — gerçek bir pgTAP testiyle
+              DOĞRULANDIKTAN sonra tablo-geneli grant geri alınıp SADECE
+              `display_name`/`avatar_url`'e yeniden verildi. Ayrıca
+              `service_role`'ün BYPASS RLS özelliğinin TABLO SEVİYESİ
+              grant'ları ATLAMADIĞI (bu projede daha önce hiçbir tabloda
+              `service_role`'e açık grant verilmemişti) bir Dart adapter
+              testinin GERÇEKTEN başarısız olmasıyla keşfedildi —
+              `service_role`'e `profiles.role` için açık bir grant
+              eklendi. `SocialPort.updateReportStatus`'ta AYRI bir gerçek
+              bulgu: RLS'in UPDATE'te reddi (insert'in AKSİNE) sessizce 0
+              satır etkiler, hata FIRLATMAZ — adapter `.select()` ile
+              etkilenen satır sayısını kontrol edip 0 ise KENDİSİ
+              `SocialActionNotAllowed` üretiyor.
+
+              Yeni `apps/mobile/lib/features/moderation/` (Discovery'nin
+              AYNI deseni), `ProfileScreen`'e SADECE kendi profilinde VE
+              `Profile.isModerator` iken görünen bir giriş noktası
+              eklendi — gerçek yetki kontrolü HER ZAMAN RLS'te. pgTAP 77
+              test (11 yeni, güvenlik regresyon testi dahil), core 94,
+              adapters 47 (2 yeni), mobile 111 test (3 yeni) — hepsi
+              yeşil. **Faz 4'ün 5 sprintlik planı artık TAMAMEN bitti**
+              (kalan: Sprint 4.5 bildirimler, önce bir ADR — sağlayıcı
+              seçimi — gerektiriyor).
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

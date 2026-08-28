@@ -21,7 +21,7 @@ final class SupabaseProfileAdapter implements ProfilePort {
           .from('profiles')
           .select(
             'id, username, display_name, avatar_url, follower_count, '
-            'following_count',
+            'following_count, role',
           )
           .eq('id', userId)
           .maybeSingle();
@@ -36,6 +36,7 @@ final class SupabaseProfileAdapter implements ProfilePort {
           avatarUrl: row['avatar_url'] as String?,
           followerCount: row['follower_count'] as int,
           followingCount: row['following_count'] as int,
+          isModerator: row['role'] == 'moderator',
         ),
       );
     } on PostgrestException catch (e) {

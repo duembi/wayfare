@@ -50,6 +50,18 @@ final class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(profile?.displayName ?? profile?.username ?? ''),
+        actions: [
+          // Faz 4, Sprint 4.4 — SADECE kendi profilinde VE moderatörken
+          // görünür. Gerçek yetki kontrolü RLS'te (bkz.
+          // ModerationScreen'in dosya başı doc'u), bu SADECE giriş
+          // noktasını gizliyor.
+          if (profile != null && profile.id == myUserId && profile.isModerator)
+            IconButton(
+              icon: const Icon(Icons.shield_outlined),
+              tooltip: l10n.moderationTooltip,
+              onPressed: () => context.push('/moderation'),
+            ),
+        ],
       ),
       body: state.isLoadingProfile && profile == null
           ? const Center(child: CircularProgressIndicator())

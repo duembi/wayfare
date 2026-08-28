@@ -160,5 +160,18 @@
   "profileFollowButton": "Takip et",
   "profileUnfollowButton": "Takibi bırak",
   "feedTitle": "Akış",
-  "feedEmptyHint": "Henüz kimseyi takip etmiyorsun ya da takip ettiklerin hiç rota paylaşmadı"
+  "feedEmptyHint": "Henüz kimseyi takip etmiyorsun ya da takip ettiklerin hiç rota paylaşmadı",
+  "moderationTooltip": "Moderasyon kuyruğu",
+  "moderationTitle": "Moderasyon kuyruğu",
+  "moderationEmptyHint": "Kuyrukta rapor yok",
+  "moderationOverdueBadge": "SÜRESİ GEÇTİ",
+  "moderationSystemReporter": "sistem (otomatik tarama)",
+  "moderationTargetTypeRoute": "Rota",
+  "moderationTargetTypeComment": "Yorum",
+  "moderationTargetTypeUser": "Kullanıcı",
+  "moderationStatusPending": "Bekliyor",
+  "moderationStatusReviewed": "İncelendi",
+  "moderationStatusActioned": "İşlem alındı",
+  "moderationMarkReviewedButton": "İncelendi işaretle",
+  "moderationMarkActionedButton": "İşlem alındı işaretle"
 }

@@ -151,5 +151,18 @@
   "profileFollowButton": "Follow",
   "profileUnfollowButton": "Unfollow",
   "feedTitle": "Feed",
-  "feedEmptyHint": "You're not following anyone yet, or they haven't shared a route"
+  "feedEmptyHint": "You're not following anyone yet, or they haven't shared a route",
+  "moderationTooltip": "Moderation queue",
+  "moderationTitle": "Moderation queue",
+  "moderationEmptyHint": "No reports in the queue",
+  "moderationOverdueBadge": "OVERDUE",
+  "moderationSystemReporter": "system (automated scan)",
+  "moderationTargetTypeRoute": "Route",
+  "moderationTargetTypeComment": "Comment",
+  "moderationTargetTypeUser": "User",
+  "moderationStatusPending": "Pending",
+  "moderationStatusReviewed": "Reviewed",
+  "moderationStatusActioned": "Actioned",
+  "moderationMarkReviewedButton": "Mark reviewed",
+  "moderationMarkActionedButton": "Mark actioned"
 }

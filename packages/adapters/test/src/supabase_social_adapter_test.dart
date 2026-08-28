@@ -17,6 +17,18 @@ const _anonKey =
     'eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.'
     'CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
 
+// Faz 4, Sprint 4.4 — SADECE `_promoteToModerator` yardımcısında
+// kullanılır: bir kullanıcıyı moderatöre yükseltmenin GERÇEK yolu artık
+// SADECE `service_role` (RLS'i bypass eden) — bkz.
+// `0014_moderation.sql`'in "authenticated'ın role sütununu değiştirme
+// yetkisi KASITLI olarak yok" notu. Yerel dev sabit demo anahtarı,
+// `_anonKey` ile AYNI gerekçeyle (üretimde asla kullanılmaz).
+const _serviceRoleKey =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'
+    'eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIs'
+    'ImV4cCI6MTk4MzgxMjk5Nn0.'
+    'EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
+
 void main() {
   late SupabaseClient aliceClient;
   late SupabaseClient bobClient;
@@ -56,6 +68,18 @@ void main() {
         .select()
         .single();
     return row['id'] as String;
+  }
+
+  /// [userId]'yi `role = 'moderator'` yapar — `service_role` anahtarıyla
+  /// AYRI, geçici bir istemci üzerinden (RLS/grant'ı bypass eder, bkz.
+  /// dosya başındaki `_serviceRoleKey` doc'u).
+  Future<void> promoteToModerator(String userId) async {
+    final adminClient = SupabaseClient(_url, _serviceRoleKey);
+    await adminClient
+        .from('profiles')
+        .update({'role': 'moderator'})
+        .eq('id', userId);
+    await adminClient.dispose();
   }
 
   setUp(() async {
@@ -247,6 +271,55 @@ void main() {
 
       final followResult = await aliceSocial.followUser(userId: bobId);
       expect(followResult.failureOrNull, isA<SocialActionNotAllowed>());
+    },
+  );
+
+  test(
+    'moderasyon: listReports/updateReportStatus döngüsü, sıradan '
+    'kullanıcı durumu GÜNCELLEYEMİYOR (Faz 4, Sprint 4.4)',
+    () async {
+      final bobId = bobClient.auth.currentUser!.id;
+      final bobRouteId = await createRoute(
+        bobClient,
+        title: 'Moderasyon testi',
+      );
+
+      final reportResult = await aliceSocial.reportContent(
+        targetType: ReportTargetType.route,
+        targetId: bobRouteId,
+        reason: 'uygunsuz içerik',
+      );
+      expect(reportResult.isOk, isTrue);
+
+      await promoteToModerator(bobId);
+      final bobList = await bobSocial.listReports();
+      expect(bobList.isOk, isTrue);
+      final report = bobList.valueOrNull!.firstWhere(
+        (r) => r.targetId == bobRouteId,
+      );
+      expect(report.status, ReportStatus.pending);
+      expect(report.isOverdue, isFalse);
+
+      // Alice (raporu açan kendisi DAHİL, moderatör olmadığı sürece)
+      // durumu güncelleyemiyor.
+      final aliceUpdate = await aliceSocial.updateReportStatus(
+        reportId: report.id,
+        status: ReportStatus.actioned,
+      );
+      expect(aliceUpdate.failureOrNull, isA<SocialActionNotAllowed>());
+
+      // Bob (artık moderatör) günceller.
+      final bobUpdate = await bobSocial.updateReportStatus(
+        reportId: report.id,
+        status: ReportStatus.reviewed,
+      );
+      expect(bobUpdate.isOk, isTrue);
+
+      final afterUpdate = await bobSocial.listReports();
+      final updatedReport = afterUpdate.valueOrNull!.firstWhere(
+        (r) => r.id == report.id,
+      );
+      expect(updatedReport.status, ReportStatus.reviewed);
     },
   );
 }

@@ -279,6 +279,16 @@ final class _FakeSocialPort implements SocialPort {
   Future<Result<bool, SocialFailure>> isFollowing({
     required String userId,
   }) async => Ok(following);
+
+  @override
+  Future<Result<List<ModeratorReport>, SocialFailure>> listReports() async =>
+      const Ok([]);
+
+  @override
+  Future<Result<void, SocialFailure>> updateReportStatus({
+    required String reportId,
+    required ReportStatus status,
+  }) async => const Ok(null);
 }
 
 /// Sabit bir profil döndüren sahte port — `ProfileScreen`'i (Sprint 2.3)
@@ -340,6 +350,7 @@ void main() {
                   avatarUrl: null,
                   followerCount: 0,
                   followingCount: 0,
+                  isModerator: false,
                 ),
           ),
         ),
@@ -644,6 +655,58 @@ void main() {
   );
 
   testWidgets(
+    'moderatör OLMAYAN kendi profilinde moderasyon ikonu görünmez '
+    '(Faz 4, Sprint 4.4)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      // Varsayılan profil isModerator: false — ikon HİÇ görünmemeli.
+      await tester.pumpWidget(await buildAuthenticatedApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.shield_outlined), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'moderatör kendi profilinde moderasyon ikonu görünür ve kuyruğu '
+    'açar (Faz 4, Sprint 4.4)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          profile: const Profile(
+            id: 'test-user',
+            username: 'test_user',
+            displayName: 'Test User',
+            avatarUrl: null,
+            followerCount: 0,
+            followingCount: 0,
+            isModerator: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.shield_outlined), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.shield_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Moderasyon kuyruğu'), findsWidgets);
+      expect(find.text('Kuyrukta rapor yok'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'başkasının profilinde takip et düğmesine dokunmak takibe geçer, '
     'takipçi sayısı artar (Faz 4, Sprint 4.1)',
     (tester) async {
@@ -666,6 +729,7 @@ void main() {
             avatarUrl: null,
             followerCount: 0,
             followingCount: 0,
+            isModerator: false,
           ),
         ),
       );

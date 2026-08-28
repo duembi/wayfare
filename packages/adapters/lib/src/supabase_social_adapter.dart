@@ -186,6 +186,73 @@ final class SupabaseSocialAdapter implements SocialPort {
     });
   }
 
+  @override
+  Future<Result<List<ModeratorReport>, SocialFailure>> listReports() {
+    return _guard(() async {
+      final rows = await _client
+          .from('reports')
+          .select(
+            'id, target_type, target_id, reason, status, is_overdue, '
+            'created_at, profiles(username)',
+          )
+          .order('is_overdue', ascending: false)
+          .order('created_at');
+
+      return Ok([for (final row in rows) _toModeratorReport(row)]);
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> updateReportStatus({
+    required String reportId,
+    required ReportStatus status,
+  }) {
+    return _guard(() async {
+      // `reports_update_moderator`'ın USING'i, moderatör OLMAYAN biri
+      // için satırı görünmez kılar — bu durumda PostgREST'in kendisi
+      // 42501 FIRLATMAZ, sessizce 0 satır günceller (RLS+UPDATE'in
+      // bilinen bir tuzağı, `starRoute`/`followUser`'daki INSERT-zamanlı
+      // reddin AKSİNE). `.select()` ile GERÇEKTEN kaç satır etkilendiğini
+      // görüp 0 ise KENDİMİZ [SocialActionNotAllowed] üretiyoruz.
+      final rows = await _client
+          .from('reports')
+          .update({'status': status.name})
+          .eq('id', reportId)
+          .select('id');
+
+      if (rows.isEmpty) return const Err(SocialActionNotAllowed());
+      return const Ok(null);
+    });
+  }
+
+  ModeratorReport _toModeratorReport(Map<String, dynamic> row) {
+    final reporterProfile = row['profiles'] as Map<String, dynamic>?;
+    return ModeratorReport(
+      id: row['id'] as String,
+      reporterUsername: reporterProfile?['username'] as String?,
+      targetType: _targetTypeFromDb(row['target_type'] as String),
+      targetId: row['target_id'] as String,
+      reason: row['reason'] as String,
+      status: _reportStatusFromDb(row['status'] as String),
+      isOverdue: row['is_overdue'] as bool,
+      createdAt: DateTime.parse(row['created_at'] as String),
+    );
+  }
+
+  ReportTargetType _targetTypeFromDb(String value) => switch (value) {
+    'route' => ReportTargetType.route,
+    'comment' => ReportTargetType.comment,
+    'user' => ReportTargetType.user,
+    _ => throw ArgumentError('Bilinmeyen report target_type: $value'),
+  };
+
+  ReportStatus _reportStatusFromDb(String value) => switch (value) {
+    'pending' => ReportStatus.pending,
+    'reviewed' => ReportStatus.reviewed,
+    'actioned' => ReportStatus.actioned,
+    _ => throw ArgumentError('Bilinmeyen report status: $value'),
+  };
+
   RouteComment _toComment(Map<String, dynamic> row) {
     final profile = row['profiles'] as Map<String, dynamic>?;
     final createdAt = DateTime.parse(row['created_at'] as String);

@@ -337,3 +337,29 @@
       önce Storage, sonra DB satırı) — sorun SADECE rota-seviyesi cascade
       senaryosunda. Rota silme özelliği eklenince BU İŞ de birlikte ele
       alınmalı.
+
+## Faz 4, Sprint 4.4 — moderasyon, bilerek kapsam dışı bırakılanlar
+
+- [ ] **Basit kötü-kelime taraması ML/AI değil** — `contains_banned_word()`
+      (bkz. `0014_moderation.sql`) sentetik, üç kelimelik bir örnek liste
+      kullanıyor (spec'in kendi kısıtı: "otomatik tarama minimal
+      başlasın, gerçek ihtiyaç görülmeden büyütülmesin"). Gerçek bir
+      profanity sözlüğü/ML sınıflandırıcısı ayrı, daha kapsamlı bir iş.
+- [ ] **Moderatör atama/kaldırma için bir admin aracı yok** — `profiles.
+      role`'ü SADECE `service_role` değiştirebiliyor (bkz. aşağıdaki
+      güvenlik notu), ama bunu yapacak bir UI/CLI YOK — şu an SADECE
+      doğrudan bir SQL/Supabase Studio işlemiyle mümkün. İlk moderatörün
+      nasıl atanacağı Emre'nin kendi kararı, koda bağlı değil.
+- [x] ~~[KRİTİK — güvenlik, ele alındı] `profiles.role` sütunu eklenince,
+      `0002_profiles.sql`'in tablo-geneli `grant update` + `profiles_
+      update_own` RLS'i BİRLEŞİNCE herhangi bir kullanıcı KENDİ rolünü
+      'moderator'a yükseltebilirdi~~ — GERÇEK bir test yazılıp
+      (`0002...`'in orijinal grant'ıyla) DOĞRULANDIKTAN sonra düzeltildi:
+      tablo-geneli UPDATE grant'ı geri alınıp SADECE `display_name`/
+      `avatar_url` sütunlarına yeniden verildi, `role` artık SADECE
+      `service_role`'ün (RLS'i bypass eden) erişimine açık. Ayrıca
+      `service_role`'ün BYPASS RLS özelliğinin TABLO SEVİYESİ grant'ları
+      ATLAMADIĞI (bu projede daha önce hiçbir tabloda `service_role`'e
+      açık grant verilmemişti) canlı test edilerek keşfedildi —
+      `service_role`'e `profiles.role` için açık bir grant eklenmesi
+      GEREKTİ.

@@ -70,4 +70,20 @@ abstract interface class SocialPort {
 
   /// Giriş yapmış kullanıcının [userId]'yi takip edip etmediğini döner.
   Future<Result<bool, SocialFailure>> isFollowing({required String userId});
+
+  /// Moderasyon kuyruğunu döner — SADECE `profiles.role == 'moderator'`
+  /// olan kullanıcılar için anlamlı sonuç verir (Faz 4, Sprint 4.4);
+  /// `reports_select_moderator` RLS'i (bkz. `0014_moderation.sql`)
+  /// başkası için zaten boş/kısıtlı bir sonuç döner, bu metot ekstra bir
+  /// yetki kontrolü YAPMIYOR — çağıran taraf (`ModerationScreen`) zaten
+  /// `Profile.isModerator` ile giriş noktasını gizliyor.
+  Future<Result<List<ModeratorReport>, SocialFailure>> listReports();
+
+  /// Bir raporun moderasyon durumunu günceller — SADECE moderatörler
+  /// çağırabilir (`reports_update_moderator` RLS reddi
+  /// [SocialActionNotAllowed] olarak döner).
+  Future<Result<void, SocialFailure>> updateReportStatus({
+    required String reportId,
+    required ReportStatus status,
+  });
 }

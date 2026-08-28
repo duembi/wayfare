@@ -10,6 +10,7 @@ import 'package:routes/features/feed/presentation/feed_screen.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/location/presentation/location_permission_screen.dart';
 import 'package:routes/features/map/presentation/map_screen.dart';
+import 'package:routes/features/moderation/presentation/moderation_screen.dart';
 import 'package:routes/features/navigation/presentation/navigation_screen.dart';
 import 'package:routes/features/profile/presentation/profile_screen.dart';
 import 'package:routes/features/route_detail/presentation/route_detail_screen.dart';
@@ -22,6 +23,7 @@ const _homePath = '/';
 const _routeEditorPath = '/route-editor';
 const _discoveryPath = '/discover';
 const _feedPath = '/feed';
+const _moderationPath = '/moderation';
 const _routeDetailPath = '/route';
 const _profilePath = '/profile';
 const _navigationPath = '/navigation';
@@ -77,6 +79,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: _feedPath,
         builder: (context, state) => const FeedScreen(),
+      ),
+      // Faz 4, Sprint 4.4 — yetki kontrolü tamamen RLS'te (bkz.
+      // ModerationScreen'in dosya başı doc'u), burada AYRICA bir guard
+      // yok — ProfileScreen zaten girişi SADECE Profile.isModerator iken
+      // gösteriyor.
+      GoRoute(
+        path: _moderationPath,
+        builder: (context, state) => const ModerationScreen(),
       ),
       GoRoute(
         path: '$_routeDetailPath/:id',
