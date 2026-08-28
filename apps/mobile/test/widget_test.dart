@@ -235,6 +235,21 @@ final class _FakeProfilePort implements ProfilePort {
     );
     return const Ok(null);
   }
+
+  @override
+  Future<Result<String, ProfileFailure>> uploadAvatar({
+    required List<int> bytes,
+    required String fileExtension,
+  }) async {
+    const fakeUrl = 'https://example.test/avatar.jpg';
+    _profile = Profile(
+      id: _profile.id,
+      username: _profile.username,
+      displayName: _profile.displayName,
+      avatarUrl: fakeUrl,
+    );
+    return const Ok(fakeUrl);
+  }
 }
 
 void main() {

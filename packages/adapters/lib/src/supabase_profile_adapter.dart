@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:core/core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -59,4 +60,59 @@ final class SupabaseProfileAdapter implements ProfilePort {
       return Err(UnknownProfileFailure(e.toString()));
     }
   }
+
+  @override
+  Future<Result<String, ProfileFailure>> uploadAvatar({
+    required List<int> bytes,
+    required String fileExtension,
+  }) async {
+    try {
+      final userId = _client.auth.currentUser!.id;
+      // Sabit dosya adı (`avatar.{ext}`, kimlik/rastgele isim DEĞİL) —
+      // bkz. `0009_avatar_storage.sql`'in dosya başı doc'u: bir sonraki
+      // yükleme `upsert: true` ile ÜZERİNE yazsın diye, storage'da eski
+      // dosyalar birikmesin.
+      final path = '$userId/avatar.$fileExtension';
+      await _client.storage
+          .from('avatars')
+          .uploadBinary(
+            path,
+            Uint8List.fromList(bytes),
+            fileOptions: FileOptions(
+              upsert: true,
+              contentType: _contentTypeFor(fileExtension),
+            ),
+          );
+
+      // `getPublicUrl` sabit bir URL döner (dosya adı DEĞİŞMEDİ, sadece
+      // içeriği) — CDN/tarayıcı önbelleği eskiyi göstermeye devam
+      // edebilir, bu yüzden bir cache-buster query param eklenir (görünen
+      // URL'i, dolayısıyla `NetworkImage`'ın önbellek anahtarını
+      // değiştirir).
+      final publicUrl = _client.storage.from('avatars').getPublicUrl(path);
+      final cacheBustedUrl =
+          '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
+
+      await _client
+          .from('profiles')
+          .update({'avatar_url': cacheBustedUrl})
+          .eq('id', userId);
+
+      return Ok(cacheBustedUrl);
+    } on StorageException catch (e) {
+      return Err(UnknownProfileFailure(e.message));
+    } on PostgrestException catch (e) {
+      return Err(UnknownProfileFailure(e.message));
+    } on SocketException {
+      return const Err(ProfileNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownProfileFailure(e.toString()));
+    }
+  }
+
+  String _contentTypeFor(String fileExtension) => switch (fileExtension) {
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+    _ => 'image/jpeg',
+  };
 }

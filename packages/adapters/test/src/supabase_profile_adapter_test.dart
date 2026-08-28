@@ -116,6 +116,36 @@ void main() {
   });
 
   test(
+    "uploadAvatar Storage'a yükler, public URL döner, getProfile bunu "
+    'yansıtır (backlog: "Avatar yükleme yok")',
+    () async {
+      final adapter = SupabaseProfileAdapter(aliceClient);
+      final aliceId = aliceClient.auth.currentUser!.id;
+
+      // Gerçek bir görsel olması gerekmiyor — Storage bucket'ı içerik
+      // doğrulaması yapmıyor (bkz. `0009_avatar_storage.sql`'in
+      // `allowed_mime_types`'ı sadece Content-Type BAŞLIĞINA bakar,
+      // içeriği decode etmez), bu yüzden bayt/uzantı eşleşmesi testin
+      // kendi kapsamı dışında — sadece upload+update akışının GERÇEKTEN
+      // çalıştığı doğrulanıyor.
+      final fakeImageBytes = List<int>.filled(16, 0);
+
+      final uploadResult = await adapter.uploadAvatar(
+        bytes: fakeImageBytes,
+        fileExtension: 'jpg',
+      );
+      expect(uploadResult.isOk, isTrue);
+      final url = uploadResult.valueOrNull!;
+      expect(url, contains(aliceId));
+      expect(url, contains('avatar.jpg'));
+
+      final getResult = await adapter.getProfile(userId: aliceId);
+      expect(getResult.isOk, isTrue);
+      expect(getResult.valueOrNull!.avatarUrl, url);
+    },
+  );
+
+  test(
     'getUserRoutes keyset sayfalama: cursor verilmeden 1. sayfa, '
     "UserRoutesCursor.fromLast ile kurulan cursor'la 2. sayfa — "
     'ikisi birlikte tekrarsız/eksiksiz tüm rotaları kapsar',

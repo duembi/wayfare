@@ -21,7 +21,10 @@ final class Profile {
   /// Görünen ad — girilmediyse `null`.
   final String? displayName;
 
-  /// Profil fotoğrafı URL'i — henüz yüklenmediyse `null` (Supabase Storage
-  /// entegrasyonu Faz 4'te, bkz. docs/01_MIMARI_VE_TEKNOLOJI.md Faz 4).
+  /// Profil fotoğrafı URL'i — hiç yüklenmediyse `null`. `ProfilePort.
+  /// uploadAvatar` ile Supabase Storage'a yüklenir (bkz.
+  /// `0009_avatar_storage.sql`); rota fotoğrafı/videosu için AYRI, daha
+  /// geniş bir Storage entegrasyonu hâlâ Faz 4'te (bkz.
+  /// docs/01_MIMARI_VE_TEKNOLOJI.md Faz 4).
   final String? avatarUrl;
 }

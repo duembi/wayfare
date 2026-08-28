@@ -99,6 +99,7 @@
   "profileEditTooltip": "Edit display name",
   "profileEditDialogTitle": "Edit display name",
   "profileEditNameHint": "Display name",
+  "profileAvatarUploadTooltip": "Change profile photo",
   "discoveryRadiusLabel": "Distance",
   "discoveryRadius5km": "5 km",
   "discoveryRadius15km": "15 km",

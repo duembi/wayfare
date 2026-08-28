@@ -142,4 +142,29 @@ final class ProfileController extends Notifier<ProfileState> {
     }
     return result;
   }
+
+  /// Profil fotoğrafını yükler (backlog: "Avatar yükleme yok") — AYNI
+  /// gerekçeyle sadece kendi profilini görüntülerken çağrılmalı (bkz.
+  /// [saveDisplayName]'in kendi doc'u). Başarılıysa yeni URL'i sunucuya
+  /// tekrar sormadan yerel olarak güncelliyoruz.
+  Future<Result<String, ProfileFailure>> uploadAvatar({
+    required List<int> bytes,
+    required String fileExtension,
+  }) async {
+    final result = await ref
+        .read(profilePortProvider)
+        .uploadAvatar(bytes: bytes, fileExtension: fileExtension);
+    final current = state.profile;
+    if (result.isOk && current != null) {
+      state = state.copyWith(
+        profile: Profile(
+          id: current.id,
+          username: current.username,
+          displayName: current.displayName,
+          avatarUrl: result.valueOrNull,
+        ),
+      );
+    }
+    return result;
+  }
 }

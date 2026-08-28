@@ -236,10 +236,23 @@
 - [x] ~~Profil düzenleme ekranı yok~~ — Sprint 2.4'te çözüldü, `ProfilePort.
       updateProfile` + kendi profilinde düzenle ikonu/diyaloğu eklendi
       (`display_name`, RLS zaten `profiles_update_own` ile korumalıydı).
-- [ ] **Avatar yükleme yok** — `avatar_url` her zaman `null`, `ProfileScreen` bir
-      placeholder ikon gösteriyor. Supabase Storage entegrasyonu
-      docs/01_MIMARI_VE_TEKNOLOJI.md'de Faz 4 kapsamında ("Rota fotoğrafı/videosu +
-      Supabase Storage") — avatar yüklemeyi o zaman aynı altyapıyla ele almak mantıklı.
+- [x] ~~Avatar yükleme yok~~ — çözüldü. Faz 4'e ertelenmişti ("Rota
+      fotoğrafı/videosu + Supabase Storage" ile birlikte ele alınsın diye)
+      ama Storage entegrasyonunun kendisi ufak/izole olduğundan burada
+      ayrıca ele alındı — rota medyası hâlâ Faz 4'ün işi.
+      `0009_avatar_storage.sql`: `avatars` public bucket'ı (5MiB limit,
+      sadece jpeg/png/webp) + `storage.objects` RLS (herkes okur, sadece
+      kendi `{user_id}/` klasörüne yazar/siler). `ProfilePort.uploadAvatar`
+      sabit bir dosya adına (`avatar.{ext}`) `upsert: true` ile yazıp
+      `profiles.avatar_url`'i cache-buster query param'lı public URL'e
+      güncelliyor. `ProfileScreen`'de avatarın üzerine bir kamera rozeti
+      eklendi (SADECE kendi profilinde) — `file_picker`'ın YERLEŞİK
+      `FileType.image`'ı native görsel seçiciyi açıyor (yeni bir paket
+      GEREKMEDİ). Rozetin GÖRSELİ küçük ama dokunma hedefi Material'ın
+      48dp varsayılanında BIRAKILDI (Sprint 2.4'ün "custom
+      minimumSize/constraints override'ı yok" ilkesini bozmamak için).
+      Dart adapter testinde GERÇEK bir upload+profil güncelleme akışı
+      canlı doğrulandı.
 - [x] ~~Profildeki rota listesi sayfalanmıyor~~ — çözüldü.
       `RoutesPort.getUserRoutes` artık `limit`/`cursor` (`UserRoutesCursor`,
       `created_at`+`id`) alıyor. RPC gerekmedi (discover_routes'un aksine

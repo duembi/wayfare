@@ -16,4 +16,17 @@ abstract interface class ProfilePort {
   Future<Result<void, ProfileFailure>> updateProfile({
     required String displayName,
   });
+
+  /// ÇAĞIRANIN kendi profil fotoğrafını yükler/değiştirir (backlog:
+  /// "Avatar yükleme yok") — `avatars` Supabase Storage bucket'ına
+  /// `{userId}/avatar.{fileExtension}` yoluna `upsert` ile yazar (bkz.
+  /// `0009_avatar_storage.sql`, RLS bu yolu ZATEN çağıranın kendi
+  /// kullanıcısına kısıtlıyor), sonra `profiles.avatar_url`'i yeni herkese
+  /// açık URL'e günceller. Başarılıysa yeni URL'i döner — çağıran taraf
+  /// (`ProfileController`) sunucuya tekrar sormadan yerel state'i bununla
+  /// güncelleyebilsin diye.
+  Future<Result<String, ProfileFailure>> uploadAvatar({
+    required List<int> bytes,
+    required String fileExtension,
+  });
 }

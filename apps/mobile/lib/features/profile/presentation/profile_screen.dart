@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:core/core.dart';
 import 'package:design_system/design_system.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/profile/application/profile_providers.dart';
 import 'package:routes/features/profile/application/profile_state.dart';
@@ -48,9 +50,50 @@ final class ProfileScreen extends ConsumerWidget {
               isOwnProfile: profile.id == myUserId,
               onEditPressed: () =>
                   _showEditDialog(context, l10n, controller, profile),
+              onAvatarPressed: () =>
+                  _pickAndUploadAvatar(context, l10n, controller),
               onLoadMoreRoutes: controller.loadMoreRoutes,
             ),
     );
+  }
+
+  /// Backlog: "Avatar yükleme yok" — bir resim dosyası seçtirip
+  /// `ProfileController.uploadAvatar`'a yükletir. `FileType.image`
+  /// verildiğinde `file_picker` platformun kendi görsel seçicisini
+  /// (Photos/Galeri) açar — GPX içe aktarmadaki
+  /// `FileType.custom, allowedExtensions: ['gpx']` deseninden farklı,
+  /// burada `image` zaten yerleşik bir tür (bkz. `FileType` enum'u).
+  Future<void> _pickAndUploadAvatar(
+    BuildContext context,
+    AppLocalizations l10n,
+    ProfileController controller,
+  ) async {
+    final file = await FilePicker.pickFile(type: FileType.image);
+    if (file == null) return;
+    if (!context.mounted) return;
+
+    final bytes = await file.readAsBytes();
+    // Uzantı yoksa (bazı platformlarda `name` uzantısız gelebilir) 'jpg'
+    // varsayılıyor — Content-Type/dosya adı için makul bir varsayılan,
+    // görselin KENDİ baytları değişmiyor.
+    final extension = p
+        .extension(file.name)
+        .replaceFirst('.', '')
+        .toLowerCase();
+    if (!context.mounted) return;
+
+    final result = await controller.uploadAvatar(
+      bytes: bytes,
+      fileExtension: extension.isEmpty ? 'jpg' : extension,
+    );
+    if (!context.mounted) return;
+    if (!result.isOk) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(profileFailureMessage(l10n, result.failureOrNull!)),
+        ),
+      );
+    }
   }
 
   void _showEditDialog(
@@ -110,6 +153,7 @@ final class _ProfileBody extends StatelessWidget {
     required this.l10n,
     required this.isOwnProfile,
     required this.onEditPressed,
+    required this.onAvatarPressed,
     required this.onLoadMoreRoutes,
   });
 
@@ -125,6 +169,10 @@ final class _ProfileBody extends StatelessWidget {
   /// `true` iken kullanılır.
   final VoidCallback onEditPressed;
 
+  /// Backlog: "Avatar yükleme yok" — SADECE [isOwnProfile] `true` iken
+  /// kullanılır, avatar üzerine dokunulduğunda çağrılır.
+  final VoidCallback onAvatarPressed;
+
   /// Backlog: "Profildeki rota listesi sayfalanmıyor" —
   /// `DiscoveryScreen`'in AYNI gerekçeli deseni, bkz.
   /// `ProfileController.loadMoreRoutes`.
@@ -137,14 +185,43 @@ final class _ProfileBody extends StatelessWidget {
       children: [
         Row(
           children: [
-            CircleAvatar(
-              radius: 32,
-              backgroundImage: profile.avatarUrl != null
-                  ? NetworkImage(profile.avatarUrl!)
-                  : null,
-              child: profile.avatarUrl == null
-                  ? const Icon(Icons.person, size: 32)
-                  : null,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CircleAvatar(
+                  radius: 32,
+                  backgroundImage: profile.avatarUrl != null
+                      ? NetworkImage(profile.avatarUrl!)
+                      : null,
+                  child: profile.avatarUrl == null
+                      ? const Icon(Icons.person, size: 32)
+                      : null,
+                ),
+                if (isOwnProfile)
+                  Positioned(
+                    // `IconButton`'ın Material VARSAYILAN 48dp dokunma
+                    // hedefi BİLEREK küçültülmedi (Sprint 2.4'ün "hiçbir
+                    // yerde custom minimumSize/constraints override'ı yok"
+                    // ilkesi, bkz. CLAUDE.md §... erişilebilirlik denetimi)
+                    // — görsel rozet küçük olsun diye burada bir istisna
+                    // açmak, o denetimde doğrulanan siteye-geneli garantiyi
+                    // bozardı. Konumlandırma bu yüzden -12 (yarım buton
+                    // taşması) yerine dokunma hedefinin TAMAMININ avatarın
+                    // dışına, örtüşmeden oturacağı şekilde ayarlandı.
+                    right: -16,
+                    bottom: -16,
+                    child: Material(
+                      color: Theme.of(context).colorScheme.primary,
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        icon: const Icon(Icons.camera_alt, size: 20),
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        tooltip: l10n.profileAvatarUploadTooltip,
+                        onPressed: onAvatarPressed,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: WfSpacing.md),
             Expanded(
