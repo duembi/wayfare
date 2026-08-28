@@ -209,6 +209,29 @@ final class _FakeSocialPort implements SocialPort {
   Future<Result<void, SocialFailure>> unblockUser({
     required String userId,
   }) async => const Ok(null);
+
+  bool following = false;
+
+  @override
+  Future<Result<void, SocialFailure>> followUser({
+    required String userId,
+  }) async {
+    following = true;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> unfollowUser({
+    required String userId,
+  }) async {
+    following = false;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<bool, SocialFailure>> isFollowing({
+    required String userId,
+  }) async => Ok(following);
 }
 
 /// Sabit bir profil döndüren sahte port — `ProfileScreen`'i (Sprint 2.3)
@@ -227,12 +250,7 @@ final class _FakeProfilePort implements ProfilePort {
   Future<Result<void, ProfileFailure>> updateProfile({
     required String displayName,
   }) async {
-    _profile = Profile(
-      id: _profile.id,
-      username: _profile.username,
-      displayName: displayName,
-      avatarUrl: _profile.avatarUrl,
-    );
+    _profile = _profile.copyWith(displayName: displayName);
     return const Ok(null);
   }
 
@@ -242,12 +260,7 @@ final class _FakeProfilePort implements ProfilePort {
     required String fileExtension,
   }) async {
     const fakeUrl = 'https://example.test/avatar.jpg';
-    _profile = Profile(
-      id: _profile.id,
-      username: _profile.username,
-      displayName: _profile.displayName,
-      avatarUrl: fakeUrl,
-    );
+    _profile = _profile.copyWith(avatarUrl: fakeUrl);
     return const Ok(fakeUrl);
   }
 }
@@ -278,6 +291,8 @@ void main() {
                   username: 'test_user',
                   displayName: 'Test User',
                   avatarUrl: null,
+                  followerCount: 0,
+                  followingCount: 0,
                 ),
           ),
         ),
@@ -483,6 +498,57 @@ void main() {
 
       expect(find.text('Yeni İsim'), findsWidgets);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'başkasının profilinde takip et düğmesine dokunmak takibe geçer, '
+    'takipçi sayısı artar (Faz 4, Sprint 4.1)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      // `_FakeProfilePort.getProfile` istenen userId'yi YOKSAYIP her
+      // zaman kurucuya verilen profili döndürüyor (bkz. o sınıfın kendi
+      // basitliği) — bu yüzden "profilim" düğmesiyle açılan ekranın
+      // İÇERİĞİ, id'si signed-in kullanıcıdan (`_fakeUser.id`) FARKLI bir
+      // profil olunca `isOwnProfile` GERÇEKTEN false hesaplanıyor, ayrı
+      // bir "/profile/:id" navigasyon yolu kurmaya gerek kalmadan takip
+      // butonunu test edebiliyoruz.
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          profile: const Profile(
+            id: 'someone-else-id',
+            username: 'someone_else',
+            displayName: 'Someone Else',
+            avatarUrl: null,
+            followerCount: 0,
+            followingCount: 0,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      // Başkasının profili olduğu için düzenle ikonu YOK, takip düğmesi VAR.
+      expect(find.byIcon(Icons.edit), findsNothing);
+      expect(find.text('0 takipçi'), findsOneWidget);
+      expect(find.text('Takip et'), findsOneWidget);
+
+      await tester.tap(find.text('Takip et'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Takibi bırak'), findsOneWidget);
+      expect(find.text('1 takipçi'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Takibi bırak'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Takip et'), findsOneWidget);
+      expect(find.text('0 takipçi'), findsOneWidget);
     },
   );
 

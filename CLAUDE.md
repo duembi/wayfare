@@ -355,8 +355,8 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 ## 11. Mevcut durum
 
 ```
-FAZ:          2 TAMAMEN KAPALI (Sprint 2.1-2.4) — Faz 3 (Navigasyon)
-              BAŞLADI, sadece Sprint 3.1'in test edilebilir çekirdeği
+FAZ:          2 ve 3 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4
+              (Sosyal graf) BAŞLADI, Sprint 4.1 (takip/takipçi) bitti
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -554,6 +554,39 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               sırayla merge edildi (birbirleriyle dosya çakışması yok);
               format/analyze/tam CI test seti her adımda ve son halde
               yeşil.
+              [2026-08-28] Backlog'daki kod ile kapatılabilecek 7 madde
+              tamamlandı: (a) NavRerouting'in 10sn eşiği artık
+              NavigationController'a enjekte edilen bir fake-clock ile
+              organik olarak test ediliyor; (b) onRouteFraction
+              nokta-bazlıdan mesafe-ağırlıklıya çevrildi; (c) CI'ya
+              grep-tabanlı hardcoded string kontrolü eklendi
+              (scripts/check_hardcoded_strings.sh); (d) discover_routes
+              LIMIT/OFFSET yerine keyset (hotness+created_at+id cursor,
+              `0007_discover_routes_keyset.sql`) sayfalamaya geçti; (e)
+              getUserRoutes (profil) AYNI keyset desenine geçti; (f)
+              hotness artık gerçek wilson_lower_bound(star_count,
+              view_count) kullanıyor (`0008_route_view_count.sql`, yeni
+              view_count sayacı + increment_route_view RPC'si); (g)
+              avatar yükleme Supabase Storage ile eklendi
+              (`0009_avatar_storage.sql`, file_picker'ın yerleşik
+              FileType.image'ı, yeni paket gerekmedi). Bilerek atlanan
+              3 madde: kişiselleştirme skoru (Faz 4'ün sosyal grafiğine
+              bağımlı), declination telafisi (fiziksel cihaz gerektiriyor),
+              PDR/activity recognition (spekülatif, gerçek ihtiyaç yok).
+              Ardından Faz 4 sprint planı çıkarıldı
+              (docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2b, 5 sprint:
+              takip/takipçi → akış+kişiselleştirme → rota medyası →
+              moderasyon → bildirimler) ve Sprint 4.1 (takip/takipçi)
+              uygulandı: `follows` tablosu + RLS (`0010_follows.sql`,
+              route_stars/user_blocks'un AYNI desenleri — unique+check
+              kısıtı, is_blocked_by() ile engellenen birini takip
+              edememe, follower_count/following_count denormalize
+              sayaçları), SocialPort'a followUser/unfollowUser/
+              isFollowing eklendi, ProfileScreen'e optimistic UI ile
+              çalışan bir takip düğmesi + sayaç gösterimi eklendi
+              (RouteDetailController.toggleStar'ın AYNI "anında doldur,
+              geri al" deseni). pgTAP 51 test, core/adapters/mobile
+              tam test seti (core 94, adapters 45, mobile 107) yeşil.
 SON ADR:      0008 (Paddle — B2B işletme paneli faturalandırma)
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten

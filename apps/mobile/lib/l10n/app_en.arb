@@ -128,5 +128,23 @@
         "type": "int"
       }
     }
-  }
+  },
+  "profileFollowerCount": "{count, plural, one{{count} follower} other{{count} followers}}",
+  "@profileFollowerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileFollowingCount": "{count} following",
+  "@profileFollowingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileFollowButton": "Follow",
+  "profileUnfollowButton": "Unfollow"
 }

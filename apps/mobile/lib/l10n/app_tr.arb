@@ -137,5 +137,23 @@
         "type": "int"
       }
     }
-  }
+  },
+  "profileFollowerCount": "{count} takipçi",
+  "@profileFollowerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileFollowingCount": "{count} takip",
+  "@profileFollowingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileFollowButton": "Takip et",
+  "profileUnfollowButton": "Takibi bırak"
 }

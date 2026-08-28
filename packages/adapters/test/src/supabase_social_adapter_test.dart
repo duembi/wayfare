@@ -192,4 +192,61 @@ void main() {
       );
     },
   );
+
+  test(
+    'takip: followUser/unfollowUser/isFollowing döngüsü, sayaçlar '
+    'GERÇEKTEN güncelleniyor (Faz 4, Sprint 4.1)',
+    () async {
+      final bobId = bobClient.auth.currentUser!.id;
+      final aliceId = aliceClient.auth.currentUser!.id;
+      final aliceProfiles = SupabaseProfileAdapter(aliceClient);
+
+      final beforeFollowing = await aliceSocial.isFollowing(userId: bobId);
+      expect(beforeFollowing.valueOrNull, isFalse);
+
+      final followResult = await aliceSocial.followUser(userId: bobId);
+      expect(followResult.isOk, isTrue);
+
+      final afterFollow = await aliceSocial.isFollowing(userId: bobId);
+      expect(afterFollow.valueOrNull, isTrue);
+
+      final bobProfile = await aliceProfiles.getProfile(userId: bobId);
+      expect(bobProfile.valueOrNull!.followerCount, 1);
+      final aliceProfileAfter = await aliceProfiles.getProfile(
+        userId: aliceId,
+      );
+      expect(aliceProfileAfter.valueOrNull!.followingCount, 1);
+
+      final unfollowResult = await aliceSocial.unfollowUser(userId: bobId);
+      expect(unfollowResult.isOk, isTrue);
+
+      final bobProfileAfterUnfollow = await aliceProfiles.getProfile(
+        userId: bobId,
+      );
+      expect(bobProfileAfterUnfollow.valueOrNull!.followerCount, 0);
+    },
+  );
+
+  test(
+    'kendini takip etmeye çalışmak SocialActionNotAllowed döner',
+    () async {
+      final aliceId = aliceClient.auth.currentUser!.id;
+      final result = await aliceSocial.followUser(userId: aliceId);
+      expect(result.failureOrNull, isA<SocialActionNotAllowed>());
+    },
+  );
+
+  test(
+    'engelleyen birini takip etmeye çalışmak SocialActionNotAllowed döner',
+    () async {
+      final aliceId = aliceClient.auth.currentUser!.id;
+      final bobId = bobClient.auth.currentUser!.id;
+
+      final blockResult = await bobSocial.blockUser(userId: aliceId);
+      expect(blockResult.isOk, isTrue);
+
+      final followResult = await aliceSocial.followUser(userId: bobId);
+      expect(followResult.failureOrNull, isA<SocialActionNotAllowed>());
+    },
+  );
 }

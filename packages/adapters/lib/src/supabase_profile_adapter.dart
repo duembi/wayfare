@@ -19,7 +19,10 @@ final class SupabaseProfileAdapter implements ProfilePort {
     try {
       final row = await _client
           .from('profiles')
-          .select('id, username, display_name, avatar_url')
+          .select(
+            'id, username, display_name, avatar_url, follower_count, '
+            'following_count',
+          )
           .eq('id', userId)
           .maybeSingle();
 
@@ -31,6 +34,8 @@ final class SupabaseProfileAdapter implements ProfilePort {
           username: row['username'] as String,
           displayName: row['display_name'] as String?,
           avatarUrl: row['avatar_url'] as String?,
+          followerCount: row['follower_count'] as int,
+          followingCount: row['following_count'] as int,
         ),
       );
     } on PostgrestException catch (e) {

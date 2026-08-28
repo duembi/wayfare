@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/discovery/application/discovery_providers.dart';
 import 'package:routes/features/profile/application/profile_state.dart';
+import 'package:routes/features/route_detail/application/route_detail_providers.dart'
+    show socialPortProvider;
 
 /// [ProfilePort]'un somut implementasyonu.
 final profilePortProvider = Provider<ProfilePort>((ref) {
@@ -41,7 +43,20 @@ final class ProfileController extends Notifier<ProfileState> {
     // henüz mount olmadan senkron `state =` yazmamak için microtask.
     unawaited(Future.microtask(_loadProfile));
     unawaited(Future.microtask(_loadRoutes));
+    unawaited(Future.microtask(_loadFollowStatus));
     return const ProfileState.initial();
+  }
+
+  /// Faz 4, Sprint 4.1 — [userId]'nin çağıran tarafından takip edilip
+  /// edilmediğini yükler. Kendi profilinde de çağrılır (zararsız — sonuç
+  /// hiç okunmuyor, `ProfileScreen` takip butonunu zaten SADECE
+  /// `isOwnProfile == false` iken gösteriyor) — ayrı bir "kendi profilin
+  /// mi" dalı eklemek gereksiz karmaşıklık olurdu.
+  Future<void> _loadFollowStatus() async {
+    final result = await ref
+        .read(socialPortProvider)
+        .isFollowing(userId: userId);
+    state = state.copyWith(isFollowing: result.valueOrNull ?? false);
   }
 
   Future<void> _loadProfile() async {
@@ -131,14 +146,7 @@ final class ProfileController extends Notifier<ProfileState> {
         .updateProfile(displayName: value);
     final current = state.profile;
     if (result.isOk && current != null) {
-      state = state.copyWith(
-        profile: Profile(
-          id: current.id,
-          username: current.username,
-          displayName: value,
-          avatarUrl: current.avatarUrl,
-        ),
-      );
+      state = state.copyWith(profile: current.copyWith(displayName: value));
     }
     return result;
   }
@@ -157,14 +165,50 @@ final class ProfileController extends Notifier<ProfileState> {
     final current = state.profile;
     if (result.isOk && current != null) {
       state = state.copyWith(
-        profile: Profile(
-          id: current.id,
-          username: current.username,
-          displayName: current.displayName,
-          avatarUrl: result.valueOrNull,
-        ),
+        profile: current.copyWith(avatarUrl: result.valueOrNull),
       );
     }
     return result;
+  }
+
+  /// Takip durumunu tersine çevirir — `RouteDetailController.toggleStar`
+  /// (Sprint 2.2) ile AYNI "anında doldur, arka planda gönder, hata
+  /// olursa geri al" deseni (docs/01_MIMARI_VE_TEKNOLOJI.md Prensip 7).
+  /// SADECE başkasının profilini görüntülerken çağrılmalı — kendi
+  /// profilinde bir takip butonu YOK (`ProfileScreen`'in kendi kısıtı).
+  Future<void> toggleFollow() async {
+    final current = state.profile;
+    if (current == null || state.isTogglingFollow) return;
+
+    final wasFollowing = state.isFollowing;
+    final delta = wasFollowing ? -1 : 1;
+    state = state.copyWith(
+      isFollowing: !wasFollowing,
+      isTogglingFollow: true,
+      profile: current.copyWith(
+        followerCount: current.followerCount + delta,
+      ),
+      clearSocialFailure: true,
+    );
+
+    final social = ref.read(socialPortProvider);
+    final result = wasFollowing
+        ? await social.unfollowUser(userId: userId)
+        : await social.followUser(userId: userId);
+
+    state = result.when(
+      ok: (_) => state.copyWith(isTogglingFollow: false),
+      err: (failure) {
+        final revertedProfile = state.profile;
+        return state.copyWith(
+          isFollowing: wasFollowing,
+          isTogglingFollow: false,
+          profile: revertedProfile?.copyWith(
+            followerCount: revertedProfile.followerCount - delta,
+          ),
+          socialFailure: failure,
+        );
+      },
+    );
   }
 }

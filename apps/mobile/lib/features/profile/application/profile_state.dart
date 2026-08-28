@@ -15,6 +15,9 @@ final class ProfileState {
     this.isLoadingMoreRoutes = false,
     this.hasMoreRoutes = true,
     this.routesFailure,
+    this.isFollowing = false,
+    this.isTogglingFollow = false,
+    this.socialFailure,
   });
 
   /// Boş bir profil ekranı — henüz hiçbir şey yüklenmedi.
@@ -26,7 +29,10 @@ final class ProfileState {
       isLoadingRoutes = true,
       isLoadingMoreRoutes = false,
       hasMoreRoutes = true,
-      routesFailure = null;
+      routesFailure = null,
+      isFollowing = false,
+      isTogglingFollow = false,
+      socialFailure = null;
 
   /// Profil bilgisi — yüklenene kadar `null`.
   final Profile? profile;
@@ -58,6 +64,19 @@ final class ProfileState {
   /// Rota listesi yüklenirken oluşan hata, varsa.
   final RoutesFailure? routesFailure;
 
+  /// Faz 4, Sprint 4.1 — çağıranın bu profili takip edip etmediği. Sadece
+  /// başkasının profilinde anlamlı (`ProfileScreen` takip butonunu SADECE
+  /// `isOwnProfile == false` iken gösteriyor), ama kendi profilinde de
+  /// zararsızca yükleniyor (bkz. `ProfileController._loadFollowStatus`).
+  final bool isFollowing;
+
+  /// Bir `followUser`/`unfollowUser` isteği sürüyor mu — `RouteDetailState.
+  /// isTogglingStar`'ın AYNI gerekçeli deseni.
+  final bool isTogglingFollow;
+
+  /// Takip işleminden kaynaklanan hata, varsa.
+  final SocialFailure? socialFailure;
+
   /// Alanları seçici olarak değiştiren bir kopya döner.
   ProfileState copyWith({
     Profile? profile,
@@ -70,6 +89,10 @@ final class ProfileState {
     bool? hasMoreRoutes,
     RoutesFailure? routesFailure,
     bool clearRoutesFailure = false,
+    bool? isFollowing,
+    bool? isTogglingFollow,
+    SocialFailure? socialFailure,
+    bool clearSocialFailure = false,
   }) {
     return ProfileState(
       profile: profile ?? this.profile,
@@ -84,6 +107,11 @@ final class ProfileState {
       routesFailure: clearRoutesFailure
           ? null
           : (routesFailure ?? this.routesFailure),
+      isFollowing: isFollowing ?? this.isFollowing,
+      isTogglingFollow: isTogglingFollow ?? this.isTogglingFollow,
+      socialFailure: clearSocialFailure
+          ? null
+          : (socialFailure ?? this.socialFailure),
     );
   }
 }

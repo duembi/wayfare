@@ -57,4 +57,17 @@ abstract interface class SocialPort {
 
   /// Engeli kaldırır.
   Future<Result<void, SocialFailure>> unblockUser({required String userId});
+
+  /// Verilen kullanıcıyı takip eder (Faz 4, Sprint 4.1) — kendini takip
+  /// etmeye ya da kendisini engelleyen birini takip etmeye çalışmak
+  /// [SocialActionNotAllowed] döner (bkz. `follows_check` kısıtı ve
+  /// `follows_insert_own` politikasının `is_blocked_by` kontrolü,
+  /// `0010_follows.sql`).
+  Future<Result<void, SocialFailure>> followUser({required String userId});
+
+  /// Takipten çıkar.
+  Future<Result<void, SocialFailure>> unfollowUser({required String userId});
+
+  /// Giriş yapmış kullanıcının [userId]'yi takip edip etmediğini döner.
+  Future<Result<bool, SocialFailure>> isFollowing({required String userId});
 }

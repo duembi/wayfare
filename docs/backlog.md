@@ -267,3 +267,21 @@
       `ProfileState.hasMoreRoutes`/`isLoadingMoreRoutes`) —
       `discoverRoutes`'un AYNI deseni. Dart adapter testinde (3 rota
       oluşturup 2 sayfada gerçek cursor'la çekme) canlı doğrulandı.
+
+## Faz 4, Sprint 4.1 — takip/takipçi, bilerek kapsam dışı bırakılanlar
+
+- [ ] **Birini engellemek, ondan önce var olan bir takip ilişkisini
+      OTOMATİK kaldırmıyor** — `follows_insert_own` politikası YENİ bir
+      takip isteğini engelliyor (bkz. `is_blocked_by` kontrolü,
+      `0010_follows.sql`), ama A zaten B'yi takip EDERKEN B, A'yı
+      engellerse mevcut `follows` satırı silinmez. `0006_block_
+      enforcement.sql`'in kendi "sadece YENİ eylemler" kapsamıyla AYNI
+      sınırlama — geriye dönük temizlik (ör. bir trigger'la engelleme
+      anında karşılıklı follows satırlarını silmek) ayrı bir iş, gerçek
+      bir şikayet/veri olmadan eklenmemeli.
+- [ ] **Takipçi/takip edilen LİSTESİ ekranı yok** — `ProfileScreen`
+      sadece SAYIYI (`follower_count`/`following_count`) ve bir takip
+      düğmesi gösteriyor, "kimler takip ediyor" listesi (Instagram'daki
+      gibi tıklanabilir bir liste ekranı) Sprint 4.1'in kapsamı dışında
+      bilerek bırakıldı — `follows_select_all` RLS'i zaten herkese açık
+      olduğundan altyapı hazır, sadece UI eksik.

@@ -11,6 +11,7 @@ import 'package:routes/app/supabase_providers.dart';
 import 'package:routes/features/profile/application/profile_providers.dart';
 import 'package:routes/features/profile/application/profile_state.dart';
 import 'package:routes/features/profile/presentation/profile_failure_l10n.dart';
+import 'package:routes/features/route_detail/presentation/social_failure_l10n.dart';
 import 'package:routes/l10n/app_localizations.dart';
 
 /// Profil ekranı (Sprint 2.3) — profil bilgisi + kullanıcının rotaları.
@@ -33,6 +34,19 @@ final class ProfileScreen extends ConsumerWidget {
     final controller = ref.read(profileControllerProvider(userId).notifier);
     final myUserId = ref.read(authPortProvider).currentUser?.id;
 
+    // Faz 4, Sprint 4.1 — `RouteDetailScreen`'in `socialFailure` dinleme
+    // deseninin AYNISI (bkz. o ekranın kendi `ref.listen` bloğu):
+    // `toggleFollow` optimistic UI ile ÇALIŞIYOR, hata olduğunda state
+    // sessizce geri alınıyor ama kullanıcı BİLGİLENDİRİLMELİ.
+    ref.listen(profileControllerProvider(userId), (previous, next) {
+      final failure = next.socialFailure;
+      if (failure != null && failure != previous?.socialFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(socialFailureMessage(l10n, failure))),
+        );
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: Text(profile?.displayName ?? profile?.username ?? ''),
@@ -53,6 +67,7 @@ final class ProfileScreen extends ConsumerWidget {
               onAvatarPressed: () =>
                   _pickAndUploadAvatar(context, l10n, controller),
               onLoadMoreRoutes: controller.loadMoreRoutes,
+              onFollowPressed: controller.toggleFollow,
             ),
     );
   }
@@ -155,6 +170,7 @@ final class _ProfileBody extends StatelessWidget {
     required this.onEditPressed,
     required this.onAvatarPressed,
     required this.onLoadMoreRoutes,
+    required this.onFollowPressed,
   });
 
   final Profile profile;
@@ -177,6 +193,12 @@ final class _ProfileBody extends StatelessWidget {
   /// `DiscoveryScreen`'in AYNI gerekçeli deseni, bkz.
   /// `ProfileController.loadMoreRoutes`.
   final VoidCallback onLoadMoreRoutes;
+
+  /// Faz 4, Sprint 4.1 — takip et/takipten çık düğmesine dokunulduğunda
+  /// çağrılır. SADECE `isOwnProfile == false` iken gösterilir (kendi
+  /// profilinde takip butonu ANLAMSIZ — kendini takip etmek zaten
+  /// `follows_check` kısıtıyla engelleniyor).
+  final VoidCallback onFollowPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -249,6 +271,35 @@ final class _ProfileBody extends StatelessWidget {
                     '@${profile.username}',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
+                  const SizedBox(height: WfSpacing.sm),
+                  Row(
+                    children: [
+                      Text(
+                        l10n.profileFollowerCount(profile.followerCount),
+                      ),
+                      const SizedBox(width: WfSpacing.md),
+                      Text(
+                        l10n.profileFollowingCount(profile.followingCount),
+                      ),
+                    ],
+                  ),
+                  if (!isOwnProfile) ...[
+                    const SizedBox(height: WfSpacing.sm),
+                    if (state.isFollowing)
+                      WfButton.secondary(
+                        label: l10n.profileUnfollowButton,
+                        onPressed: state.isTogglingFollow
+                            ? null
+                            : onFollowPressed,
+                      )
+                    else
+                      WfButton.primary(
+                        label: l10n.profileFollowButton,
+                        onPressed: state.isTogglingFollow
+                            ? null
+                            : onFollowPressed,
+                      ),
+                  ],
                 ],
               ),
             ),

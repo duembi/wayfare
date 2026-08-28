@@ -150,6 +150,42 @@ final class SupabaseSocialAdapter implements SocialPort {
     });
   }
 
+  @override
+  Future<Result<void, SocialFailure>> followUser({required String userId}) {
+    return _guard(() async {
+      await _client.from('follows').insert({
+        'follower_id': _myUserId,
+        'followed_id': userId,
+      });
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<void, SocialFailure>> unfollowUser({required String userId}) {
+    return _guard(() async {
+      await _client
+          .from('follows')
+          .delete()
+          .eq('follower_id', _myUserId)
+          .eq('followed_id', userId);
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<bool, SocialFailure>> isFollowing({required String userId}) {
+    return _guard(() async {
+      final row = await _client
+          .from('follows')
+          .select('id')
+          .eq('follower_id', _myUserId)
+          .eq('followed_id', userId)
+          .maybeSingle();
+      return Ok(row != null);
+    });
+  }
+
   RouteComment _toComment(Map<String, dynamic> row) {
     final profile = row['profiles'] as Map<String, dynamic>?;
     final createdAt = DateTime.parse(row['created_at'] as String);
