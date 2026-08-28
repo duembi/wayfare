@@ -208,6 +208,13 @@ set local "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
 -- Hotness (Sprint 2.1'de iskeletti — bu sprint gerçek girdi üretiyor)
 -- ============================================================
 
+-- 0008_route_view_count.sql'den beri hotness wilson_lower_bound(star_count,
+-- view_count) kullanıyor — bir yıldız, karşılık gelen bir GÖRÜNTÜLEME
+-- olmadan (view_count=0) Wilson'da anlamlı bir oran üretemez (bkz. o
+-- migration'ın `wilson_lower_bound`'undaki `p_total <= 0 -> 0` case'i),
+-- tam da gerçek bir kullanıcının önce rotayı AÇIP sonra yıldızlamasıyla
+-- eşleşen sıra.
+select public.increment_route_view('bbbbbbbb-0000-0000-0000-000000000001');
 insert into route_stars (route_id, user_id)
 values ('bbbbbbbb-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111');
 
@@ -215,7 +222,8 @@ select public.recompute_route_hotness();
 
 select ok(
   (select hotness from routes where id = 'bbbbbbbb-0000-0000-0000-000000000001') > 0,
-  'recompute_route_hotness(), yıldız alan rotanın hotness''ını sıfırın üstüne çıkarıyor'
+  'recompute_route_hotness(), görüntülenip yıldız alan rotanın hotness''ını '
+  'sıfırın üstüne çıkarıyor'
 );
 
 select * from finish();

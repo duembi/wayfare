@@ -106,15 +106,28 @@
       (takip edilenler, Faz 4) bağımlı — o olmadan yarım bir kişiselleştirme formülü
       kurmak gerçek sinyal taşımaz. Faz 4'ten sonra, gerçek `affinity_score` girdisi
       varken ele alınmalı.
-- [ ] **`hotness`'ın TAM formülü** (`wilson_lower_bound(star_count, view_count) ×
-      time_decay(age_hours)`) hâlâ uygulanmadı — Sprint 2.2'de `hotness DESC,
-      created_at DESC` sıralaması + BASİTLEŞTİRİLMİŞ bir formül canlıya alındı
-      (Hacker News gravity, doğrudan `star_count` üzerinden — bkz.
-      `0005_social_signal.sql`'deki `recompute_route_hotness()`), çünkü
-      `wilson_lower_bound`'un ihtiyaç duyduğu `view_count` (görüntülenme sayısı) hâlâ
-      HİÇ TAKİP EDİLMİYOR. `view_count` eklenmesi kendi başına bir özellik (rota
-      detay ekranı + görüntüleme sayacı) — o eklenince bu fonksiyon Wilson skorunu
-      da içerecek şekilde genişletilmeli.
+- [x] ~~`hotness`'ın TAM formülü (`wilson_lower_bound(star_count, view_count) ×
+      time_decay(age_hours)`) hâlâ uygulanmadı~~ — çözüldü
+      (`0008_route_view_count.sql`). `routes.view_count` sütunu +
+      `increment_route_view(route_id)` RPC'si (sadece YAYINLANMIŞ rotalarda
+      sayar, dedup/rate-limit YOK — gerçek bir kötüye kullanım görülmeden
+      eklenmedi) eklendi; `RouteDetailController._loadDetail` her başarılı
+      detay yüklemesinde bunu fire-and-forget çağırıyor.
+      `wilson_lower_bound(positive, total)` standart Reddit/HN formülüyle
+      SQL fonksiyonu olarak yazıldı (`least()` ile star_count>view_count
+      durumuna karşı korumalı — geriye dönük rotalarda view_count bu
+      migration'dan önce hiç sayılmadığından mümkün). `recompute_route_hotness`
+      artık `wilson_lower_bound(star_count, view_count) / (age_hours+2)^1.5`
+      kullanıyor. pgTAP'ta hem sayaç davranışı hem de "aynı star_count,
+      farklı view_count → farklı hotness" (Sprint 2.2'nin basitleştirilmiş
+      formülünün YAKALAYAMAYACAĞI bir fark) gerçek regresyon testiyle
+      doğrulandı; Dart adapter testinde `recordRouteView`'ın `view_count`'u
+      gerçekten artırdığı canlı doğrulandı.
+      **Kişiselleştirme skoru** (aynı maddenin bir alt parçası,
+      `affinity_score`) HÂLÂ uygulanmadı — bu, sosyal grafiğe (takip
+      edilenler, Faz 4) bağımlı, o olmadan yarım bir formül kurmak gerçek
+      sinyal taşımaz; Faz 4'ten sonra ele alınmalı, bilerek bu oturumun
+      kapsamı dışında bırakıldı.
 - [x] ~~`discover_routes` RPC'sinin sabit 15km arama yarıçapı~~ — Sprint 2.4'te
       çözüldü, `RoutesPort.discoverRoutes`'a `radiusM` parametresi + keşif
       ekranında 5/15/30/50km çip satırı eklendi.

@@ -66,6 +66,16 @@ final class RouteDetailController extends Notifier<RouteDetailState> {
       err: (failure) =>
           state.copyWith(isLoadingDetail: false, detailFailure: failure),
     );
+    // Backlog: "hotness'ın TAM formülü uygulanmadı" — görüntülenme
+    // sayacını besler (bkz. `RoutesPort.recordRouteView`'in kendi doc'u).
+    // Bilerek fire-and-forget: bir görüntüleme sayacının başarısız olması
+    // ekranı ASLA etkilememeli, sonuç hiç okunmuyor. Detay yüklenemediyse
+    // (draft/erişimsiz/ağ hatası) HİÇ çağrılmaz — RPC zaten sadece
+    // yayınlanmış bir rotada bir şey yapar, ama başarısız bir yükleme
+    // sonrası gereksiz bir istek atmamak için burada erken çıkılıyor.
+    if (result.isOk) {
+      unawaited(ref.read(routesPortProvider).recordRouteView(routeId: routeId));
+    }
   }
 
   Future<void> _loadStarStatus() async {

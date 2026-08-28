@@ -52,4 +52,17 @@ abstract interface class RoutesPort {
     int limit = 20,
     UserRoutesCursor? cursor,
   });
+
+  /// Bir rota detay ekranı açıldığında GÖRÜNTÜLENME sayacını artırır —
+  /// backlog: "hotness'ın TAM formülü uygulanmadı", `wilson_lower_bound`
+  /// (bkz. `0008_route_view_count.sql`) girdisi olan `view_count`'u
+  /// besler. Bilinçli olarak BASİT: aynı kullanıcının tekrar açması ayrı
+  /// sayılıyor (dedup/rate-limit yok, gerçek bir kötüye kullanım
+  /// GÖRÜLMEDEN eklenmedi). Sadece YAYINLANMIŞ bir rota için anlamlıdır
+  /// (RPC bunu kendi içinde zaten filtreler) — bu yüzden çağıran taraf
+  /// sonucu genelde İZLEMEZ (fire-and-forget), `Result` sadece test
+  /// edilebilirlik için döner.
+  Future<Result<void, RoutesFailure>> recordRouteView({
+    required String routeId,
+  });
 }

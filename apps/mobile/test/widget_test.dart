@@ -121,6 +121,11 @@ final class _FakeRoutesPort implements RoutesPort {
     int limit = 20,
     UserRoutesCursor? cursor,
   }) async => const Ok([]);
+
+  @override
+  Future<Result<void, RoutesFailure>> recordRouteView({
+    required String routeId,
+  }) async => const Ok(null);
 }
 
 /// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —

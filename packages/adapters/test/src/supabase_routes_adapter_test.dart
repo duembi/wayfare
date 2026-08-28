@@ -189,4 +189,28 @@ void main() {
       }
     },
   );
+
+  test(
+    'recordRouteView view_count sütununu GERÇEKTEN artırır '
+    '(backlog: "hotness\'ın TAM formülü uygulanmadı")',
+    () async {
+      final routeId = await signUpAndCreateRoute(
+        title: 'Görüntülenme testi',
+        mode: 'walk',
+        categories: ['nature'],
+      );
+
+      final result = await adapter.recordRouteView(routeId: routeId);
+      expect(result.isOk, isTrue);
+
+      final row = await client
+          .from('routes')
+          .select('view_count')
+          .eq('id', routeId)
+          .single();
+      expect(row['view_count'], 1);
+
+      await client.from('routes').delete().eq('id', routeId);
+    },
+  );
 }

@@ -133,6 +133,25 @@ final class SupabaseRoutesAdapter implements RoutesPort {
     }
   }
 
+  @override
+  Future<Result<void, RoutesFailure>> recordRouteView({
+    required String routeId,
+  }) async {
+    try {
+      await _client.rpc<void>(
+        'increment_route_view',
+        params: {'p_route_id': routeId},
+      );
+      return const Ok(null);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
   RouteListItem _toListItem(Map<String, dynamic> row) {
     return RouteListItem(
       id: row['id'] as String,
