@@ -118,6 +118,8 @@ final class _FakeRoutesPort implements RoutesPort {
   @override
   Future<Result<List<RouteListItem>, RoutesFailure>> getUserRoutes({
     required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
   }) async => const Ok([]);
 }
 

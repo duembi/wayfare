@@ -1,4 +1,5 @@
 import 'package:adapters/adapters.dart';
+import 'package:core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
@@ -113,4 +114,46 @@ void main() {
       isNot(contains('Bob taslak')),
     );
   });
+
+  test(
+    'getUserRoutes keyset sayfalama: cursor verilmeden 1. sayfa, '
+    "UserRoutesCursor.fromLast ile kurulan cursor'la 2. sayfa — "
+    'ikisi birlikte tekrarsız/eksiksiz tüm rotaları kapsar',
+    () async {
+      await createRoute(bobClient, status: 'published', title: 'Bob 1');
+      await createRoute(bobClient, status: 'published', title: 'Bob 2');
+      await createRoute(bobClient, status: 'published', title: 'Bob 3');
+      final bobId = bobClient.auth.currentUser!.id;
+      final asBob = SupabaseRoutesAdapter(bobClient);
+
+      final page1 = await asBob.getUserRoutes(userId: bobId, limit: 2);
+      expect(page1.isOk, isTrue);
+      final page1Items = page1.valueOrNull!;
+      expect(page1Items.length, 2);
+
+      final page2 = await asBob.getUserRoutes(
+        userId: bobId,
+        limit: 10,
+        cursor: UserRoutesCursor.fromLast(page1Items.last),
+      );
+      expect(page2.isOk, isTrue);
+      final page2Items = page2.valueOrNull!;
+
+      final combinedTitles = {
+        for (final item in page1Items) item.title,
+        for (final item in page2Items) item.title,
+      };
+      expect(combinedTitles, {'Bob 1', 'Bob 2', 'Bob 3'});
+      expect(
+        page1Items
+            .map((r) => r.id)
+            .toSet()
+            .intersection(
+              page2Items.map((r) => r.id).toSet(),
+            ),
+        isEmpty,
+        reason: 'sayfa 1 ve sayfa 2 arasında tekrar OLMAMALI',
+      );
+    },
+  );
 }

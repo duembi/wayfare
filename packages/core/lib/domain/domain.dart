@@ -28,4 +28,5 @@ export 'routing_failure.dart';
 export 'social_failure.dart';
 export 'track_point.dart';
 export 'travel_mode.dart';
+export 'user_routes_cursor.dart';
 export 'waypoint.dart';

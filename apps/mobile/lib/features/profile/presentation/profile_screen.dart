@@ -48,6 +48,7 @@ final class ProfileScreen extends ConsumerWidget {
               isOwnProfile: profile.id == myUserId,
               onEditPressed: () =>
                   _showEditDialog(context, l10n, controller, profile),
+              onLoadMoreRoutes: controller.loadMoreRoutes,
             ),
     );
   }
@@ -109,6 +110,7 @@ final class _ProfileBody extends StatelessWidget {
     required this.l10n,
     required this.isOwnProfile,
     required this.onEditPressed,
+    required this.onLoadMoreRoutes,
   });
 
   final Profile profile;
@@ -122,6 +124,11 @@ final class _ProfileBody extends StatelessWidget {
   /// Düzenleme ikonuna dokunulduğunda çağrılır — sadece [isOwnProfile]
   /// `true` iken kullanılır.
   final VoidCallback onEditPressed;
+
+  /// Backlog: "Profildeki rota listesi sayfalanmıyor" —
+  /// `DiscoveryScreen`'in AYNI gerekçeli deseni, bkz.
+  /// `ProfileController.loadMoreRoutes`.
+  final VoidCallback onLoadMoreRoutes;
 
   @override
   Widget build(BuildContext context) {
@@ -202,6 +209,18 @@ final class _ProfileBody extends StatelessWidget {
             ),
             const SizedBox(height: WfSpacing.sm),
           ],
+        if (state.routes.isNotEmpty && state.hasMoreRoutes)
+          Center(
+            child: state.isLoadingMoreRoutes
+                ? const Padding(
+                    padding: EdgeInsets.all(WfSpacing.md),
+                    child: CircularProgressIndicator(),
+                  )
+                : TextButton(
+                    onPressed: onLoadMoreRoutes,
+                    child: Text(l10n.discoveryLoadMore),
+                  ),
+          ),
       ],
     );
   }

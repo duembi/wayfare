@@ -227,7 +227,14 @@
       placeholder ikon gösteriyor. Supabase Storage entegrasyonu
       docs/01_MIMARI_VE_TEKNOLOJI.md'de Faz 4 kapsamında ("Rota fotoğrafı/videosu +
       Supabase Storage") — avatar yüklemeyi o zaman aynı altyapıyla ele almak mantıklı.
-- [ ] **Profildeki rota listesi sayfalanmıyor** — `RoutesPort.getUserRoutes` tüm
-      sonucu tek seferde döner (`LIMIT` yok). Mevcut veri hacminde sorun değil, çok
-      rota üreten bir kullanıcı ortaya çıkarsa (ör. Faz 5'in AI rota üretimi sonrası)
-      keyset sayfalamaya geçilmeli — `discover_routes`'un aynı gerekçeli notu.
+- [x] ~~Profildeki rota listesi sayfalanmıyor~~ — çözüldü.
+      `RoutesPort.getUserRoutes` artık `limit`/`cursor` (`UserRoutesCursor`,
+      `created_at`+`id`) alıyor. RPC gerekmedi (discover_routes'un aksine
+      `ST_DWithin` gibi bir PostGIS filtresi yok) — PostgREST'in `.or()`'u
+      ile `created_at < x OR (created_at = x AND id < y)` bileşik filtresi
+      kuruldu, `.order('created_at', ...).order('id', ...)` ile determinizm
+      sağlandı. Profil ekranına GERÇEKTEN kullanan bir "daha fazla yükle"
+      düğmesi eklendi (`ProfileController.loadMoreRoutes`,
+      `ProfileState.hasMoreRoutes`/`isLoadingMoreRoutes`) —
+      `discoverRoutes`'un AYNI deseni. Dart adapter testinde (3 rota
+      oluşturup 2 sayfada gerçek cursor'la çekme) canlı doğrulandı.

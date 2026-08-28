@@ -41,7 +41,15 @@ abstract interface class RoutesPort {
   /// yayınlanmışlar (bkz. `routes_select_published_or_own` politikası,
   /// `0003_routes.sql`) — bu metot ayrıca filtre uygulamıyor, sadece
   /// `creator_id`'ye göre sorguluyor.
+  ///
+  /// [cursor] keyset (cursor tabanlı) sayfalama içindir — backlog:
+  /// "Profildeki rota listesi sayfalanmıyor" (`discoverRoutes`'un AYNI
+  /// gerekçeli notu). `null` İLK sayfayı ister; sonraki sayfalar için
+  /// çağıran taraf ÖNCEKİ sonucun SON öğesinden
+  /// `UserRoutesCursor.fromLast` ile kurduğu imleci geçirir.
   Future<Result<List<RouteListItem>, RoutesFailure>> getUserRoutes({
     required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
   });
 }

@@ -91,16 +91,37 @@ final class SupabaseRoutesAdapter implements RoutesPort {
   @override
   Future<Result<List<RouteListItem>, RoutesFailure>> getUserRoutes({
     required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
   }) async {
     try {
-      final rows = await _client
+      var query = _client
           .from('routes')
           .select(
             'id, title, categories, mode, status, length_m, star_count, '
             'comment_count, created_at',
           )
-          .eq('creator_id', userId)
-          .order('created_at', ascending: false);
+          .eq('creator_id', userId);
+
+      if (cursor != null) {
+        // Keyset filtresi — `order by created_at desc, id desc` ile
+        // BİREBİR aynı iki alan. PostgREST'in `.from()` sözdizimi
+        // `(created_at, id) < (x, y)` gibi bir SATIR karşılaştırması
+        // desteklemediğinden (bkz. `discover_routes`'un RPC olmasının
+        // AYNI gerekçesi — burada RPC'ye gerek yok, sadece bileşik filtre
+        // PostgREST'in `.or()`'uyla ifade ediliyor), eşdeğeri
+        // `created_at < x OR (created_at = x AND id < y)` olarak yazılır.
+        final cursorIso = cursor.createdAt.toIso8601String();
+        query = query.or(
+          'created_at.lt.$cursorIso,'
+          'and(created_at.eq.$cursorIso,id.lt.${cursor.id})',
+        );
+      }
+
+      final rows = await query
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .limit(limit);
 
       return Ok([for (final row in rows) _toListItem(row)]);
     } on PostgrestException catch (e) {

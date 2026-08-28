@@ -12,6 +12,8 @@ final class ProfileState {
     this.profileFailure,
     this.routes = const [],
     this.isLoadingRoutes = false,
+    this.isLoadingMoreRoutes = false,
+    this.hasMoreRoutes = true,
     this.routesFailure,
   });
 
@@ -22,6 +24,8 @@ final class ProfileState {
       profileFailure = null,
       routes = const [],
       isLoadingRoutes = true,
+      isLoadingMoreRoutes = false,
+      hasMoreRoutes = true,
       routesFailure = null;
 
   /// Profil bilgisi — yüklenene kadar `null`.
@@ -41,6 +45,16 @@ final class ProfileState {
   /// Rota listesi sürüyor mu.
   final bool isLoadingRoutes;
 
+  /// Backlog: "Profildeki rota listesi sayfalanmıyor" — keyset sayfalamaya
+  /// geçildikten sonra eklenen "daha fazla yükle" isteği sürüyor mu (bkz.
+  /// `ProfileController.loadMoreRoutes`).
+  final bool isLoadingMoreRoutes;
+
+  /// Son sayfanın DOLU gelip gelmediği — `false` ise sunucuda gösterilecek
+  /// başka rota kalmadığı anlamına gelir (bkz. `DiscoveryState.hasMore`'un
+  /// AYNI gerekçeli notu).
+  final bool hasMoreRoutes;
+
   /// Rota listesi yüklenirken oluşan hata, varsa.
   final RoutesFailure? routesFailure;
 
@@ -52,6 +66,8 @@ final class ProfileState {
     bool clearProfileFailure = false,
     List<RouteListItem>? routes,
     bool? isLoadingRoutes,
+    bool? isLoadingMoreRoutes,
+    bool? hasMoreRoutes,
     RoutesFailure? routesFailure,
     bool clearRoutesFailure = false,
   }) {
@@ -63,6 +79,8 @@ final class ProfileState {
           : (profileFailure ?? this.profileFailure),
       routes: routes ?? this.routes,
       isLoadingRoutes: isLoadingRoutes ?? this.isLoadingRoutes,
+      isLoadingMoreRoutes: isLoadingMoreRoutes ?? this.isLoadingMoreRoutes,
+      hasMoreRoutes: hasMoreRoutes ?? this.hasMoreRoutes,
       routesFailure: clearRoutesFailure
           ? null
           : (routesFailure ?? this.routesFailure),

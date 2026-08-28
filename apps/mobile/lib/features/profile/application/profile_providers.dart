@@ -21,6 +21,11 @@ final profileControllerProvider =
       ProfileController.new,
     );
 
+/// Bir sayfada istenen rota sayısı — `DiscoveryController.
+/// kDiscoveryPageSize`'ın AYNI gerekçeli karşılığı, profil rota listesi
+/// için.
+const kProfileRoutesPageSize = 20;
+
 /// Profil ekranının durumunu yönetir: profil bilgisi + rota listesi
 /// paralel yüklenir.
 final class ProfileController extends Notifier<ProfileState> {
@@ -57,15 +62,60 @@ final class ProfileController extends Notifier<ProfileState> {
   Future<void> _loadRoutes() async {
     final result = await ref
         .read(routesPortProvider)
-        .getUserRoutes(userId: userId);
+        .getUserRoutes(
+          userId: userId,
+          // bkz. `DiscoveryController._search`'teki AYNI satırın
+          // gerekçesi — `hasMoreRoutes` hesabı bu sabitle
+          // karşılaştırıyor, port'un varsayılanına sessizce bağımlı
+          // kalmamalı.
+          // ignore: avoid_redundant_argument_values
+          limit: kProfileRoutesPageSize,
+        );
     state = result.when(
       ok: (routes) => state.copyWith(
         routes: routes,
         isLoadingRoutes: false,
+        hasMoreRoutes: routes.length == kProfileRoutesPageSize,
         clearRoutesFailure: true,
       ),
       err: (failure) =>
           state.copyWith(isLoadingRoutes: false, routesFailure: failure),
+    );
+  }
+
+  /// Backlog: "Profildeki rota listesi sayfalanmıyor" —
+  /// `DiscoveryController.loadMore`'un AYNI gerekçeli deseni: mevcut
+  /// [ProfileState.routes]'un SON öğesinden kurulan imleçle bir sonraki
+  /// sayfayı ister ve listeye EKLER.
+  Future<void> loadMoreRoutes() async {
+    if (!state.hasMoreRoutes ||
+        state.isLoadingMoreRoutes ||
+        state.routes.isEmpty) {
+      return;
+    }
+    state = state.copyWith(isLoadingMoreRoutes: true);
+
+    final result = await ref
+        .read(routesPortProvider)
+        .getUserRoutes(
+          userId: userId,
+          // bkz. `_loadRoutes`'taki AYNI satırın gerekçesi.
+          // ignore: avoid_redundant_argument_values
+          limit: kProfileRoutesPageSize,
+          cursor: UserRoutesCursor.fromLast(state.routes.last),
+        );
+
+    state = result.when(
+      ok: (nextPage) => state.copyWith(
+        routes: [...state.routes, ...nextPage],
+        isLoadingMoreRoutes: false,
+        hasMoreRoutes: nextPage.length == kProfileRoutesPageSize,
+        clearRoutesFailure: true,
+      ),
+      err: (failure) => state.copyWith(
+        isLoadingMoreRoutes: false,
+        routesFailure: failure,
+      ),
     );
   }
 
