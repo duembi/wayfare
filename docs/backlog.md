@@ -42,23 +42,45 @@
 
 ## Teknik borç
 
-- [x] ~~`route_editor_controller_test.dart`'ın debounce coalesce testleri
-      GERÇEK GitHub Actions CI'da art arda İKİ KEZ başarısız oldu~~
-      (2026-08-29) — kod okunarak KANITLANABİLİR bir hata bulundu ve
-      düzeltildi: `undo`/`redo`, `deleteWaypoint`, `moveWaypoint` testleri
-      son mutasyondan sonra `settleDebounce`'ı AWAITLEMEDEN bitiyordu, bu
-      da `tearDown()`'ın container'ı dispose etmesinden ÖNCE gerçek bir
-      10ms'lik `Timer`'ın askıda kalmasına yol açıyordu — `settleDebounce`
-      doc'unun ZATEN uyardığı AYNI sınıf yarış (daha önce "Channel was
-      closed" hatasına yol açan). Üç teste de eksik `await
-      settleDebounce(notifier)` eklendi; `settleDebounce`'ın kendi gerçek
-      zaman payı da (30ms → 300ms) yüklü CI runner'ının jitter'ını
-      yutacak şekilde büyütüldü. **KESİN kök neden kanıtlanamadı**
-      (yerelde asla tekrarlanmıyor, gerçek zaman tabanlı bir yarış
-      olduğundan CI dışında doğrulanamaz) — ama düzeltme sonrası gerçek
-      bir CI çalışmasıyla (run 33244107415) main YEŞİLE döndü. Tekrar
-      kırmızı görülürse bu düzeltmenin YETERSİZ kaldığı anlamına gelir,
-      araştırma buradan devam etmeli.
+- [ ] **`route_editor_controller_test.dart`'ın debounce coalesce testleri
+      GERÇEK GitHub Actions CI'da HÂLÂ rastgele başarısız oluyor** —
+      2026-08-29'da iki ayrı düzeltme denendi, İKİSİ DE YETERSİZ kaldı:
+      (1) `undo`/`redo`/`deleteWaypoint`/`moveWaypoint` testlerine eksik
+      `await settleDebounce(notifier)` eklendi (gerçek bir hata —
+      `tearDown()`'dan önce askıda kalan bir `Timer`, dosyanın kendi
+      doc'unun uyardığı sınıftan) — main BİR çalışmada (run 33244107415)
+      yeşile döndü ama SONRAKİ docs-only bir push'ta (33244781439) AYNI
+      "Expected 1, Actual 2" hatası "hızlı ardışık mutasyonlar" testinde
+      TEKRAR çıktı; (2) `settleDebounce`'ın gerçek zaman payı 30ms→300ms
+      büyütüldü — bu da işe yaramadı, BİR SONRAKİ push'ta (33245664796)
+      AYNI test AYNI şekilde yine başarısız oldu. Bu, "CI yavaş, zamanlayıcı
+      geç ateşleniyor" teorisini ZAYIFLATIYOR (300ms, 10ms'lik debounce'un
+      30 katı — yeterli olmalıydı).
+      **Yanlış bir iz de kayda değer:** yerelde `flutter test` (bütün
+      paket) çalıştırılınca bu testin çıktısı 11-16 kez tekrar ediyormuş
+      gibi GÖRÜNDÜ, "gizli bir yerel retry mekanizması sorunu maskeliyor"
+      sanıldı — `--reporter=json` ile bunun YANLIŞ olduğu kanıtlandı:
+      gerçek test sayısı TEK, tekrar eden satırlar sadece compact
+      reporter'ın "şu an çalışan test" satırını yeniden çizmesi (canlı
+      ilerleme göstergesi), gerçek bir yeniden çalıştırma DEĞİL. Yani
+      yerelde GERÇEKTEN hiç tekrarlanmıyor (CPU'yu `yes` ile yapay olarak
+      zorlamak dahil denendi) — sadece CI'da.
+      `Debouncer.call()`/`_afterMutation()`'ın senkron cascade
+      çağrılarda (aralarında `await` YOK) teorik olarak double-fire
+      ETMEMESİ GEREKİYOR — bu tekrar tekrar doğrulandı, mantık hatası
+      bulunamadı.
+      **Önerilen kalıcı çözüm (henüz denenmedi):** bu testleri
+      `package:fake_async` ile deterministik sanal zamana geçirmek —
+      GERÇEK bir `Timer`'a bağımlılığı TAMAMEN ortadan kaldırır. Risk:
+      bu dosyanın testleri GERÇEK bir Drift arka plan isolate'i
+      (`NativeDatabase.createInBackground`) kullanıyor, ve `fake_async`
+      ile GERÇEK isolate mesajlaşması (SendPort/ReceivePort) bilinen
+      şekilde ÇAKIŞIP donabiliyor — dikkatli, dedike bir oturum
+      gerektirir, bu backlog maddesinin kapsamı bilerek bunu YAPMADI.
+      Şimdilik main'de KALICI olarak arada bir kırmızı görülebilir —
+      CI'da bu testte "Expected 1, Actual 2" görürsen bunu ÇÖZÜLMÜŞ
+      SAYMA, `gh run rerun --failed` geçici bir geçiş sağlayabilir ama
+      kalıcı bir düzeltme DEĞİL.
 
 - [x] ~~CI'da hardcoded string kontrolü~~ (Ç6, i18n) — 2. seçenek (grep tabanlı)
       uygulandı: `scripts/check_hardcoded_strings.sh`, CI'nın `quality` job'ına
