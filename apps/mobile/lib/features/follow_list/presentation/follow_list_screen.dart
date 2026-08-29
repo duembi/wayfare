@@ -110,7 +110,11 @@ final class _FollowList extends StatelessWidget {
             child: user.avatarUrl == null ? const Icon(Icons.person) : null,
           ),
           title: Text(user.displayName ?? user.username),
-          subtitle: Text('@${user.username}'),
+          // '@' bir sembol/ayraç, çeviri gerektirmiyor — `ProfileScreen`'in
+          // AYNI '@${username}' deseninin kendisi (o dosyada çok satırlı
+          // yazıldığından grep kontrolünden kaçıyor, bkz.
+          // scripts/check_hardcoded_strings.sh'ın "tek satır" sınırlaması).
+          subtitle: Text('@${user.username}'), // wf-ignore: hardcoded-text
           onTap: () => context.push('/profile/${user.userId}'),
         );
       },
