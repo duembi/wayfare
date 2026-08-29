@@ -742,6 +742,18 @@ SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
 SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               — "Kabul edildi" (2026-08-28, Emre). Sprint 4.5 kodlandı,
               kabul kriteri gerçek Firebase projesi kurulunca doğrulanacak.
+              [2026-08-29] docs/backlog.md'deki dedike oturum bekleyen
+              `route_editor_controller_test.dart` flaky CI kaydı ele
+              alındı: kod okunarak KANITLANABİLİR bir hata bulundu
+              (undo/redo, deleteWaypoint, moveWaypoint testleri son
+              mutasyondan sonra `settleDebounce`'ı awaitlemeden bitiyordu,
+              `tearDown()` container'ı dispose etmeden ÖNCE gerçek bir
+              10ms Timer askıda kalıyordu) ve düzeltildi + settleDebounce
+              payı 30ms→300ms büyütüldü. Kesin kök neden kanıtlanamadı
+              (gerçek zaman tabanlı, yerelde tekrarlanmıyor) ama düzeltme
+              sonrası main gerçek bir CI çalışmasıyla (33244107415)
+              yeşile döndü — tekrar kırmızı görülürse bu yetersiz kalmış
+              demektir, bkz. docs/backlog.md.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
