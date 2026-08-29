@@ -184,5 +184,9 @@
       }
     }
   },
-  "notificationsUnknownActor": "Someone"
+  "notificationsUnknownActor": "Someone",
+  "followListFollowersTitle": "Followers",
+  "followListFollowingTitle": "Following",
+  "followListEmptyFollowers": "No followers yet",
+  "followListEmptyFollowing": "Not following anyone yet"
 }

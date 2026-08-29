@@ -5,6 +5,7 @@ export 'background_location_config.dart';
 export 'background_location_permission_status.dart';
 export 'camera_position.dart';
 export 'discover_routes_cursor.dart';
+export 'followed_user.dart';
 export 'heading.dart';
 export 'lat_lng.dart';
 export 'location_permission_status.dart';

@@ -7,6 +7,8 @@ import 'package:routes/features/auth/presentation/sign_in_screen.dart';
 import 'package:routes/features/auth/presentation/sign_up_screen.dart';
 import 'package:routes/features/discovery/presentation/discovery_screen.dart';
 import 'package:routes/features/feed/presentation/feed_screen.dart';
+import 'package:routes/features/follow_list/application/follow_list_state.dart';
+import 'package:routes/features/follow_list/presentation/follow_list_screen.dart';
 import 'package:routes/features/location/application/location_providers.dart';
 import 'package:routes/features/location/presentation/location_permission_screen.dart';
 import 'package:routes/features/map/presentation/map_screen.dart';
@@ -103,6 +105,27 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '$_profilePath/:id',
         builder: (context, state) =>
             ProfileScreen(userId: state.pathParameters['id']!),
+      ),
+      // Backlog: "Takipçi/takip edilen LİSTESİ ekranı yok" — aynı
+      // `FollowListScreen`, `args.mode` ile hangi listenin gösterileceğini
+      // ayırt ediyor, iki ayrı widget yazmaya gerek kalmadı.
+      GoRoute(
+        path: '$_profilePath/:id/followers',
+        builder: (context, state) => FollowListScreen(
+          args: FollowListArgs(
+            userId: state.pathParameters['id']!,
+            mode: FollowListMode.followers,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '$_profilePath/:id/following',
+        builder: (context, state) => FollowListScreen(
+          args: FollowListArgs(
+            userId: state.pathParameters['id']!,
+            mode: FollowListMode.following,
+          ),
+        ),
       ),
       GoRoute(
         path: _signInPath,

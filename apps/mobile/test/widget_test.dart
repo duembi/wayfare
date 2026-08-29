@@ -308,6 +308,20 @@ final class _FakeSocialPort implements SocialPort {
   }) async => Ok(following);
 
   @override
+  Future<Result<List<FollowedUser>, SocialFailure>> listFollowers({
+    required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  }) async => const Ok([]);
+
+  @override
+  Future<Result<List<FollowedUser>, SocialFailure>> listFollowing({
+    required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  }) async => const Ok([]);
+
+  @override
   Future<Result<List<ModeratorReport>, SocialFailure>> listReports() async =>
       const Ok([]);
 
@@ -783,6 +797,46 @@ void main() {
 
       expect(find.text('Takip et'), findsOneWidget);
       expect(find.text('0 takipçi'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'profildeki takipçi/takip sayısına dokunmak liste ekranını açar '
+    '(backlog: Faz 4, Sprint 4.1 — takipçi/takip edilen listesi)',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(await buildAuthenticatedApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('0 takipçi'));
+      await tester.pumpAndSettle();
+
+      // `_FakeSocialPort.listFollowers` her zaman boş liste döndürüyor
+      // (bkz. o sınıfın kendi basitliği) — bu yüzden boş durum metnini
+      // görmek, ekranın GERÇEKTEN `SocialPort.listFollowers`'ı çağırıp
+      // sonucu render ettiğini kanıtlıyor.
+      expect(find.text('Takipçiler'), findsOneWidget);
+      expect(find.text('Henüz takipçi yok'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // `pageBack()` Material'a özgü bir geri butonu bekliyor —
+      // `_MaterialApp`'in test ortamındaki hedef platformu Cupertino'ya
+      // çözümlenebiliyor, bu yüzden AppBar'ın kendi (platform-bağımsız)
+      // geri butonunu doğrudan `Icons.arrow_back` ile hedefliyoruz.
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('0 takip'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Takip edilenler'), findsOneWidget);
+      expect(find.text('Henüz kimse takip edilmiyor'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 

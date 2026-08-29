@@ -187,6 +187,97 @@ final class SupabaseSocialAdapter implements SocialPort {
   }
 
   @override
+  Future<Result<List<FollowedUser>, SocialFailure>> listFollowers({
+    required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  }) {
+    return _guard(
+      () => _listFollowEdge(
+        // `follows.followed_id = userId` olan satırlar — DİĞER taraf
+        // (`follower_id`) takipçi profilidir, bu yüzden embed
+        // `follows_follower_id_fkey` üzerinden.
+        filterColumn: 'followed_id',
+        filterValue: userId,
+        profileFkey: 'follows_follower_id_fkey',
+        limit: limit,
+        cursor: cursor,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<List<FollowedUser>, SocialFailure>> listFollowing({
+    required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  }) {
+    return _guard(
+      () => _listFollowEdge(
+        // `listFollowers`'ın AYNI gerekçeli aynası: `follower_id = userId`
+        // olan satırlar, DİĞER taraf (`followed_id`) takip edilen profildir.
+        filterColumn: 'follower_id',
+        filterValue: userId,
+        profileFkey: 'follows_followed_id_fkey',
+        limit: limit,
+        cursor: cursor,
+      ),
+    );
+  }
+
+  /// `listFollowers`/`listFollowing`'in ortak sorgusu — `follows` iki ayrı
+  /// FK ile `profiles`'a bağlı olduğundan (`follower_id` VE `followed_id`),
+  /// PostgREST'in embed sözdizimi hangi FK'nin kullanılacağını AÇIKÇA
+  /// belirtmeyi gerektiriyor (`profiles!<fkey adı>(...)`) — belirtilmezse
+  /// "more than one relationship was found" hatası verir (gerçek yerel
+  /// Supabase'e karşı canlı doğrulandı). Keyset sayfalama `getUserRoutes`'un
+  /// AYNI deseni: `order by created_at desc, id desc`, burada `id` ise
+  /// [FollowedUser.followId] — `follows` satırının kendi kimliği, profil
+  /// kimliği DEĞİL.
+  Future<Result<List<FollowedUser>, SocialFailure>> _listFollowEdge({
+    required String filterColumn,
+    required String filterValue,
+    required String profileFkey,
+    required int limit,
+    required UserRoutesCursor? cursor,
+  }) async {
+    var query = _client
+        .from('follows')
+        .select(
+          'id, created_at, '
+          'profiles!$profileFkey(id, username, display_name, avatar_url)',
+        )
+        .eq(filterColumn, filterValue);
+
+    if (cursor != null) {
+      final cursorIso = cursor.createdAt.toIso8601String();
+      query = query.or(
+        'created_at.lt.$cursorIso,'
+        'and(created_at.eq.$cursorIso,id.lt.${cursor.id})',
+      );
+    }
+
+    final rows = await query
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .limit(limit);
+
+    return Ok([for (final row in rows) _toFollowedUser(row)]);
+  }
+
+  FollowedUser _toFollowedUser(Map<String, dynamic> row) {
+    final profile = row['profiles'] as Map<String, dynamic>;
+    return FollowedUser(
+      userId: profile['id'] as String,
+      username: profile['username'] as String,
+      displayName: profile['display_name'] as String?,
+      avatarUrl: profile['avatar_url'] as String?,
+      followId: row['id'] as String,
+      followedAt: DateTime.parse(row['created_at'] as String),
+    );
+  }
+
+  @override
   Future<Result<List<ModeratorReport>, SocialFailure>> listReports() {
     return _guard(() async {
       final rows = await _client

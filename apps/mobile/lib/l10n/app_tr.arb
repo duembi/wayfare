@@ -193,5 +193,9 @@
       }
     }
   },
-  "notificationsUnknownActor": "Biri"
+  "notificationsUnknownActor": "Biri",
+  "followListFollowersTitle": "Takipçiler",
+  "followListFollowingTitle": "Takip edilenler",
+  "followListEmptyFollowers": "Henüz takipçi yok",
+  "followListEmptyFollowing": "Henüz kimse takip edilmiyor"
 }

@@ -295,12 +295,25 @@ final class _ProfileBody extends StatelessWidget {
                   const SizedBox(height: WfSpacing.sm),
                   Row(
                     children: [
-                      Text(
-                        l10n.profileFollowerCount(profile.followerCount),
+                      // Backlog: "Takipçi/takip edilen LİSTESİ ekranı yok" —
+                      // sayı metinleri artık `FollowListScreen`'e gidiyor.
+                      // `InkWell` (Material 48dp dokunma hedefi VARSAYILAN
+                      // — Sprint 2.4'ün "custom minimumSize/constraints
+                      // override'ı yok" ilkesi burada da korunuyor).
+                      InkWell(
+                        onTap: () =>
+                            context.push('/profile/${profile.id}/followers'),
+                        child: Text(
+                          l10n.profileFollowerCount(profile.followerCount),
+                        ),
                       ),
                       const SizedBox(width: WfSpacing.md),
-                      Text(
-                        l10n.profileFollowingCount(profile.followingCount),
+                      InkWell(
+                        onTap: () =>
+                            context.push('/profile/${profile.id}/following'),
+                        child: Text(
+                          l10n.profileFollowingCount(profile.followingCount),
+                        ),
                       ),
                     ],
                   ),

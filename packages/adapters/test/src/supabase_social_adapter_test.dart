@@ -275,6 +275,82 @@ void main() {
   );
 
   test(
+    'listFollowers/listFollowing: doğru tarafı, doğru profil bilgisiyle '
+    'döner (Faz 4, Sprint 4.1 backlog — takipçi/takip edilen listesi)',
+    () async {
+      final aliceId = aliceClient.auth.currentUser!.id;
+      final bobId = bobClient.auth.currentUser!.id;
+      final carolClient = await signedInClient(uniqueEmail('carol'));
+      final carolId = carolClient.auth.currentUser!.id;
+      final carolSocial = SupabaseSocialAdapter(carolClient);
+
+      // alice ve carol, bob'u takip ediyor.
+      expect((await aliceSocial.followUser(userId: bobId)).isOk, isTrue);
+      expect((await carolSocial.followUser(userId: bobId)).isOk, isTrue);
+      // bob, alice'i takip ediyor.
+      expect((await bobSocial.followUser(userId: aliceId)).isOk, isTrue);
+
+      final bobFollowers = await aliceSocial.listFollowers(userId: bobId);
+      expect(bobFollowers.isOk, isTrue);
+      final followerIds = bobFollowers.valueOrNull!
+          .map((f) => f.userId)
+          .toSet();
+      expect(followerIds, {aliceId, carolId});
+
+      final bobFollowing = await aliceSocial.listFollowing(userId: bobId);
+      expect(bobFollowing.isOk, isTrue);
+      final followingIds = bobFollowing.valueOrNull!
+          .map((f) => f.userId)
+          .toSet();
+      expect(followingIds, {aliceId});
+
+      final aliceFollowerRow = bobFollowers.valueOrNull!.firstWhere(
+        (f) => f.userId == aliceId,
+      );
+      expect(aliceFollowerRow.username, isNotEmpty);
+
+      await carolClient.dispose();
+    },
+  );
+
+  test(
+    'listFollowers sayfalanır — UserRoutesCursor.fromFollowedUser ile '
+    'ikinci sayfa ilk sayfayı tekrarlamaz',
+    () async {
+      final bobId = bobClient.auth.currentUser!.id;
+      final followerIds = <String>{};
+      for (var i = 0; i < 3; i++) {
+        final client = await signedInClient(uniqueEmail('follower$i'));
+        final social = SupabaseSocialAdapter(client);
+        followerIds.add(client.auth.currentUser!.id);
+        expect((await social.followUser(userId: bobId)).isOk, isTrue);
+        await client.dispose();
+      }
+
+      final firstPage = await aliceSocial.listFollowers(
+        userId: bobId,
+        limit: 2,
+      );
+      expect(firstPage.isOk, isTrue);
+      expect(firstPage.valueOrNull, hasLength(2));
+
+      final secondPage = await aliceSocial.listFollowers(
+        userId: bobId,
+        limit: 2,
+        cursor: UserRoutesCursor.fromFollowedUser(firstPage.valueOrNull!.last),
+      );
+      expect(secondPage.isOk, isTrue);
+      expect(secondPage.valueOrNull, hasLength(1));
+
+      final allIds = {
+        ...firstPage.valueOrNull!.map((f) => f.userId),
+        ...secondPage.valueOrNull!.map((f) => f.userId),
+      };
+      expect(allIds, followerIds);
+    },
+  );
+
+  test(
     'moderasyon: listReports/updateReportStatus döngüsü, sıradan '
     'kullanıcı durumu GÜNCELLEYEMİYOR (Faz 4, Sprint 4.4)',
     () async {

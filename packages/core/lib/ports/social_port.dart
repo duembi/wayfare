@@ -71,6 +71,26 @@ abstract interface class SocialPort {
   /// Giriş yapmış kullanıcının [userId]'yi takip edip etmediğini döner.
   Future<Result<bool, SocialFailure>> isFollowing({required String userId});
 
+  /// [userId]'yi takip eden kullanıcıları, en yeni takipten en eskiye
+  /// döner (backlog: "Takipçi/takip edilen LİSTESİ ekranı yok").
+  /// `follows_select_all` RLS'i zaten herkese açık — çağıran kimliği
+  /// SADECE görüntülenen [userId]'nin hangi profil olduğunu belirler,
+  /// giriş yapmış kullanıcı için ek bir kısıtlama yok.
+  Future<Result<List<FollowedUser>, SocialFailure>> listFollowers({
+    required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  });
+
+  /// [userId]'nin takip ettiği kullanıcıları, en yeni takipten en eskiye
+  /// döner — `listFollowers`'ın AYNI gerekçeli karşılığı, `follows`'un
+  /// diğer yönü.
+  Future<Result<List<FollowedUser>, SocialFailure>> listFollowing({
+    required String userId,
+    int limit = 20,
+    UserRoutesCursor? cursor,
+  });
+
   /// Moderasyon kuyruğunu döner — SADECE `profiles.role == 'moderator'`
   /// olan kullanıcılar için anlamlı sonuç verir (Faz 4, Sprint 4.4);
   /// `reports_select_moderator` RLS'i (bkz. `0014_moderation.sql`)
