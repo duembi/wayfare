@@ -77,15 +77,20 @@ void main() {
 
   // `_afterMutation` fire-and-forget'tir (üretimde bilerek — mutasyonlar
   // UI'ı bloklamaz). Testte bunu awaitlemek için iki aşama gerekiyor: önce
-  // debounce zamanlayıcısının ateşlenmesi için kısa bir bekleme (10ms
-  // debounce'a göre cömert bir pay), SONRA controller'ın kendi
-  // `pendingWork`'ünü awaitlemek — asıl işin (Valhalla + Drift) gerçekten
-  // bittiğinden rastgele bir toplam süre TAHMİN etmeden emin oluyoruz. İlk
-  // sürüm sadece sabit bir gecikme bekliyordu; bu, `tearDown()`'ın hâlâ
-  // süren bir Drift yazmasıyla yarışıp gerçek bir "Channel was closed"
-  // hatası üretti (canlı testle yakalandı) — bu yüzden artık deterministik.
+  // debounce zamanlayıcısının GERÇEKTEN ateşlenmesini beklemek, SONRA
+  // controller'ın kendi `pendingWork`'ünü awaitlemek — asıl işin (Valhalla +
+  // Drift) gerçekten bittiğinden rastgele bir toplam süre TAHMİN etmeden
+  // emin oluyoruz. İlk sürüm sabit bir gecikme (30ms) bekliyordu — bu,
+  // yüklü/paylaşımlı bir CI runner'ında debounce'un (10ms) GERÇEK zamanda
+  // ateşlenmesi için yetersiz kalabiliyordu (bkz. docs/backlog.md'deki
+  // route_editor_controller_test.dart flakiness kaydı — GERÇEK GitHub
+  // Actions'ta tekrarlayan, yerelde HİÇ tekrarlanmayan bir başarısızlık).
+  // Artık debounce delay'in (10ms) KAT KAT üzerinde, yüklü bir CI
+  // runner'ının olağan jitter'ını yutacak kadar cömert bir sabit pay
+  // (300ms) bekliyor — 30ms önceki değer, gerçek CI'da yetersiz kaldığı
+  // GERÇEKTEN gözlemlendiği için büyütüldü.
   Future<void> settleDebounce(RouteEditorController notifier) async {
-    await Future<void>.delayed(const Duration(milliseconds: 30));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     await notifier.pendingWork;
   }
 
@@ -147,6 +152,12 @@ void main() {
       container.read(routeEditorControllerProvider).waypoints,
       hasLength(1),
     );
+
+    // undo/redo da _afterMutation'ı (dolayısıyla debounce'u) tetikler —
+    // testin kendisi bunu awaitlemeden bitmesi, tearDown()'ın container'ı
+    // dispose etmesinden ÖNCE gerçek bir Timer'ın askıda kalmasına yol
+    // açıyordu (bkz. settleDebounce'ın yukarıdaki doc'u — AYNI sınıf hata).
+    await settleDebounce(notifier);
   });
 
   test("deleteWaypoint doğru waypoint'i kaldırır", () async {
@@ -161,6 +172,7 @@ void main() {
         .first
         .id;
     notifier.deleteWaypoint(targetId);
+    await settleDebounce(notifier);
 
     final remaining = container.read(routeEditorControllerProvider).waypoints;
     expect(remaining, hasLength(1));
@@ -182,6 +194,7 @@ void main() {
       from: const LatLng(latitude: 1, longitude: 1),
       to: const LatLng(latitude: 9, longitude: 9),
     );
+    await settleDebounce(notifier);
 
     final moved = container
         .read(routeEditorControllerProvider)
