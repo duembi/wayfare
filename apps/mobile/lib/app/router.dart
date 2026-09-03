@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:routes/features/ai_drafts/presentation/ai_drafts_screen.dart';
 import 'package:routes/features/auth/application/auth_providers.dart';
 import 'package:routes/features/auth/presentation/sign_in_screen.dart';
 import 'package:routes/features/auth/presentation/sign_up_screen.dart';
@@ -27,6 +28,7 @@ const _routeEditorPath = '/route-editor';
 const _discoveryPath = '/discover';
 const _feedPath = '/feed';
 const _moderationPath = '/moderation';
+const _aiDraftsPath = '/ai-drafts';
 const _notificationsPath = '/notifications';
 const _routeDetailPath = '/route';
 const _profilePath = '/profile';
@@ -91,6 +93,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: _moderationPath,
         builder: (context, state) => const ModerationScreen(),
+      ),
+      // Faz 5, Sprint 5.4'ün tamamlanışı — AYNI desen: yetki kontrolü
+      // tamamen RLS'te, burada AYRICA bir guard yok.
+      GoRoute(
+        path: _aiDraftsPath,
+        builder: (context, state) => const AiDraftsScreen(),
       ),
       GoRoute(
         path: _notificationsPath,

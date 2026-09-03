@@ -70,6 +70,13 @@ final class ProfileScreen extends ConsumerWidget {
               tooltip: l10n.moderationTooltip,
               onPressed: () => context.push('/moderation'),
             ),
+          // Faz 5, Sprint 5.4'ün tamamlanışı — AYNI görünürlük kuralı.
+          if (profile != null && profile.id == myUserId && profile.isModerator)
+            IconButton(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              tooltip: l10n.aiDraftsTooltip,
+              onPressed: () => context.push('/ai-drafts'),
+            ),
         ],
       ),
       body: state.isLoadingProfile && profile == null

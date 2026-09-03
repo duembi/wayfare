@@ -473,15 +473,24 @@
       eklendikten sonra gerçek bir taslağa karşı çalıştırılıp üretilen
       Türkçe metnin kalitesi GÖZLE doğrulanmalı (bkz. ADR-0010 > Doğrulama
       adım 2 — bu tür bir doğrulama otomatikleştirilemez).
-- [ ] **AI taslaklarını incelemek için bir moderatör ekranı (mobil/admin)
-      YOK** — Sprint 5.4'ün planı (`docs/02_PROJE_BASLATMA_PROMPTU.md` >
-      Bölüm 2c) "AI taslakları" listesi/ekranı istiyordu, bu oturumda
-      SADECE backend (DB + Edge Function'lar) tamamlandı — Flutter
-      tarafı, Sprint 4.4'ün moderatör-rolü RLS deseni tekrar kullanılarak
-      AYRI bir iş olarak kalıyor. Şu an için AI taslaklarını onaylamanın
-      TEK yolu `service_role` ile doğrudan `update routes set
-      status='published' where source='ai' and id=...` (elle, Supabase
-      Studio veya psql üzerinden).
+- [x] ~~AI taslaklarını incelemek için bir moderatör ekranı (mobil/admin)
+      YOK~~ — çözüldü. `0021_ai_draft_moderation.sql`: moderatörlere ÖZEL
+      SELECT/UPDATE RLS politikaları (AI taslaklarının sahibi `wayfare_ai`
+      sistem hesabı olduğu için `routes_select_published_or_own`'un HİÇ
+      kapsamadığı bir görünürlük boşluğu — moderatörler bile taslakları
+      GÖREMİYORDU, ŞİMDİ görebiliyor). `apps/mobile/lib/features/ai_drafts/`
+      (`ModerationScreen`'in AYNI deseni) + `RoutesPort.listAiDrafts`/
+      `moderateAiDraft` + `SupabaseRoutesAdapter` implementasyonu +
+      profil ekranına giriş ikonu. GERÇEK bir hata Dart adapter testiyle
+      (`supabase_routes_adapter_ai_drafts_test.dart`) canlı yakalandı:
+      moderatör bir taslağı REDDEDİNCE (`status='removed'`), PostgREST'in
+      `UPDATE...RETURNING`'i güncellenmiş satırı KENDİ SELECT politikasına
+      karşı tekrar kontrol ediyor — `status='draft'` şartı artık
+      uymadığından BOŞ sonuç dönüyor, kod bunu yanlışlıkla "yetkisiz
+      reddedildi" sanıyordu; politika `status in ('draft','removed')`e
+      genişletilerek düzeltildi. pgTAP (`ai_draft_moderation_test.sql`,
+      6 test) + Dart adapter testi (5 test) + widget testi (2 test)
+      hepsi yeşil.
 
 ## Faz 5, Sprint 5.5 — içerik önerisi, bilerek yapılmayanlar
 

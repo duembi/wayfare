@@ -419,6 +419,94 @@ final class SupabaseRoutesAdapter implements RoutesPort {
     }
   }
 
+  @override
+  Future<Result<List<AiDraftRoute>, RoutesFailure>> listAiDrafts() async {
+    try {
+      // `routes_select_ai_draft_moderator` (0021_ai_draft_moderation.sql)
+      // zaten SADECE moderatöre görünür satırları döndürür — moderatör
+      // DEĞİLSE bu sorgu boş liste verir (bir HATA değil), RLS'in
+      // kendisi filtre görevi görüyor, burada ayrı bir `.eq('source',
+      // 'ai')` YETERLİ değil (status='draft' de şart, ama zaten RLS
+      // bunu garanti ediyor — açıklık için burada da tekrarlanıyor).
+      final rows = await _client
+          .from('routes')
+          .select('id, title, description, mode, created_at')
+          .eq('source', 'ai')
+          .eq('status', 'draft')
+          .order('created_at');
+
+      final drafts = <AiDraftRoute>[];
+      for (final row in rows.cast<Map<String, dynamic>>()) {
+        final stopsRows = await _client
+            .from('route_ai_pois')
+            .select('visit_order, pois(name, category)')
+            .eq('route_id', row['id'] as String)
+            .order('visit_order');
+
+        drafts.add(
+          AiDraftRoute(
+            id: row['id'] as String,
+            title: row['title'] as String,
+            description: row['description'] as String?,
+            mode: _modeFromDb(row['mode'] as String),
+            createdAt: DateTime.parse(row['created_at'] as String),
+            stops: [
+              for (final stopRow in stopsRows.cast<Map<String, dynamic>>())
+                AiDraftStop(
+                  name: (stopRow['pois'] as Map<String, dynamic>?)?['name']
+                      as String?,
+                  category:
+                      (stopRow['pois']
+                              as Map<String, dynamic>?)?['category']
+                          as String? ??
+                      '?',
+                  visitOrder: stopRow['visit_order'] as int,
+                ),
+            ],
+          ),
+        );
+      }
+
+      return Ok(drafts);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<void, RoutesFailure>> moderateAiDraft({
+    required String routeId,
+    required bool approve,
+  }) async {
+    try {
+      // `routes_update_ai_draft_moderator`'ın `with check`'i status'u
+      // SADECE bu ikisine izin veriyor — moderatör DEĞİLSE ya da satır
+      // artık 'draft' değilse RLS bu UPDATE'i sessizce SIFIR satır
+      // etkiler (Postgres RLS'in kendi davranışı — hata FIRLATMAZ), bu
+      // yüzden etkilenen satır sayısını KONTROL ediyoruz.
+      final updated = await _client
+          .from('routes')
+          .update({'status': approve ? 'published' : 'removed'})
+          .eq('id', routeId)
+          .select('id');
+
+      if (updated.isEmpty) {
+        return const Err(RouteNotFound());
+      }
+      return const Ok(null);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
   RouteMedia _toRouteMedia(Map<String, dynamic> row) {
     final path = row['storage_path'] as String;
     return RouteMedia(

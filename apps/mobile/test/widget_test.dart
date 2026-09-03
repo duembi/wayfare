@@ -200,6 +200,16 @@ final class _FakeRoutesPort implements RoutesPort {
     }
     return const Ok(null);
   }
+
+  @override
+  Future<Result<List<AiDraftRoute>, RoutesFailure>> listAiDrafts() async =>
+      const Ok([]);
+
+  @override
+  Future<Result<void, RoutesFailure>> moderateAiDraft({
+    required String routeId,
+    required bool approve,
+  }) async => const Ok(null);
 }
 
 /// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —
@@ -744,6 +754,57 @@ void main() {
 
       expect(find.text('Moderasyon kuyruğu'), findsWidgets);
       expect(find.text('Kuyrukta rapor yok'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'moderatör OLMAYAN kendi profilinde AI taslakları ikonu görünmez '
+    "(Faz 5, Sprint 5.4'ün tamamlanışı)",
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(await buildAuthenticatedApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.auto_awesome_outlined), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'moderatör kendi profilinde AI taslakları ikonu görünür ve ekranı '
+    "açar (Faz 5, Sprint 5.4'ün tamamlanışı)",
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          profile: const Profile(
+            id: 'test-user',
+            username: 'test_user',
+            displayName: 'Test User',
+            avatarUrl: null,
+            followerCount: 0,
+            followingCount: 0,
+            isModerator: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.auto_awesome_outlined), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('AI taslakları'), findsWidgets);
+      expect(find.text('İncelenecek AI taslağı yok'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -111,4 +111,22 @@ abstract interface class RoutesPort {
   Future<Result<void, RoutesFailure>> deleteRouteMedia({
     required String mediaId,
   });
+
+  /// Faz 5, Sprint 5.4'ün tamamlanışı — moderatörün inceleyeceği, henüz
+  /// yayınlanmamış AI taslaklarını döner. Yetki kontrolü TAMAMEN RLS'te
+  /// (`routes_select_ai_draft_moderator`, `0021_ai_draft_moderation.sql`)
+  /// — moderatör DEĞİLSE boş liste döner (hata DEĞİL), çağıran taraf
+  /// `ModerationScreen`'in deseniyle AYNI şekilde giriş noktasını zaten
+  /// gizliyor.
+  Future<Result<List<AiDraftRoute>, RoutesFailure>> listAiDrafts();
+
+  /// Bir AI taslağını yayınlar ([approve] `true`) ya da reddeder
+  /// (`false` — `status='removed'`). SADECE moderatör çağırabilir (RLS
+  /// reddi [RoutesFailure] olarak döner) — bkz.
+  /// `routes_update_ai_draft_moderator`'ın `with check`'i, status'u
+  /// SADECE bu iki değere kısıtlıyor.
+  Future<Result<void, RoutesFailure>> moderateAiDraft({
+    required String routeId,
+    required bool approve,
+  });
 }

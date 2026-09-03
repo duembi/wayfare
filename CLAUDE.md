@@ -372,6 +372,9 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               eklemeli, bkz. docs/backlog.md. Sprint 5.5'in "konum bazlı
               bildirim" kısmı BİLEREK uygulanmadı — ürün/hukuk kararı
               gerektiriyor (KVKK, kalıcı konum kaydı), bkz. docs/backlog.md.
+              Sprint 5.4'ün mobil moderatör ekranı (AI taslakları
+              inceleme) SONRADAN tamamlandı — bkz. aşağıdaki BİLİNEN
+              BORÇ notu (0021_ai_draft_moderation.sql).
               Faz 5'in TÜMÜ bitince kalan tek iş Faz 6/7 (ertelendi) —
               proje bu noktada "planlanan v1 kapsamı" olarak TAMAMLANMIŞ
               sayılabilir (bkz. 00_YONETICI_OZETI.md'nin zaman çizelgesi).
@@ -923,6 +926,38 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               **Faz 5'in 5 sprintlik planı artık TAMAMEN bitti** (kalan
               açık iş: iki API anahtarı — Emre'nin eklemesi — ve
               konum-bildirim ürün kararı, hepsi docs/backlog.md'de).
+              [2026-09-04] Sprint 5.4'ün planında olup atlanan mobil
+              parçası (AI taslakları moderatör ekranı) SONRADAN
+              tamamlandı — `infra/supabase/migrations/
+              0021_ai_draft_moderation.sql`: `routes_select_ai_draft_
+              moderator`/`routes_update_ai_draft_moderator` RLS'i
+              (`route_ai_pois` için de bir eşleniği). [KEŞFEDİLEN BOŞLUK]
+              AI taslaklarının sahibi `wayfare_ai` sistem hesabı olduğu
+              için `routes_select_published_or_own` (0003_routes.sql)
+              onları ASLA kapsamıyordu — moderatörler bile ŞİMDİYE KADAR
+              taslakları GÖREMİYORDU, tek yol service_role ile elle
+              psql'di. `apps/mobile/lib/features/ai_drafts/`
+              (`ModerationScreen`'in AYNI deseni) + `RoutesPort.
+              listAiDrafts`/`moderateAiDraft` + `SupabaseRoutesAdapter` +
+              profil ekranına giriş ikonu (`Icons.auto_awesome_outlined`).
+              GERÇEK bir hata Dart adapter testiyle CANLI yakalandı:
+              moderatör bir taslağı REDDEDİNCE (`status='removed'`),
+              PostgREST'in `UPDATE...RETURNING`'i güncellenmiş satırı
+              KENDİ SELECT politikasına karşı TEKRAR kontrol ediyor —
+              `status='draft'` şartı artık uymadığından BOŞ dönüyordu,
+              kod bunu "yetkisiz reddedildi" (`RouteNotFound`) sanıyordu;
+              politika `status in ('draft','removed')`e genişletilerek
+              düzeltildi ("onay" ("published") yolu bu hatayı
+              GÖSTERMİYORDU çünkü published herkese zaten görünür —
+              SADECE "reddet" yolu etkileniyordu, testin ikisini de AYRI
+              AYRI denemesi sayesinde yakalandı).
+              pgTAP: `ai_draft_moderation_test.sql` (6 test) dahil 17
+              dosya/123 test. Dart: `supabase_routes_adapter_ai_drafts_
+              test.dart` (5 test, gerçek Supabase'e karşı) + widget
+              testi (2 test, AI taslakları ikonu görünürlüğü/navigasyonu)
+              — mobil paket toplam 114 test, adapters paketi 57 test,
+              hepsi yeşil. `melos analyze --fatal-infos` + `dart format`
+              + hardcoded string kontrolü temiz.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
