@@ -453,11 +453,11 @@ final class SupabaseRoutesAdapter implements RoutesPort {
             stops: [
               for (final stopRow in stopsRows.cast<Map<String, dynamic>>())
                 AiDraftStop(
-                  name: (stopRow['pois'] as Map<String, dynamic>?)?['name']
-                      as String?,
+                  name:
+                      (stopRow['pois'] as Map<String, dynamic>?)?['name']
+                          as String?,
                   category:
-                      (stopRow['pois']
-                              as Map<String, dynamic>?)?['category']
+                      (stopRow['pois'] as Map<String, dynamic>?)?['category']
                           as String? ??
                       '?',
                   visitOrder: stopRow['visit_order'] as int,
