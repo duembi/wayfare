@@ -482,3 +482,24 @@
       TEK yolu `service_role` ile doğrudan `update routes set
       status='published' where source='ai' and id=...` (elle, Supabase
       Studio veya psql üzerinden).
+
+## Faz 5, Sprint 5.5 — içerik önerisi, bilerek yapılmayanlar
+
+- [ ] **[Sprint 5.5'in kabul kriteri HENÜZ karşılanmadı] Gerçek bir
+      `VOYAGE_API_KEY` yok** (bkz. ADR-0011 > Doğrulama) — AYNI durum,
+      AYNI çözüm ADR-0010'daki `ANTHROPIC_API_KEY` maddesiyle: Emre bir
+      Voyage AI hesabı/API anahtarı oluşturup `supabase secrets set
+      VOYAGE_API_KEY=...` ile eklemeli. `route-embed` fonksiyonu
+      anahtarsızken CANLI doğrulanmış şekilde no-op yapıyor.
+- [ ] **[BİLEREK UYGULANMADI — ürün/hukuk kararı gerektiriyor] Konum bazlı
+      akıllı bildirim (§7.6, Sprint 5.5'in planı) hiç yazılmadı.** Bunun
+      için kullanıcı konumunun KALICI olarak saklanması gerekirdi — bu
+      depoda böyle bir tablo/sütun hiç yok, eklemek projenin en dikkatli
+      davrandığı alana (konum mahremiyeti — rota budama, 30 günlük iz
+      silme, KVKK) yeni bir kalıcı kayıt eklemek demek. ADR-0009'un KVKK
+      aydınlatma metni maddesiyle AYNI sınıf bir durma noktası — Emre'nin
+      (gerekirse hukuki danışmanlığın) onayı olmadan koda geçilmedi.
+      Alternatif/daha ucuz bir ilk sürüm: konumu HİÇ saklamadan, sadece
+      kullanıcı uygulamayı açıkken CANLI konumuna göre "yakınında yeni bir
+      AI rotası var" bildirimi (push DEĞİL, uygulama-içi bir şerit) —
+      bu bile ayrı bir ürün kararı gerektirir, backlog'da bırakıldı.

@@ -531,9 +531,7 @@ görünür hale gelir.
 - Rota açıklamalarının embedding'i: `vector` extension zaten etkin
   (0001_extensions.sql) — §7.6'nın önerdiği "içerik bazlı" aşama, YENİ
   bir extension GEREKMEZ, sadece `routes`'a bir `embedding vector(N)`
-  sütunu + embed edip yazan bir Edge Function (Sprint 5.4'ün LLM
-  çağrısıyla AYNI sağlayıcı/ADR-0010 kullanılabilir, embedding modeli
-  ayrıca netleşmeli)
+  sütunu + embed edip yazan bir Edge Function
 - Basit bir "sana benzer rotalar" sorgusu (`<->` mesafe operatörü) —
   §7.6'nın kendi uyarısı: işbirlikçi filtreleme/hibrit model bu fazın işi
   DEĞİL (1000+ kullanıcı eşiği), İCAT EDİLMESİN
@@ -550,6 +548,26 @@ sıralanır (rastgele sırayla AYNI olmadığı test edilir). Pilot bölgeye
 yakın bir kullanıcıya, o bölgeye yeni bir AI rotası published olunca
 gerçek bir push bildirimi gider.
 ```
+
+> [2026-09-04] Uygulamaya geçilirken İKİ sapma oldu:
+> 1. Embedding sağlayıcısı ADR-0010'un (Anthropic) DEĞİL, AYRI bir ADR'ın
+>    (ADR-0011, Voyage AI) konusu oldu — Anthropic'in kendi embedding
+>    modeli YOK, kendisi Voyage AI'yi tavsiye ediyor (WebSearch ile
+>    doğrulandı).
+> 2. Mesafe operatörü `<->` (L2/Öklid) DEĞİL, `<=>` (kosinüs mesafesi)
+>    kullanıldı — metin embedding'leri için standart tercih, vektör
+>    büyüklüğünden (magnitude) etkilenmiyor, sadece yöne bakıyor
+>    (`0020_route_embeddings.sql`).
+> 3. **Konum bazlı akıllı bildirim UYGULANMADI, BİLEREK.** Bunun için
+>    kullanıcının GERÇEK/YAKLAŞIK konumunun kalıcı olarak saklanması
+>    gerekir — bu depoda böyle bir tablo/sütun HİÇ YOK (canlı grep ile
+>    doğrulandı) ve eklemek, bu projenin şimdiye kadarki EN dikkatli
+>    davrandığı konuya (konum mahremiyeti — rota geometrisi budanıyor, iz
+>    noktaları 30 günde siliniyor, KVKK) doğrudan yeni bir kalıcı konum
+>    kaydı eklemek demek. Bu, Emre'nin (ya da bir hukuki danışmanın)
+>    onayı olmadan gece yarısı tek başına verilecek bir karar DEĞİL —
+>    ADR-0009'un KVKK aydınlatma metni maddesiyle AYNI sınıf bir durma
+>    noktası. docs/backlog.md'ye açık bir madde olarak eklendi.
 
 ### 🎯 Faz 5 demo
 

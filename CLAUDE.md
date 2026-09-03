@@ -360,14 +360,21 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               rota medyası, moderasyon, bildirimler) bitti; Sprint 4.5'in
               kabul kriteri ("gerçek cihaza push") Emre'nin gerçek bir
               Firebase projesi kurmasını bekliyor, kod tarafı tamam.
-              [2026-09-04] Faz 5 (AI rota üretimi) BAŞLADI — plan
-              docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2c'de (Sprint
-              5.1-5.5), pilot bölge Ankara/Çankaya (Bahçelievler,
-              Beşevler, Emek). Sprint 5.1-5.3 bitti (POI çıkarma, kümeleme,
-              TSP+Valhalla taslak rota). Sprint 5.4 (AI anlatı) backend'i
-              koda geçti (ADR-0010 — Anthropic Claude) ama kabul kriteri
-              ("gerçek LLM çağrısı") gerçek `ANTHROPIC_API_KEY` bekliyor —
-              Emre eklemeli, bkz. docs/backlog.md.
+              [2026-09-04] Faz 5'in (AI rota üretimi) 5 sprintlik planı
+              (docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2c) TAMAMEN
+              koda geçti — pilot bölge Ankara/Çankaya (Bahçelievler,
+              Beşevler, Emek). Sprint 5.1-5.3 (POI çıkarma, kümeleme,
+              TSP+Valhalla taslak rota) UÇTAN UCA canlı doğrulandı, gerçek
+              kabul kriterlerini karşılıyor. Sprint 5.4 (AI anlatı) VE
+              5.5'in (pgvector öneri) backend'i koda geçti (ADR-0010
+              Anthropic, ADR-0011 Voyage AI) ama kabul kriterleri gerçek
+              `ANTHROPIC_API_KEY`/`VOYAGE_API_KEY` bekliyor — Emre
+              eklemeli, bkz. docs/backlog.md. Sprint 5.5'in "konum bazlı
+              bildirim" kısmı BİLEREK uygulanmadı — ürün/hukuk kararı
+              gerektiriyor (KVKK, kalıcı konum kaydı), bkz. docs/backlog.md.
+              Faz 5'in TÜMÜ bitince kalan tek iş Faz 6/7 (ertelendi) —
+              proje bu noktada "planlanan v1 kapsamı" olarak TAMAMLANMIŞ
+              sayılabilir (bkz. 00_YONETICI_OZETI.md'nin zaman çizelgesi).
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -891,6 +898,31 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               tamamladı, Flutter tarafı ayrı bir iş, backlog'a not düşüldü.
               pgTAP: `infra/supabase/tests/route_ai_pois_test.sql` (4
               test) dahil 15 dosya/114 test yerelde yeşil.
+              [2026-09-04] Sprint 5.5'in (pgvector öneri) BACKEND'i koda
+              geçti — ADR-0011 (Voyage AI, Anthropic embedding sunmadığı
+              için — kendi tavsiyesi izlendi) yazıldı. `routes.embedding
+              vector(1024)` sütunu + `similar_routes` fonksiyonu
+              (`<=>` kosinüs mesafesi — plandaki `<->` L2'den BİLEREK
+              sapıldı, metin embedding'i için standart tercih) +
+              `route-embed` Edge Function'ı (0020_route_embeddings.sql).
+              SENTETİK vektörlerle pgTAP'ta canlı doğrulandı: kontrollü
+              üç vektörlü bir senaryoda (neredeyse-aynı, tam-ters,
+              taslak) `similar_routes`'un GERÇEKTEN en yakını önce
+              döndürdüğü, taslakları hiç döndürmediği kanıtlandı.
+              `VOYAGE_API_KEY` yokken (bu ortamda gerçekten yok)
+              `route-embed`'in zararsızca no-op yaptığı canlı doğrulandı
+              — gerçek bir Voyage çağrısı bu oturumda test EDİLEMEDİ.
+              **"Konum bazlı akıllı bildirim" (planın diğer yarısı)
+              BİLEREK UYGULANMADI** — kullanıcı konumunun kalıcı
+              saklanmasını gerektirir, bu projenin en dikkatli davrandığı
+              konuya (KVKK, konum mahremiyeti) tek başına, gece yarısı
+              verilecek bir karar DEĞİL; docs/backlog.md'ye ürün/hukuk
+              kararı bekleyen açık bir madde olarak eklendi.
+              pgTAP: `infra/supabase/tests/route_embeddings_test.sql`
+              (3 test) dahil 16 dosya/117 test yerelde yeşil.
+              **Faz 5'in 5 sprintlik planı artık TAMAMEN bitti** (kalan
+              açık iş: iki API anahtarı — Emre'nin eklemesi — ve
+              konum-bildirim ürün kararı, hepsi docs/backlog.md'de).
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
