@@ -447,3 +447,14 @@
       `locale` sütunu EKLENMEDİ (kapsam dışı bırakıldı). İngilizce cihazlar
       da Türkçe push metni görür. Çok dilli hale getirmek `push_tokens`'a
       bir sütun + Edge Function'a bir metin tablosu eklemek demek.
+
+## Faz 5, Sprint 5.3 — AI taslak rota, bilerek kapsam dışı bırakılanlar
+
+- [ ] **`wayfare_ai` sistem hesabı (0018_ai_route_draft.sql) sosyal
+      özelliklerde normal bir kullanıcı gibi görünür** — kullanıcı arama,
+      takip listeleri, profil sayfası hiçbirinde ÖZEL OLARAK filtrelenmiyor.
+      Gerçek bir kafa karışıklığı ("neden AI'ı takip edebiliyorum") ya da
+      kötüye kullanım (birinin AI hesabını raporlaması/engellemesi gibi
+      anlamsız bir etkileşim) görülmeden bir gizleme mekanizması
+      eklenmedi — muhtemel çözüm: `profiles`'a bir `is_system` bool'u +
+      keşif/arama sorgularının bunu hariç tutması.

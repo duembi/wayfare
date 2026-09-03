@@ -363,8 +363,9 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               [2026-09-04] Faz 5 (AI rota üretimi) BAŞLADI — plan
               docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2c'de (Sprint
               5.1-5.5), pilot bölge Ankara/Çankaya (Bahçelievler,
-              Beşevler, Emek). Sprint 5.1 (Overpass POI çıkarma hattı)
-              VE Sprint 5.2 (kümeleme + küme içi seçim) bitti.
+              Beşevler, Emek). Sprint 5.1 (Overpass POI çıkarma hattı),
+              5.2 (kümeleme + küme içi seçim) VE 5.3 (TSP + Valhalla
+              geometri + taslak rota) bitti.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -826,6 +827,39 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               doğrulandı: 2 cafe + 1 historic + 1 museum + 5 natural = 9,
               izole POI hiç seçilmiyor, min_points büyütülünce küme hiç
               oluşmuyor) dahil 13 dosya/103 test yerelde yeşil.
+              [2026-09-04] Sprint 5.3 (TSP + Valhalla geometri + taslak
+              rota) koda geçildi ve TAMAMLANDI — `infra/supabase/
+              migrations/0018_ai_route_draft.sql` (AI sistem hesabı +
+              `validate_ai_route_geom` fonksiyonu) + `infra/supabase/
+              functions/ai-route-draft/index.ts` (nearest-neighbor+2-opt
+              TSP, Valhalla `/route` çağrısı, polyline decode, doğrulama,
+              `routes` INSERT). Lokal Valhalla (`infra/docker-compose.yml`,
+              Türkiye OSM grafiği ÖNCEDEN kurulu — yeniden inşa GEREKMEDİ)
+              `host.docker.internal:8002` üzerinden Edge Function'dan
+              erişilebilir olduğu canlı doğrulandı.
+              GERÇEK pilot veriyle (349 POI, Sprint 5.2'nin 7 kümesi) UÇTAN
+              UCA çalıştırıldı: 6/7 küme gerçek Valhalla geometrisiyle
+              `status='draft'`, `source='ai'` rotaya dönüştü (uzunluklar
+              428m-5.1km, plana yakın). Canlı test SIRASINDA GERÇEK, önemli
+              bir plan hatası bulunup düzeltildi: "kendini kesiyor mu"
+              kontrolü ilk `ST_IsSimple` ile yazılmıştı — gerçek bir
+              Anıtkabir kümesi rotasında (9 durak) bu, rotanın SADECE
+              %0.9'u kendini tekrar ederken TAMAMINI reddetti (yakın
+              POI'ler arası yürüyüş rotalarının bir miktar aynı yolu
+              tekrar etmesi NORMAL — TEK girişli kompleksler özellikle).
+              `ST_IsSimple` yerine `ST_UnaryUnion(ST_Node(...))` ile
+              ölçülen bir "retrace oranı" (rotanın ne kadarının zaten
+              yürünmüş zemini tekrar ettiği) kullanılıyor, sadece >%50'de
+              reddediyor — bu eşik GERÇEK bir döngü senaryosuyla (aynı
+              iki noktayı 5 kez gidip gelen bir rota, retrace=%75)
+              doğrulandı. Ayrıca CANLI yakalanan İKİNCİ bir hata:
+              `service_role`'ün `routes` tablosunda hiç GRANT'ı yoktu
+              (0003_routes.sql sadece authenticated/anon'a vermişti) —
+              0014_moderation.sql'in "BYPASSRLS tablo-düzeyi GRANT'ı
+              DEĞİŞTİRMEZ" dersinin AYNISI, pgTAP'ta "permission denied"
+              ile yakalanıp düzeltildi.
+              pgTAP: `infra/supabase/tests/ai_route_draft_test.sql` (7
+              test) dahil 14 dosya/110 test yerelde yeşil.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
