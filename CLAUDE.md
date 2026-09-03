@@ -355,9 +355,16 @@ fvm flutter build appbundle --obfuscate --split-debug-info=build/symbols \
 ## 11. Mevcut durum
 
 ```
-FAZ:          2 ve 3 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4
-              (Sosyal graf) BAŞLADI, Sprint 4.1-4.4 bitti (takip/takipçi,
-              akış + kişiselleştirme skoru, rota medyası, moderasyon)
+FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
+              5 sprinti (takip/takipçi, akış + kişiselleştirme skoru,
+              rota medyası, moderasyon, bildirimler) bitti; Sprint 4.5'in
+              kabul kriteri ("gerçek cihaza push") Emre'nin gerçek bir
+              Firebase projesi kurmasını bekliyor, kod tarafı tamam.
+              [2026-09-04] Faz 5 (AI rota üretimi) BAŞLADI — plan
+              docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2c'de (Sprint
+              5.1-5.5), pilot bölge Ankara/Çankaya (Bahçelievler,
+              Beşevler, Emek). Sprint 5.1 (Overpass POI çıkarma hattı)
+              bitti.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -764,6 +771,36 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               önerdiği `fake_async`'ten farklı, isolate mesajlaşma çakışma
               riski taşımayan bir yaklaşım. Detay ve "GERÇEK CI'da henüz
               doğrulanmadı" uyarısı için bkz. docs/backlog.md > Teknik borç.
+              [2026-09-04] Bu düzeltme main'e push edildikten sonra GERÇEK
+              bir CI çalışması (33809275023) uçtan uca YEŞİL bitti —
+              Kalite kapıları (format/analyze/test) VE Android build job'ı
+              ikisi de success. Önceki iki denemenin "bir koşu geçti, sonraki
+              push'ta tekrar kırıldı" geçmişi nedeniyle birkaç ardışık push
+              daha izlenmeden backlog'daki madde KAPALI işaretlenmedi.
+              [2026-09-04] Faz 5, Sprint 5.1 (Overpass POI çıkarma hattı)
+              koda geçildi ve TAMAMLANDI — `infra/supabase/migrations/
+              0016_poi_ingest.sql` (`pois` tablosu, unique(source,
+              osm_type, osm_id) — bir node ve bir way AYNI sayısal id'yi
+              taşıyabildiği için osm_id TEK BAŞINA yetersiz) +
+              `infra/supabase/functions/poi-ingest/index.ts` (push
+              fonksiyonunun Deno/TS deseni tekrar kullanıldı). Pilot bbox
+              (Ankara/Çankaya — Bahçelievler/Beşevler/Emek, Nominatim'den
+              doğrulanan idari sınırlardan türetildi: güney 39.905 batı
+              32.805 kuzey 39.940 doğu 32.840) ile GERÇEK Overpass API'ye
+              karşı canlı doğrulandı: `supabase functions serve` + gerçek
+              bir POST çağrısıyla 349 gerçek POI (246 natural, 83 cafe,
+              17 historic, 3 museum) çekilip yazıldı; AYNI çağrı ikinci
+              kez yapılınca satır sayısı 349'da SABİT kaldı (upsert
+              idempotency'si sentetik pgTAP verisiyle DEĞİL, gerçek
+              Overpass verisiyle kanıtlandı). Canlı test sırasında GERÇEK
+              bir hata yakalandı: Deno'nun varsayılan `fetch` User-Agent'ı
+              ile Overpass `406` döndürüyordu (AYNI sorgu curl'ün
+              varsayılan UA'sıyla 200'dü) — açıklayıcı bir `User-Agent`
+              header'ı eklenerek düzeltildi (bkz. index.ts'in doc'u).
+              pgTAP: `infra/supabase/tests/poi_ingest_test.sql` (6 test —
+              unique constraint hem aynı hem farklı osm_type için, public
+              select, service_role-only write) dahil 12 dosya/97 test
+              yerelde `supabase test db` ile yeşil.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da

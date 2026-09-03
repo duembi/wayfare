@@ -86,6 +86,10 @@
       Timer'a bağımlılık) tamamen kaldırıldığı için önceki iki denemeden
       NİTELİKSEL olarak farklı, ama "GERÇEK CI'da doğrulandı" iddiası
       henüz yapılamaz.
+      [2026-09-04] 1. push (run 33809275023) tamamen yeşil bitti (Kalite
+      kapıları + Android build). Hâlâ SADECE bir koşu — birkaç push daha
+      izlenmeden bu madde KAPALI işaretlenmeyecek; sonraki main push'larının
+      CI sonucuna dikkat et.
 
 - [x] ~~CI'da hardcoded string kontrolü~~ (Ç6, i18n) — 2. seçenek (grep tabanlı)
       uygulandı: `scripts/check_hardcoded_strings.sh`, CI'nın `quality` job'ına

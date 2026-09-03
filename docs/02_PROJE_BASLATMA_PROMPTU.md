@@ -391,6 +391,176 @@ bir yorum raporlanır ve moderasyon kuyruğuna (pending, SLA'lı) düşer.
 
 ---
 
+## Bölüm 2c — Faz 5 sprint promptları
+
+> [2026-09-04] Faz 4'ün planlama deseninin (Bölüm 2b) devamı —
+> `01_MIMARI_VE_TEKNOLOJI.md` §7.6 ve §8'in Faz 5 madde listesinden
+> (Overpass POI çıkarma, H3+DBSCAN kümeleme, TSP+Valhalla optimized_route,
+> LLM anlatı, pgvector öneri, konum bazlı bildirim), Faz 1/4'ün sprint
+> formatında çıkarıldı. Bu SADECE bir plan — hiçbir Sprint 5.x'e henüz
+> BAŞLANMADI, uygulamaya geçmeden önce docs/backlog.md'deki
+> route_editor_controller_test.dart flake düzeltmesinin gerçek CI'da
+> doğrulanması bekleniyor.
+>
+> §7.6'nın kendi uyarısı önemli: **LLM'in işi SADECE metin yazmak
+> (başlık/açıklama/ipucu), koordinat/geometri ÜRETMEK DEĞİL** — geometrinin
+> TEK kaynağı Valhalla. Her sprint'te bu sınır bilerek korunuyor.
+>
+> [2026-09-04] Pilot bölge Emre tarafından belirlendi: **Ankara / Çankaya
+> — Bahçelievler, Beşevler, Emek mahalleleri.** Nominatim'den doğrulanan
+> gerçek idari sınırlar (Bahçelievler Mahallesi bbox 39.9247–39.9328 /
+> 32.8227–32.8323, Emek Mahallesi bbox 39.9127–39.9326 / 32.8139–32.8288,
+> Beşevler bu ikisinin arasında kalan bir mahalle-altı semt) birleştirilip
+> padding eklenerek Sprint 5.1'in kullanacağı sabit pilot bbox'a çevrildi:
+> **güney 39.905, batı 32.805, kuzey 39.940, doğu 32.840.**
+
+### Sprint 5.1 — Overpass POI çıkarma hattı
+
+```
+/feature POI çıkarma hattı
+
+- `pois` tablosu: source ('osm' vb.), osm_id, osm_type (node/way/relation —
+  OSM ID'leri SADECE kendi tipi içinde benzersiz, ikisi birlikte gerekir),
+  category, name, location (geography(Point)), tags (jsonb), created_at +
+  unique(source, osm_type, osm_id) — script'in aynı bölgeyi ikinci kez
+  çalıştırması yinelenen satır ÜRETMESİN
+- Overpass QL sorgusu (tourism=museum, historic=*, amenity=cafe, natural=*
+  — §7.6'nın kendi kategori listesi), pilot bbox yukarıdaki [2026-09-04]
+  notundaki sabit değerler — mevcut push (infra/supabase/functions/push)
+  Edge Function desenini TEKRAR KULLAN, yeni bir dil/runtime İCAT ETME
+  (Deno/TS)
+- Batch/offline tetiklenir (manuel invoke — pg_cron'a bağlamak bu
+  sprintin kapsamı DEĞİL, pilot tek seferlik bir doldurma), mobil
+  uygulama BU FONKSİYONU HİÇ ÇAĞIRMAZ
+
+Kabul kriteri:
+Seçilen pilot bölge için Overpass'tan gerçek POI'ler çekilip `pois`'e
+yazılır; script ikinci kez aynı bölge için çalıştırıldığında satır
+sayısı DEĞİŞMEZ (unique constraint gerçekten test edilir).
+```
+
+### Sprint 5.2 — Kümeleme + POI seçimi
+
+```
+/feature POI kümeleme
+
+- Kümeleme SQL/PostGIS içinde: `ST_ClusterDBSCAN` (zaten etkin, Ç1'den
+  beri kurulu PostGIS'in bir parçası — infra/supabase/migrations/
+  0001_extensions.sql) — YENİ bir extension/runtime GEREKMEZ
+- AÇIK SORU: §7.6 H3 hex-indeksleme de öneriyor ama h3-pg Supabase'in
+  yönetilen extension listesinde YOK (doğrulanmadı) — `ST_ClusterDBSCAN`
+  tek başına yürünebilir mesafede kümeleme için YETERLİ olabilir, H3 bir
+  performans optimizasyonu katmanı, gerçek bir performans sorunu
+  görülmeden EKLENMESİN (YAGNI)
+- Küme içinden 5-9 POI seçimi: popülerlik (basit bir proxy — OSM tag
+  zenginliği veya kategori ağırlığı) + çeşitlilik (aynı kategoriden art
+  arda değil) + kategori uyumu — karmaşık bir skorlama modeli DEĞİL, ilk
+  sürüm basit bir ağırlıklı sıralama
+
+Kabul kriteri:
+Pilot bölgedeki POI'ler, yürünebilir mesafede (§7.6'nın "kümeleme"
+tanımı) gerçek kümelere ayrılır; bir kümeden 5-9 POI seçen fonksiyon,
+seçilenlerin kategori dağılımının tek kategoriye yığılmadığı gerçek bir
+regresyon testiyle doğrulanır.
+```
+
+### Sprint 5.3 — TSP sıralama + Valhalla geometri + taslak rota
+
+```
+/feature AI rota taslağı üretimi
+
+- Seçilen POI'lerin ziyaret sırası: TSP yaklaşımı (küçük n — 5-9 nokta —
+  için basit bir nearest-neighbor + 2-opt yeterli, tam TSP çözücü
+  GEREKMEZ)
+- Sıralanan POI'ler Valhalla'nın `/optimized_route` (yoksa sıradan
+  `/route`, waypoint sırası zaten TSP'den geldiği için) ile GERÇEK yürüme
+  geometrisine dönüştürülür — mevcut `ValhallaRoutingAdapter`/
+  `RoutingPort` deseni sunucu tarafında AYNI Valhalla instance'ına karşı
+  TEKRAR KULLANILIR, ayrı bir HTTP istemci kodu İCAT EDİLMEZ
+- Üretilen rota `routes` tablosuna `source='ai'`, `status='draft'`
+  olarak yazılır — Faz 4.4'ün moderasyon kuyruğu deseni (pending/
+  reviewed/actioned) burada da geçerli: bir insan onayı (published'e
+  geçiş) olmadan hiçbir AI rotası herkese görünmez
+- Doğrulama (§7.6 madde 7): uzunluk makul mü, otoyoldan geçiyor mu
+  (Valhalla costing zaten yaya/bisiklet modunu dayatıyor ama TEKRAR
+  kontrol), kendini kesiyor mu (ST_IsSimple), mevcut rotalarla %70+
+  örtüşüyor mu (ST_HausdorffDistance) — örtüşen taslaklar otomatik
+  ELENIR, kuyruğa hiç girmez
+
+Kabul kriteri:
+Bir kümeden üretilen taslak rota gerçek bir Valhalla geometrisi taşır
+(düz çizgi DEĞİL), `status='draft'` olarak kaydedilir, mevcut bir rotayla
+%70+ örtüşen bir taslak otomatik reddedilir (gerçek bir örtüşme
+senaryosuyla regresyon testi).
+```
+
+### Sprint 5.4 — LLM anlatı üretimi + insan onay akışı
+
+```
+/feature AI rota anlatısı
+
+ÖNCE BİR ADR GEREKİR (ADR-0010 adayı): hangi LLM sağlayıcısı — maliyet/
+kalite/talimat-uyumu trade-off'u (§7.6'nın maliyet notu: "200 rota ×
+~2000 token ≈ birkaç dolar", toplu/offline çalıştırılıyor) koda
+geçmeden docs/adr/'a yazılmadan BAŞLANMASIN.
+
+- LLM'e SADECE metin ürettirilir: başlık, açıklama, POI'ler arası geçiş
+  cümleleri, pratik ipuçları — §7.6'nın kendi sınırı, koordinat/geometri
+  ASLA LLM'den istenmez (Sprint 5.3'te zaten Valhalla'dan geldi)
+- Üretilen metin, Sprint 5.3'ün draft rotasına yazılır — Sprint 4.4'ün
+  moderasyon kuyruğuna DÜŞMEZ (o insan tarafından üretilen içerik için),
+  ayrı bir "AI taslakları" listesi/ekranı gerekir (moderatör ekranının
+  bir varyasyonu — Sprint 4.4'ün moderatör-rolü RLS deseni TEKRAR
+  KULLANILIR)
+- İnsan onayı: moderatör taslağı inceler, published'e geçirir ya da
+  reddeder (reddedilen taslak silinir ya da 'rejected' olarak işaretlenir
+  — hangisi, bu sprintte netleşsin)
+
+Kabul kriteri:
+Bir draft rotaya gerçek bir LLM çağrısıyla başlık+açıklama üretilir,
+moderatör ekranında "AI taslağı, onay bekliyor" olarak görünür, onaylanınca
+`status='published'`'e geçip normal keşif akışında (discover_routes)
+görünür hale gelir.
+```
+
+### Sprint 5.5 — pgvector öneri + konum bazlı akıllı bildirim
+
+```
+/feature İçerik bazlı öneri + konum bildirimi
+
+- Rota açıklamalarının embedding'i: `vector` extension zaten etkin
+  (0001_extensions.sql) — §7.6'nın önerdiği "içerik bazlı" aşama, YENİ
+  bir extension GEREKMEZ, sadece `routes`'a bir `embedding vector(N)`
+  sütunu + embed edip yazan bir Edge Function (Sprint 5.4'ün LLM
+  çağrısıyla AYNI sağlayıcı/ADR-0010 kullanılabilir, embedding modeli
+  ayrıca netleşmeli)
+- Basit bir "sana benzer rotalar" sorgusu (`<->` mesafe operatörü) —
+  §7.6'nın kendi uyarısı: işbirlikçi filtreleme/hibrit model bu fazın işi
+  DEĞİL (1000+ kullanıcı eşiği), İCAT EDİLMESİN
+- Konum bazlı akıllı bildirim: kullanıcı yakınına yeni bir AI rotası
+  yayınlanınca (ya da geofence'e girince) bildirim — Sprint 4.5'in push
+  altyapısı (push_tokens, NotificationPort, Edge Function) TEKRAR
+  KULLANILIR, yeni bir bildirim kanalı İCAT EDİLMEZ; docs/backlog.md'nin
+  "Sponsorlu POI pin'leri + geofence tetikli bildirim" maddesiyle
+  KARIŞTIRILMASIN (o Faz 6, ticari; bu Faz 5, ücretsiz keşif bildirimi)
+
+Kabul kriteri:
+Bir rotanın detay ekranında "benzer rotalar" gerçek embedding mesafesiyle
+sıralanır (rastgele sırayla AYNI olmadığı test edilir). Pilot bölgeye
+yakın bir kullanıcıya, o bölgeye yeni bir AI rotası published olunca
+gerçek bir push bildirimi gider.
+```
+
+### 🎯 Faz 5 demo
+
+Boş bir şehir/bölge, Overpass'tan çekilen gerçek POI'lerden kümelenmiş,
+Valhalla geometrisiyle çizilmiş, LLM anlatısıyla süslenmiş ve bir
+moderatör tarafından onaylanmış AI rotalarıyla dolar; yakındaki bir
+kullanıcıya bu yeni rotalar için push bildirimi gider, detay ekranında
+"benzer rotalar" gerçek bir öneri sıralaması gösterir.
+
+---
+
 ## Bölüm 3 — Günlük kullanım kalıpları
 
 ### Yeni özellik
