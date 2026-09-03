@@ -308,6 +308,18 @@ Deno.serve(async (req) => {
       continue;
     }
 
+    // Sprint 5.4'ün (ai-route-narrate) "hangi POI'lerden, hangi sırayla"
+    // sorusuna cevap verebilmesi için — bkz. 0019_route_ai_pois.sql'in
+    // doc'u ("Sprint 5.3'te atlanmış bir bağımlılık"). Best-effort: bu
+    // ikincil kayıt başarısız olsa bile rotanın kendisi (asıl iş) zaten
+    // oluşmuş durumda, geri alınmaz — sadece loglanır.
+    const { error: poiLinkError } = await supabase.from('route_ai_pois').insert(
+      ordered.map((p, idx) => ({ route_id: inserted.id, poi_id: p.poi_id, visit_order: idx })),
+    );
+    if (poiLinkError) {
+      console.error(`route_ai_pois insert failed for route ${inserted.id}: ${poiLinkError.message}`);
+    }
+
     results.push({
       cluster_id: clusterId,
       status: 'created',

@@ -363,9 +363,11 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               [2026-09-04] Faz 5 (AI rota üretimi) BAŞLADI — plan
               docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2c'de (Sprint
               5.1-5.5), pilot bölge Ankara/Çankaya (Bahçelievler,
-              Beşevler, Emek). Sprint 5.1 (Overpass POI çıkarma hattı),
-              5.2 (kümeleme + küme içi seçim) VE 5.3 (TSP + Valhalla
-              geometri + taslak rota) bitti.
+              Beşevler, Emek). Sprint 5.1-5.3 bitti (POI çıkarma, kümeleme,
+              TSP+Valhalla taslak rota). Sprint 5.4 (AI anlatı) backend'i
+              koda geçti (ADR-0010 — Anthropic Claude) ama kabul kriteri
+              ("gerçek LLM çağrısı") gerçek `ANTHROPIC_API_KEY` bekliyor —
+              Emre eklemeli, bkz. docs/backlog.md.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -860,6 +862,35 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               ile yakalanıp düzeltildi.
               pgTAP: `infra/supabase/tests/ai_route_draft_test.sql` (7
               test) dahil 14 dosya/110 test yerelde yeşil.
+              [2026-09-04] Sprint 5.4 (AI rota anlatısı) BACKEND'i koda
+              geçti — önce ADR-0010 yazıldı (Anthropic Claude Haiku
+              seçildi; gerekçe ADR-0009'un aksine MALİYET DEĞİL — üç
+              sağlayıcının da bu hacimde fiyatı ihmal edilebilir, GERÇEK
+              2026-09 fiyatlarıyla WebSearch ile doğrulandı — ekosistem
+              sürtünmesi belirledi: proje ZATEN Claude Code ile inşa
+              ediliyor). Sprint 5.3'te ATLANMIŞ bir bağımlılık BURADA
+              fark edildi ve düzeltildi: `ai-route-draft` TSP sıralı POI
+              listesini sadece bellekte kullanıp ATIYORDU — LLM'in "şu
+              POI'den şu POI'ye geç" diyebilmesi için bu bilgi GEREKLİ,
+              yeni `route_ai_pois` tablosu (0019) + `ai-route-draft`'ın
+              artık buna da yazması eklendi. `ai-route-narrate` Edge
+              Function'ı (routes.title/description günceller, status'a
+              HİÇ dokunmaz — ADR-0010 uygulama kuralı 3) yazıldı.
+              GERÇEK pilot veriyle canlı doğrulandı: `route_ai_pois`
+              7 rotanın TAMAMI için doğru POI sayısıyla dolduruldu;
+              `ai-route-narrate` GERÇEKTEN çağrılıp `ANTHROPIC_API_KEY`
+              yokken (bu ortamda GERÇEKTEN yok, `env | grep` ile
+              doğrulandı) zararsızca no-op yaptığı kanıtlandı — ama GERÇEK
+              bir LLM çağrısı bu oturumda HİÇ test EDİLEMEDİ (ADR-0009'un
+              FCM/OAuth2 durumunun AYNISI), backlog'a eklendi. Canlı
+              testte ÜÇÜNCÜ kez AYNI ders tekrarlandı: `service_role`'ün
+              `routes`'ta UPDATE grant'ı yoktu (0018 sadece select/insert
+              vermişti), pgTAP'ta yakalanıp 0019'a eklendi.
+              **AI taslaklarını inceleyecek bir moderatör ekranı (mobil)
+              HENÜZ YOK** — bu oturum SADECE backend'i (DB+Edge Functions)
+              tamamladı, Flutter tarafı ayrı bir iş, backlog'a not düşüldü.
+              pgTAP: `infra/supabase/tests/route_ai_pois_test.sql` (4
+              test) dahil 15 dosya/114 test yerelde yeşil.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da

@@ -458,3 +458,27 @@
       anlamsız bir etkileşim) görülmeden bir gizleme mekanizması
       eklenmedi — muhtemel çözüm: `profiles`'a bir `is_system` bool'u +
       keşif/arama sorgularının bunu hariç tutması.
+
+## Faz 5, Sprint 5.4 — AI rota anlatısı, açık kalanlar
+
+- [ ] **[Sprint 5.4'ün kabul kriteri HENÜZ karşılanmadı] Gerçek bir
+      `ANTHROPIC_API_KEY` yok** (bkz. ADR-0010 > Doğrulama) — Emre bir
+      Anthropic Console hesabı/API anahtarı oluşturup (veya varsa mevcut
+      olanı kullanıp) `supabase secrets set ANTHROPIC_API_KEY=...` ile
+      eklemeli. `ai-route-narrate` fonksiyonu (`infra/supabase/functions/
+      ai-route-narrate/index.ts`) anahtar yokken CANLI doğrulanmış bir
+      şekilde zararsızca no-op yapıyor (taslak `draft` + yer tutucu
+      başlıkla kalıyor) — ama GERÇEK bir LLM çağrısı, ADR-0009'daki gerçek
+      FCM/OAuth2 çağrısı gibi, bu oturumda hiç test EDİLEMEDİ. Anahtar
+      eklendikten sonra gerçek bir taslağa karşı çalıştırılıp üretilen
+      Türkçe metnin kalitesi GÖZLE doğrulanmalı (bkz. ADR-0010 > Doğrulama
+      adım 2 — bu tür bir doğrulama otomatikleştirilemez).
+- [ ] **AI taslaklarını incelemek için bir moderatör ekranı (mobil/admin)
+      YOK** — Sprint 5.4'ün planı (`docs/02_PROJE_BASLATMA_PROMPTU.md` >
+      Bölüm 2c) "AI taslakları" listesi/ekranı istiyordu, bu oturumda
+      SADECE backend (DB + Edge Function'lar) tamamlandı — Flutter
+      tarafı, Sprint 4.4'ün moderatör-rolü RLS deseni tekrar kullanılarak
+      AYRI bir iş olarak kalıyor. Şu an için AI taslaklarını onaylamanın
+      TEK yolu `service_role` ile doğrudan `update routes set
+      status='published' where source='ai' and id=...` (elle, Supabase
+      Studio veya psql üzerinden).
