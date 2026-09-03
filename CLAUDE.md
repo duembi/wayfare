@@ -364,7 +364,7 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               docs/02_PROJE_BASLATMA_PROMPTU.md > Bölüm 2c'de (Sprint
               5.1-5.5), pilot bölge Ankara/Çankaya (Bahçelievler,
               Beşevler, Emek). Sprint 5.1 (Overpass POI çıkarma hattı)
-              bitti.
+              VE Sprint 5.2 (kümeleme + küme içi seçim) bitti.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay
@@ -771,12 +771,13 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               önerdiği `fake_async`'ten farklı, isolate mesajlaşma çakışma
               riski taşımayan bir yaklaşım. Detay ve "GERÇEK CI'da henüz
               doğrulanmadı" uyarısı için bkz. docs/backlog.md > Teknik borç.
-              [2026-09-04] Bu düzeltme main'e push edildikten sonra GERÇEK
-              bir CI çalışması (33809275023) uçtan uca YEŞİL bitti —
-              Kalite kapıları (format/analyze/test) VE Android build job'ı
-              ikisi de success. Önceki iki denemenin "bir koşu geçti, sonraki
-              push'ta tekrar kırıldı" geçmişi nedeniyle birkaç ardışık push
-              daha izlenmeden backlog'daki madde KAPALI işaretlenmedi.
+              [2026-09-04] Bu düzeltme main'e push edildikten sonra İKİ
+              ayrı GERÇEK CI çalışması (33809275023, 33811514077 — ikincisi
+              route_editor'a hiç dokunmayan bir Faz 5 değişikliğiyle)
+              uçtan uca YEŞİL bitti. Kök nedenin (real-time Timer
+              bağımlılığı) mantıksal olarak TAMAMEN kaldırılmış olmasıyla
+              birleşince docs/backlog.md'deki madde KAPALI işaretlendi —
+              tekrar kırmızı görülürse bu kaydı geçersiz say, yeniden aç.
               [2026-09-04] Faz 5, Sprint 5.1 (Overpass POI çıkarma hattı)
               koda geçildi ve TAMAMLANDI — `infra/supabase/migrations/
               0016_poi_ingest.sql` (`pois` tablosu, unique(source,
@@ -801,6 +802,30 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               unique constraint hem aynı hem farklı osm_type için, public
               select, service_role-only write) dahil 12 dosya/97 test
               yerelde `supabase test db` ile yeşil.
+              [2026-09-04] Sprint 5.2 (kümeleme + küme içi seçim) koda
+              geçildi ve TAMAMLANDI — `infra/supabase/migrations/
+              0017_poi_clustering.sql`: `select_poi_clusters` SQL
+              fonksiyonu, `ST_ClusterDBSCAN` ile (zaten kurulu PostGIS,
+              YENİ extension GEREKMEDİ — H3 BİLEREK eklenmedi, backlog'a
+              not düşülmedi bile çünkü ST_ClusterDBSCAN yeterli çıktı).
+              Küme içi seçim round-robin (kategori bazlı sıra + OSM tag
+              zenginliği popülerlik vekili) — §7.6 madde 3'ün "tek
+              kategoriye yığılmasın" kriterini SAĞLIYOR: gerçek pilot
+              veride (349 POI) 7 gerçek yürünebilir küme bulundu, en büyük
+              kümelerden biri (id=0) 4 kategorinin HEPSİNİ karışık
+              içeriyor, toplam 40 POI seçildi — canlı doğrulandı
+              (`docker exec ... psql`, gerçek sorgu sonucu). [BİLİNEN
+              SINIRLAMA — bilerek, dokümante] `ST_Transform(...,32636)`
+              (UTM 36N) SABİT KODLANDI, sadece Ankara pilot bölgesi için
+              doğru — ikinci bir pilot şehir eklenirse bbox'a göre UTM
+              dilimi SEÇİLEBİLİR hale getirilmeli, tek şehirle test
+              edilemeyen bir genelleme şimdiden YAPILMADI.
+              pgTAP: `infra/supabase/tests/poi_clustering_test.sql` (6
+              test — sentetik 12 POI'lik sıkı bir kümede round-robin'in
+              TAM OLARAK beklenen dağılımı ürettiği elle hesaplanıp
+              doğrulandı: 2 cafe + 1 historic + 1 museum + 5 natural = 9,
+              izole POI hiç seçilmiyor, min_points büyütülünce küme hiç
+              oluşmuyor) dahil 13 dosya/103 test yerelde yeşil.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da

@@ -42,8 +42,8 @@
 
 ## Teknik borç
 
-- [ ] **`route_editor_controller_test.dart`'ın debounce coalesce testleri
-      GERÇEK GitHub Actions CI'da rastgele başarısız oluyordu** —
+- [x] ~~`route_editor_controller_test.dart`'ın debounce coalesce testleri
+      GERÇEK GitHub Actions CI'da rastgele başarısız oluyordu~~ —
       2026-08-29'da iki ayrı timing-payı düzeltmesi denendi, İKİSİ DE
       YETERSİZ kaldı (bkz. git geçmişi). Kök neden ANLAŞILDI: sorun
       "toplam bekleme süresi yetersiz" DEĞİLDİ — `addWaypoint(...)
@@ -86,10 +86,16 @@
       Timer'a bağımlılık) tamamen kaldırıldığı için önceki iki denemeden
       NİTELİKSEL olarak farklı, ama "GERÇEK CI'da doğrulandı" iddiası
       henüz yapılamaz.
-      [2026-09-04] 1. push (run 33809275023) tamamen yeşil bitti (Kalite
-      kapıları + Android build). Hâlâ SADECE bir koşu — birkaç push daha
-      izlenmeden bu madde KAPALI işaretlenmeyecek; sonraki main push'larının
-      CI sonucuna dikkat et.
+      [2026-09-04] 1. push (run 33809275023) VE 2. push (run 33811514077,
+      ilgisiz bir Faz 5 değişikliğiyle — route_editor'a hiç dokunmadı, yine
+      de AYNI test suite'i içeriyor) İKİSİ DE tamamen yeşil bitti. Kök
+      nedenin (real-time Timer bağımlılığı) mantıksal olarak TAMAMEN
+      kaldırılmış olmasıyla birleşince bu madde KAPALI sayılıyor — önceki
+      iki denemeden FARKLI olarak, bu sefer testin GERÇEK zamana hiçbir
+      bağımlılığı kalmadı (sadece timing payını büyütmek değil). Yine de
+      main'de ilerideki bir push'ta AYNI "Expected 1, Actual 2" hatası
+      tekrar görülürse bu KAPALI kaydı YANLIŞ çıkmış demektir — o durumda
+      bu maddeyi yeniden AÇ.
 
 - [x] ~~CI'da hardcoded string kontrolü~~ (Ç6, i18n) — 2. seçenek (grep tabanlı)
       uygulandı: `scripts/check_hardcoded_strings.sh`, CI'nın `quality` job'ına
