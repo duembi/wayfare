@@ -18,11 +18,13 @@ import 'package:routes/features/sync/data/outbox_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_routing_port.dart';
+import 'manual_timer_factory.dart';
 
 void main() {
   late Directory tempDir;
   late RouteDraftDatabase db;
   late RouteDraftRepository repo;
+  late ManualTimerFactory timerFactory;
   // Bu dosyanın testleri outbox senkronunu test ETMİYOR — sadece
   // `_enqueueSyncIfPossible`'ın gerçek path_provider/Supabase'e
   // dokunmadan, LOKAL olarak sorunsuz çalıştığını doğrulamak için gerçek
@@ -49,6 +51,7 @@ void main() {
     );
     final outboxRepo = OutboxRepository(outboxDb);
     fakeRouting = FakeRoutingPort();
+    timerFactory = ManualTimerFactory();
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
 
@@ -59,6 +62,7 @@ void main() {
         routeEditorDebounceDelayProvider.overrideWithValue(
           const Duration(milliseconds: 10),
         ),
+        routeEditorTimerFactoryProvider.overrideWithValue(timerFactory.call),
         sharedPreferencesProvider.overrideWithValue(prefs),
         outboxRepositoryProvider.overrideWithValue(outboxRepo),
         outboxSyncServiceProvider.overrideWithValue(
@@ -76,21 +80,42 @@ void main() {
   });
 
   // `_afterMutation` fire-and-forget'tir (üretimde bilerek — mutasyonlar
-  // UI'ı bloklamaz). Testte bunu awaitlemek için iki aşama gerekiyor: önce
-  // debounce zamanlayıcısının GERÇEKTEN ateşlenmesini beklemek, SONRA
-  // controller'ın kendi `pendingWork`'ünü awaitlemek — asıl işin (Valhalla +
-  // Drift) gerçekten bittiğinden rastgele bir toplam süre TAHMİN etmeden
-  // emin oluyoruz. İlk sürüm sabit bir gecikme (30ms) bekliyordu — bu,
-  // yüklü/paylaşımlı bir CI runner'ında debounce'un (10ms) GERÇEK zamanda
-  // ateşlenmesi için yetersiz kalabiliyordu (bkz. docs/backlog.md'deki
-  // route_editor_controller_test.dart flakiness kaydı — GERÇEK GitHub
-  // Actions'ta tekrarlayan, yerelde HİÇ tekrarlanmayan bir başarısızlık).
-  // Artık debounce delay'in (10ms) KAT KAT üzerinde, yüklü bir CI
-  // runner'ının olağan jitter'ını yutacak kadar cömert bir sabit pay
-  // (300ms) bekliyor — 30ms önceki değer, gerçek CI'da yetersiz kaldığı
-  // GERÇEKTEN gözlemlendiği için büyütüldü.
+  // UI'ı bloklamaz). Testte bunu awaitlemek için iki aşama gerekir: önce
+  // debounce zamanlayıcısının ateşlenmesi, SONRA controller'ın kendi
+  // `pendingWork`'ünün awaitlenmesi — asıl işin (Valhalla + Drift)
+  // gerçekten bittiğinden emin olmak için.
+  //
+  // ÖNCEKİ iki sürüm (30ms, sonra 300ms sabit bekleme) GERÇEK GitHub
+  // Actions CI'da tekrar tekrar başarısız oldu (bkz. docs/backlog.md'deki
+  // flakiness kaydı) — "toplam bekleme süresi yetersiz" DEĞİLDİ asıl sorun:
+  // ardışık senkron mutasyonlar (`addWaypoint(...)..addWaypoint(...)`)
+  // ARASINDA, yüklü bir CI runner'ında OS zamanlaması gerçek saati
+  // debounce'un 10ms'lik penceresinden fazla ilerletebiliyor, bu da
+  // GERÇEK bir Timer'ın erken ateşlenip coalesce'i bozmasına ("Expected 1,
+  // Actual 2") yol açıyordu — bekleme payını büyütmek bunu düzeltmiyordu
+  // çünkü yarış mutasyonlar ARASINDAydı, testin SONUNDA değil.
+  //
+  // Artık `Debouncer` testlere `routeEditorTimerFactoryProvider` üzerinden
+  // enjekte edilen bir [ManualTimerFactory] kullanıyor — GERÇEK bir Timer
+  // hiç yaratılmıyor, bekleyen çağrı `timerFactory.fire()` ile senkron ve
+  // deterministik olarak tetikleniyor. Bu, ardışık mutasyonlar arasında
+  // gerçek zamanın ilerlemesine bağımlılığı TAMAMEN ortadan kaldırıyor —
+  // saf `fake_async`'in aksine, gerçek arka plan isolate mesajlaşmasına
+  // (Drift `NativeDatabase.createInBackground`) hiç dokunmuyor, sadece
+  // `Debouncer`'ın kendi `Timer` üretimi sahteleniyor (bkz. backlog'daki
+  // "fake_async ile GERÇEK isolate mesajlaşması çakışabilir" riski —
+  // burada o risk hiç yok).
+  //
+  // `initialLoad`'ı da awaitliyor: `_saveDraft` (debounce callback'i
+  // içinde) `_draftId`'yi okur, ve o `_init()`'in (build()'de fire-and-
+  // forget başlatılan, GERÇEK SharedPreferences/Drift I/O'su içeren) ilk
+  // satırında atanır. Önceki sürümde bunu örtük olarak 300ms'lik GERÇEK
+  // bekleme karşılıyordu; artık gerçek zaman hiç geçmediğinden bu
+  // bağımlılık açıkça awaitlenmeli — LateInitializationError'a düşmemek
+  // için (canlı test edilerek doğrulandı).
   Future<void> settleDebounce(RouteEditorController notifier) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await notifier.initialLoad;
+    timerFactory.fire();
     await notifier.pendingWork;
   }
 
@@ -239,6 +264,9 @@ void main() {
         routeDraftRepositoryProvider.overrideWithValue(repo),
         routeEditorDebounceDelayProvider.overrideWithValue(
           const Duration(milliseconds: 10),
+        ),
+        routeEditorTimerFactoryProvider.overrideWithValue(
+          ManualTimerFactory().call,
         ),
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],

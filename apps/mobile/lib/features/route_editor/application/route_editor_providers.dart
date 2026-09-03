@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:adapters/adapters.dart';
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:routes/features/route_editor/application/debouncer.dart';
 import 'package:routes/features/route_editor/data/route_draft_database.dart';
 import 'package:routes/features/route_editor/data/route_draft_repository.dart';
 
@@ -41,4 +44,12 @@ final routeDraftRepositoryProvider = Provider<RouteDraftRepository>((ref) {
 /// bunu ms mertebesine geçersiz kılabilir.
 final routeEditorDebounceDelayProvider = Provider<Duration>((ref) {
   return const Duration(milliseconds: 500);
+});
+
+/// [Debouncer]'ın kullandığı [Timer] üretim yolu — bir provider olarak dışa
+/// açık, testler debounce'un GERÇEK saat dilimine hiç bağımlı kalmadan
+/// senkron/deterministik biçimde tetiklenmesini sağlayan sahte bir fabrikayla
+/// geçersiz kılabilsin diye (bkz. [TimerFactory] doc'u).
+final routeEditorTimerFactoryProvider = Provider<TimerFactory>((ref) {
+  return Timer.new;
 });

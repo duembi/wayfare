@@ -43,44 +43,49 @@
 ## Teknik borç
 
 - [ ] **`route_editor_controller_test.dart`'ın debounce coalesce testleri
-      GERÇEK GitHub Actions CI'da HÂLÂ rastgele başarısız oluyor** —
-      2026-08-29'da iki ayrı düzeltme denendi, İKİSİ DE YETERSİZ kaldı:
-      (1) `undo`/`redo`/`deleteWaypoint`/`moveWaypoint` testlerine eksik
-      `await settleDebounce(notifier)` eklendi (gerçek bir hata —
-      `tearDown()`'dan önce askıda kalan bir `Timer`, dosyanın kendi
-      doc'unun uyardığı sınıftan) — main BİR çalışmada (run 33244107415)
-      yeşile döndü ama SONRAKİ docs-only bir push'ta (33244781439) AYNI
-      "Expected 1, Actual 2" hatası "hızlı ardışık mutasyonlar" testinde
-      TEKRAR çıktı; (2) `settleDebounce`'ın gerçek zaman payı 30ms→300ms
-      büyütüldü — bu da işe yaramadı, BİR SONRAKİ push'ta (33245664796)
-      AYNI test AYNI şekilde yine başarısız oldu. Bu, "CI yavaş, zamanlayıcı
-      geç ateşleniyor" teorisini ZAYIFLATIYOR (300ms, 10ms'lik debounce'un
-      30 katı — yeterli olmalıydı).
-      **Yanlış bir iz de kayda değer:** yerelde `flutter test` (bütün
-      paket) çalıştırılınca bu testin çıktısı 11-16 kez tekrar ediyormuş
-      gibi GÖRÜNDÜ, "gizli bir yerel retry mekanizması sorunu maskeliyor"
-      sanıldı — `--reporter=json` ile bunun YANLIŞ olduğu kanıtlandı:
-      gerçek test sayısı TEK, tekrar eden satırlar sadece compact
-      reporter'ın "şu an çalışan test" satırını yeniden çizmesi (canlı
-      ilerleme göstergesi), gerçek bir yeniden çalıştırma DEĞİL. Yani
-      yerelde GERÇEKTEN hiç tekrarlanmıyor (CPU'yu `yes` ile yapay olarak
-      zorlamak dahil denendi) — sadece CI'da.
-      `Debouncer.call()`/`_afterMutation()`'ın senkron cascade
-      çağrılarda (aralarında `await` YOK) teorik olarak double-fire
-      ETMEMESİ GEREKİYOR — bu tekrar tekrar doğrulandı, mantık hatası
-      bulunamadı.
-      **Önerilen kalıcı çözüm (henüz denenmedi):** bu testleri
-      `package:fake_async` ile deterministik sanal zamana geçirmek —
-      GERÇEK bir `Timer`'a bağımlılığı TAMAMEN ortadan kaldırır. Risk:
-      bu dosyanın testleri GERÇEK bir Drift arka plan isolate'i
-      (`NativeDatabase.createInBackground`) kullanıyor, ve `fake_async`
-      ile GERÇEK isolate mesajlaşması (SendPort/ReceivePort) bilinen
-      şekilde ÇAKIŞIP donabiliyor — dikkatli, dedike bir oturum
-      gerektirir, bu backlog maddesinin kapsamı bilerek bunu YAPMADI.
-      Şimdilik main'de KALICI olarak arada bir kırmızı görülebilir —
-      CI'da bu testte "Expected 1, Actual 2" görürsen bunu ÇÖZÜLMÜŞ
-      SAYMA, `gh run rerun --failed` geçici bir geçiş sağlayabilir ama
-      kalıcı bir düzeltme DEĞİL.
+      GERÇEK GitHub Actions CI'da rastgele başarısız oluyordu** —
+      2026-08-29'da iki ayrı timing-payı düzeltmesi denendi, İKİSİ DE
+      YETERSİZ kaldı (bkz. git geçmişi). Kök neden ANLAŞILDI: sorun
+      "toplam bekleme süresi yetersiz" DEĞİLDİ — `addWaypoint(...)
+      ..addWaypoint(...)` gibi ardışık SENKRON mutasyonlar ARASINDA,
+      yüklü/paylaşımlı bir CI runner'ında OS'un süreci preempt etmesi
+      real zamanı debounce'un penceresinden (10ms) fazla ilerletebiliyordu
+      — bu da GERÇEK bir `Timer`'ın iki mutasyon arasında erken ateşlenip
+      coalesce'i bozmasına ("Expected 1, Actual 2") yol açıyordu. Testin
+      SONUNDAKİ bekleme payını büyütmek (30ms→300ms) bunu düzeltemezdi
+      çünkü yarış testin sonunda değil, mutasyonların ARASINDAYDI —
+      backlog'daki bu gözlem doğruydu.
+      [2026-09-03] Çözüldü: `Debouncer`'a enjekte edilebilir bir
+      `TimerFactory` eklendi (`createTimer` parametresi, varsayılan
+      `Timer.new`) ve `routeEditorTimerFactoryProvider` ile dışa açıldı.
+      Test dosyası artık `ManualTimerFactory` (bkz.
+      `test/features/route_editor/application/manual_timer_factory.dart`)
+      kullanıyor — GERÇEK bir `Timer` hiç yaratılmıyor, bekleyen çağrı
+      `timerFactory.fire()` ile senkron/deterministik tetikleniyor.
+      Ardışık mutasyonlar arasında gerçek zamanın ilerlemesine bağımlılık
+      TAMAMEN ortadan kalktı — backlog'un önerdiği `fake_async`'ten FARKLI
+      bir yaklaşım: sadece `Debouncer`'ın kendi `Timer` üretimi sahteleniyor,
+      testin GERÇEK Drift arka plan isolate'ine (`NativeDatabase.
+      createInBackground`) hiç dokunulmuyor — bu yüzden backlog'da
+      belirtilen "fake_async ile gerçek isolate mesajlaşması çakışabilir"
+      riski burada hiç yok. Yan bulgu: `settleDebounce` ayrıca
+      `notifier.initialLoad`'ı da awaitlemeye başladı — `_saveDraft`'ın
+      okuduğu `_draftId`, `build()`'de fire-and-forget başlatılan `_init()`
+      içinde atanıyor; önceki sürümde bunu örtük olarak 300ms'lik GERÇEK
+      bekleme karşılıyordu, gerçek zaman kalkınca `LateInitializationError`
+      olarak canlı yakalandı ve düzeltildi.
+      10 testin tamamı yerelde art arda 5 kez (`flutter test`) ve
+      `flutter analyze --fatal-infos` eşdeğeri hatasız geçti.
+      **DİKKAT — geçmiş kayıt:** bu satırın İKİ önceki denemesi de yerelde
+      ve hatta bir GERÇEK CI çalışmasında geçip SONRAKİ push'ta tekrar
+      kırmızıya dönmüştü (yerelde HİÇ tekrarlanmayan, sadece CI'da çıkan
+      bir yarış olduğu için). Bu düzeltme yerelde test edilebilir DEĞİL
+      (asıl yarış zaten yerelde hiç gözlemlenemiyordu) — GERÇEK bir CI
+      koşusuyla, tercihen birkaç ardışık push'ta doğrulanmadan bu madde
+      KAPALI sayılmamalı. Mantıksal olarak yarışın kök nedeni (real-time
+      Timer'a bağımlılık) tamamen kaldırıldığı için önceki iki denemeden
+      NİTELİKSEL olarak farklı, ama "GERÇEK CI'da doğrulandı" iddiası
+      henüz yapılamaz.
 
 - [x] ~~CI'da hardcoded string kontrolü~~ (Ç6, i18n) — 2. seçenek (grep tabanlı)
       uygulandı: `scripts/check_hardcoded_strings.sh`, CI'nın `quality` job'ına

@@ -51,7 +51,10 @@ final class RouteEditorController extends Notifier<RouteEditorState>
 
   @override
   RouteEditorState build() {
-    _debouncer = Debouncer(ref.read(routeEditorDebounceDelayProvider));
+    _debouncer = Debouncer(
+      ref.read(routeEditorDebounceDelayProvider),
+      createTimer: ref.read(routeEditorTimerFactoryProvider),
+    );
     ref.onDispose(_debouncer.dispose);
     _initialLoad = _init();
     return const RouteEditorState.initial();

@@ -754,6 +754,16 @@ SON ADR:      0009 (Push bildirim mimarisi — FCM v1 + Supabase Edge Function)
               sonrası main gerçek bir CI çalışmasıyla (33244107415)
               yeşile döndü — tekrar kırmızı görülürse bu yetersiz kalmış
               demektir, bkz. docs/backlog.md.
+              [2026-09-03] Kök neden ANLAŞILDI (önceki iki timing-payı
+              denemesi yanlış tarafı büyütüyordu — yarış testin SONUNDA
+              değil, ardışık senkron mutasyonlar ARASINDA gerçek zamanın
+              OS preemption'ıyla ilerleyebilmesindeydi). `Debouncer`'a
+              enjekte edilebilir bir `TimerFactory` eklenip test dosyası
+              GERÇEK Timer'a hiç bağımlı olmayan bir `ManualTimerFactory`
+              ile senkron/deterministik tetiklemeye geçirildi — backlog'un
+              önerdiği `fake_async`'ten farklı, isolate mesajlaşma çakışma
+              riski taşımayan bir yaklaşım. Detay ve "GERÇEK CI'da henüz
+              doğrulanmadı" uyarısı için bkz. docs/backlog.md > Teknik borç.
 BİLİNEN BORÇ: [2026-08-18] Simülatörde gerçek harita görüntüsü gelmiyor (düz
               yeşil/mavi şekiller) — bu BUG DEĞİL, `map_screen.dart`'ta zaten
               dokümante: MapTiler API anahtarı hiç sağlanmadı (Faz 0'da
