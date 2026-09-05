@@ -50,7 +50,7 @@ void main() {
     var fields = find.byType(TextField);
     await tester.enterText(fields.at(0), email);
     await tester.enterText(fields.at(1), testPassword);
-    await tester.tap(find.text('Kayıt ol'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Kayıt ol'));
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle(const Duration(seconds: 3));
 
@@ -60,13 +60,18 @@ void main() {
     fields = find.byType(TextField);
     await tester.enterText(fields.at(0), email);
     await tester.enterText(fields.at(1), 'YanlisSifre999!');
-    await tester.tap(find.text('Giriş yap').last);
+    // "Giriş yap" hem AppBar başlığında hem buton etiketinde AYNI metin —
+    // `ElevatedButton` tipiyle SADECE gerçek butonu hedefliyoruz (bkz.
+    // `signInAndReachHome`'un AYNI gerekçeli notu).
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Giriş yap'));
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle(const Duration(seconds: 3));
 
-    // Sign-in ekranında kalmalı (yönlendirilmemeli) ve bir hata mesajı
-    // göstermeli — spesifik metne bağımlı kalmadan, hâlâ e-posta/şifre
-    // alanlarının göründüğünü doğrulamak yeterli (yönlendirme OLMADI).
+    // Sign-in ekranında kalmalı (yönlendirilmemeli) VE somut bir hata
+    // mesajı göstermeli — sadece "hâlâ 2 TextField var" demek submit'in
+    // hiç TETİKLENMEMİŞ olma ihtimalini ELEMİYOR, gerçek bir GERÇEK
+    // "E-posta veya şifre hatalı." hata metni ARANMALI.
     expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.text('E-posta veya şifre hatalı.'), findsOneWidget);
   });
 }

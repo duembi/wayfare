@@ -576,11 +576,9 @@ arası veri/durum sızıntısına yol açabiliyor (canlı doğrulandı:
    `RenderFlex` taşması (75px)** — widget testlerinin SABİT test
    viewport'unda HİÇ görünmüyor, sadece gerçek bir iPhone ekran genişliğinde
    ortaya çıkıyor. Hangi widget olduğu bu oturumda KESİN olarak izole
-   edilemedi (muhtemelen `Card`/`Material` içi bir yapı — profil rota
-   listesindeki "Taslak" rozetli satır kuvvetli aday, ama izole bir
-   widget testiyle DOĞRULANAMADI). Sadece görsel bir debug uyarısı, akışı
-   BOZMUYOR — entegrasyon testinde `tester.takeException()` ile bilerek
-   tüketiliyor. Gerçek bir cihazda GÖZLE doğrulanıp kaynağı bulunmalı.
+   edilemedi ilk oturumda — **2026-09-06'da BULUNDU ve DÜZELTİLDİ**, bkz.
+   aşağıdaki "2026-09-06" bölümü (gerçek kaynak: rota editörü, profil
+   ekranı DEĞİL — ilk hipotez yanlış çıktı).
 
 **Bilinen sınırlar / sonraki artış için:**
 
@@ -593,6 +591,47 @@ arası veri/durum sızıntısına yol açabiliyor (canlı doğrulandı:
   olmadan `poi_ingest_test.sql`/`poi_clustering_test.sql`/
   `discover_routes_test.sql` gerçek POI/rota kalıntılarıyla başarısız
   oluyor).
-- Kapsanmayan yolculuklar (bildirimler, profil düzenleme, takip/takipçi
-  listesi) — bir sonraki artışa bırakıldı, aynı `test_helpers.dart`
-  altyapısı üzerine kurulabilir.
+- Kapsanmayan yolculuklar — takip/takipçi LİSTESİ ekranının kendisi (sadece
+  takip etme eylemi kapsandı), push bildirim TESLİMİ (uygulama-içi
+  `notifications` satırı kapsandı, FCM teslimatı DEĞİL).
+
+## 2026-09-06 — `profile_follow_notifications_journey_test.dart` + 2 GERÇEK bug daha
+
+6. yolculuk: A görünen adını değiştirir + rota yayınlar → B keşfeder,
+A'nın profiline gidip GERÇEKTEN takip eder (`follows` INSERT) → bu GERÇEK
+bir `new_follower` bildirimi üretir → A kendi hesabına GERİ dönüp (gerçek
+bir sign-in) bildirim kutusunda görür. Bu süreçte İKİ GERÇEK bug daha
+bulunup DÜZELTİLDİ:
+
+1. **[DÜZELTİLDİ] Rota editöründe gerçek cihazda RenderFlex taşması
+   (75px)** — `route_editor_screen.dart`'taki üç ulaşım modu `ChoiceChip`'i
+   + geri al/ileri al ikonları içeren `Row`, gerçek telefon genişliğinde
+   SIĞMIYORDU (widget testlerinin SABİT test viewport'unda hiç
+   görünmüyordu). Bu, 2026-09-05'te "profil ekranı geçişinde" sanılan ama
+   izole edilemeyen taşmanın GERÇEK kaynağıydı — o ilk hipotez YANLIŞTI,
+   asıl neden rota editörünün HER açılışında vardı. `Expanded` +
+   `SingleChildScrollView` (yatay) ile düzeltildi — taşan içerik artık
+   overflow yerine kaydırılıyor.
+2. **[DÜZELTİLDİ] Profil ekranı, ekrandan ayrılıp GERİ dönünce ESKİ
+   veriyi gösteriyordu.** `profileControllerProvider` (`NotifierProvider.
+   family`, `autoDispose` DEĞİL) bir kere yüklenince hafızada kalıcı
+   kalıyordu — bir kullanıcı profilini görüntüleyip (ör. adını düzenleyip)
+   BAŞKA bir ekrana geçip yeni bir rota oluşturduktan SONRA profiline
+   GERİ dönünce, YENİ rota GÖRÜNMÜYORDU (uygulamayı yeniden başlatmadan).
+   `.autoDispose` eklendi — ekrandan ayrılınca provider düşer, her GERÇEK
+   geri dönüşte taze veri çeker. **[BENZER RİSK, DÜZELTİLMEDİ]**
+   `discoveryControllerProvider`/`feedControllerProvider`/
+   `moderationControllerProvider`/`aiDraftsControllerProvider` da AYNI
+   kalıcı (autoDispose olmayan) desende — sadece `feed_screen.dart`'ın
+   `RefreshIndicator`'ı var, diğerlerinde YOK. Bu ekranlarda da benzer bir
+   "geri dönünce eski veri" riski TEORİK olarak var ama bu oturumda
+   canlı doğrulanmadı/düzeltilmedi.
+
+Ayrıca test altyapısında (`test_helpers.dart`) bir hata bulunup
+düzeltildi: sign-in ekranında "Giriş yap" hem AppBar başlığında hem buton
+etiketinde AYNI metin olduğu için `find.text(...).last` YANLIŞ widget'a
+(statik başlığa) dokunup submit'i hiç TETİKLEMEDEN "başarılı" görünen bir
+test üretiyordu — `find.widgetWithText(ElevatedButton, ...)` ile SADECE
+gerçek butonu hedefleyecek şekilde düzeltildi, `yanlış şifre` testi de artık
+GERÇEK bir hata mesajı arıyor (önceden sadece "hâlâ sign-in ekranındayız"
+diyordu, ki bu tap hiç çalışmasa DA doğru çıkardı).

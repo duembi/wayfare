@@ -32,6 +32,14 @@ const _serviceRoleKey =
     'ImV4cCI6MTk4MzgxMjk5Nn0.'
     'EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
 
+/// RLS'i bypass eden bir istemci — bir kullanıcının GÖREMEYECEĞİ satırları
+/// (ör. başka birinin bildirimleri) test doğrulaması için okumak üzere.
+/// ÇAĞIRAN taraf `dispose()` etmeli.
+SupabaseClient serviceRoleClient() => SupabaseClient(
+  supabaseUrl,
+  _serviceRoleKey,
+);
+
 /// [userId]'yi GERÇEK Supabase'te moderatöre yükseltir — moderasyon/AI
 /// taslakları yolculuklarının ortak ön koşulu.
 Future<void> promoteToModerator(String userId) async {
@@ -170,6 +178,34 @@ Future<void> signUpAndReachHome(
   }
 }
 
+/// `signUpAndReachHome`'un AKSİNE — YENİ hesap AÇMAZ, VAR OLAN bir hesapla
+/// giriş yapar. Aynı kullanıcıya GERİ dönmek gereken yolculuklarda kullanılır
+/// (ör. bir bildirim kutusunu kontrol etmek için).
+Future<void> signInAndReachHome(
+  WidgetTester tester, {
+  required String email,
+  required String password,
+}) async {
+  final fields = find.byType(TextField);
+  expect(fields, findsNWidgets(2));
+  await tester.enterText(fields.at(0), email);
+  await tester.enterText(fields.at(1), password);
+  // [gerçek cihazda bulunan bug, düzeltildi] "Giriş yap" hem AppBar
+  // başlığında hem buton etiketinde AYNI metin — `find.text(...).last`
+  // hangisinin ÖNCE geldiğine güvenip YANLIŞ widget'a (statik başlık
+  // metnine) dokunabiliyordu, sessizce hiçbir şey yapmadan (submit
+  // TETİKLENMİYORDU). `ElevatedButton` tipiyle SADECE gerçek butonu
+  // hedefliyoruz (`WfButton.primary`'nin altında yattığı tip).
+  await tester.tap(find.widgetWithText(ElevatedButton, 'Giriş yap'));
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pumpAndSettle(const Duration(seconds: 3));
+
+  if (find.text('İzin ver').evaluate().isNotEmpty) {
+    await tester.tap(find.text('İzin ver'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+  }
+}
+
 /// Faz 5'in pilot bbox'ından (Ankara/Çankaya) GERÇEK bir AI taslak rota
 /// üretir — `poi-ingest` + `ai-route-draft` Edge Function'larını GERÇEK
 /// yerel Valhalla'ya karşı doğrudan çağırarak (aynı Supabase istemcisi
@@ -237,7 +273,6 @@ Future<String> createAndPublishRoute(
   // `.first` güvenilir.
   await tester.tap(find.text('Adsız rota').first);
   await tester.pumpAndSettle(const Duration(seconds: 2));
-  tester.takeException(); // bkz. route_creation_publish_journey_test'in notu.
 
   await tester.tap(find.text('Yayınla'));
   await tester.pumpAndSettle(const Duration(seconds: 2));

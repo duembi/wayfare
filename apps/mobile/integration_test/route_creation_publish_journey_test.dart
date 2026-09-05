@@ -75,16 +75,6 @@ void main() {
       await tester.tap(find.byTooltip('Profilim'));
       await tester.pumpAndSettle(const Duration(seconds: 2));
 
-      // [BİLİNEN BULGU — bu oturumda keşfedildi, backlog'a düşüldü] GERÇEK
-      // bir cihazda (widget testlerinin SABİT test viewport'unun aksine)
-      // profil ekranına geçişte bir `RenderFlex` taşması (75px) oluşuyor —
-      // hangi widget olduğu kesin olarak izole edilemedi (Card/Material
-      // içi bir yapı, muhtemelen taslak rozeti/kart satırı). Bu SADECE
-      // görsel bir debug uyarısı — akışın kendisini (senkron, yayınlama)
-      // ETKİLEMİYOR, `tester.takeException()` ile BİLEREK tüketiliyor ki
-      // gerçek regresyon (aşağıdaki backend doğrulamaları) maskelenmesin.
-      tester.takeException();
-
       expect(find.text('Taslak'), findsWidgets);
       await tester.tap(find.text('Adsız rota').first);
       await tester.pumpAndSettle(const Duration(seconds: 2));

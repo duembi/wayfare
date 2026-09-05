@@ -420,10 +420,24 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               kendi rotasını yayınlama eylemi HİÇ YOKTU (backend hazırdı,
               sadece istemci eksikti) — `RoutesPort.publishRoute` +
               `RouteDetailScreen`'e "Yayınla" butonu eklendi. Bir ÜÇÜNCÜ
-              bulgu (gerçek cihazda profil geçişinde 75px'lik bir
-              RenderFlex taşması) izole edilemedi, backlog'a not düşüldü.
-              Detay: docs/backlog.md > "2026-09-05 — A'dan Z'ye entegrasyon
-              testi".
+              bulgu (gerçek cihazda 75px'lik bir RenderFlex taşması)
+              izole edilemedi, backlog'a not düşüldü.
+              [2026-09-06] Kalan yolculuklar eklendi — moderasyon (rapor
+              et → moderatör işleme alır), AI taslakları (gerçek
+              poi-ingest+ai-route-draft ile üretilip moderatör yayınlar),
+              profil düzenleme+takip+bildirim (A adını değiştirir, B
+              takip eder, A gerçek bir bildirim görür). 2026-09-05'in
+              izole edilemeyen RenderFlex bulgusu BULUNDU — gerçek kaynak
+              profil DEĞİL, rota editörünün ulaşım modu seçim satırıydı,
+              `Expanded`+yatay kaydırma ile düzeltildi. AYRICA yeni bir
+              gerçek bug bulundu: `profileControllerProvider` autoDispose
+              olmadığı için profil ekranı, başka bir ekrana geçip yeni
+              rota oluşturduktan SONRA geri dönünce ESKİ veriyi
+              gösteriyordu — `.autoDispose` eklendi. Aynı riskin
+              discovery/feed/moderation/ai_drafts controller'larında da
+              TEORİK olarak var olabileceği not düşüldü (düzeltilmedi).
+              Detay: docs/backlog.md > "2026-09-06 —
+              profile_follow_notifications_journey_test.dart".
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay

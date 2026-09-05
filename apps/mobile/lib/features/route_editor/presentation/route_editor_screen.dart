@@ -446,16 +446,32 @@ final class _PreviewPanel extends ConsumerWidget {
           children: [
             Row(
               children: [
-                for (final mode in TravelMode.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: WfSpacing.xs),
-                    child: ChoiceChip(
-                      label: Text(_modeLabel(l10n, mode)),
-                      selected: state.mode == mode,
-                      onSelected: (_) => notifier.setMode(mode),
+                // [gerçek cihazda bulunan bug, düzeltildi] Üç seçenek +
+                // geri al/ileri al bir `Row`'da sabit genişlikle SIĞMIYOR
+                // gerçek telefon ekranlarında (widget testlerinin SABİT
+                // test viewport'unda hiç görünmüyordu) — `Expanded` +
+                // yatay kaydırma, taşan içerik overflow yerine kaydırılsın
+                // diye.
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final mode in TravelMode.values)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: WfSpacing.xs,
+                            ),
+                            child: ChoiceChip(
+                              label: Text(_modeLabel(l10n, mode)),
+                              selected: state.mode == mode,
+                              onSelected: (_) => notifier.setMode(mode),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                const Spacer(),
+                ),
                 IconButton(
                   tooltip: l10n.routeEditorUndoTooltip,
                   onPressed: notifier.canUndo ? notifier.undo : null,

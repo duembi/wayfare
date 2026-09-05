@@ -17,11 +17,18 @@ final profilePortProvider = Provider<ProfilePort>((ref) {
 /// bkz. [ProfileController]. `routeDetailControllerProvider`'daki gibi
 /// family argümanı (userId) notifier'ın kurucusuna gider — bkz. o
 /// dosyadaki gerçek Riverpod 3 API notunun aynısı.
+///
+/// [gerçek cihazda bulunan bug, düzeltildi] `autoDispose` — kasıtlı, plain
+/// `NotifierProvider.family` kullanıldığında bir kullanıcı kendi profilini
+/// görüntüleyip (ör. görünen adını düzenleyip) BAŞKA bir ekrana geçip yeni
+/// bir rota oluşturduktan SONRA profiline GERİ dönünce, provider hâlâ
+/// hafızada tutulan İLK ("henüz rota yokken") durumunu gösteriyordu — yeni
+/// rota GÖRÜNMÜYORDU (uygulamayı yeniden başlatmadan). `autoDispose`,
+/// ekrandan ayrılınca (son dinleyici kalkınca) provider'ı düşürür — ekrana
+/// her GERÇEKTEN geri dönüşte `build()` YENİDEN çalışır, taze veri çeker.
 // ignore: specify_nonobvious_property_types
-final profileControllerProvider =
-    NotifierProvider.family<ProfileController, ProfileState, String>(
-      ProfileController.new,
-    );
+final profileControllerProvider = NotifierProvider.autoDispose
+    .family<ProfileController, ProfileState, String>(ProfileController.new);
 
 /// Bir sayfada istenen rota sayısı — `DiscoveryController.
 /// kDiscoveryPageSize`'ın AYNI gerekçeli karşılığı, profil rota listesi
