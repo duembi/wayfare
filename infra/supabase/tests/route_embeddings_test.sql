@@ -16,7 +16,7 @@ values
     'cccccccc-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001',
     'Kaynak rota', 'walk', 'SRID=4326;LINESTRING Z(32.80 39.80 0, 32.801 39.801 0)',
     'published', 'kaynak açıklama',
-    (select array_agg(1.0)::vector(1024) from generate_series(1, 1024))
+    (select array_agg(1.0)::vector(768) from generate_series(1, 768))
   ),
   (
     'cccccccc-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001',
@@ -24,8 +24,8 @@ values
     'published', 'çok benzer açıklama',
     -- kaynakla NEREDEYSE aynı yönde — sadece son 4 boyut farklı.
     (
-      select array_agg(case when g > 1020 then 0.9 else 1.0 end)::vector(1024)
-      from generate_series(1, 1024) as g
+      select array_agg(case when g > 764 then 0.9 else 1.0 end)::vector(768)
+      from generate_series(1, 768) as g
     )
   ),
   (
@@ -33,13 +33,13 @@ values
     'Alakasız rota', 'walk', 'SRID=4326;LINESTRING Z(32.82 39.82 0, 32.821 39.821 0)',
     'published', 'tamamen farklı açıklama',
     -- kaynağın TAM TERSİ yönde — kosinüs mesafesi maksimuma yakın olmalı.
-    (select array_agg(-1.0)::vector(1024) from generate_series(1, 1024))
+    (select array_agg(-1.0)::vector(768) from generate_series(1, 768))
   ),
   (
     'cccccccc-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001',
     'Taslak (görünmemeli)', 'walk', 'SRID=4326;LINESTRING Z(32.80 39.80 0, 32.801 39.801 0)',
     'draft', 'taslak açıklama',
-    (select array_agg(1.0)::vector(1024) from generate_series(1, 1024))
+    (select array_agg(1.0)::vector(768) from generate_series(1, 768))
   );
 
 select is(

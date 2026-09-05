@@ -8,7 +8,9 @@ informed: Emre (sabah)
 
 # ADR-0010: AI rota anlatısı için LLM sağlayıcısı — Anthropic Claude (Haiku)
 
-- **Durum:** Kabul edildi (2026-09-04)
+- **Durum:** Geçersiz (ADR-0012 ile değiştirildi, 2026-09-05 — Emre'nin
+  elinde Anthropic değil Google Gemini anahtarı olduğu ortaya çıktı, bkz.
+  ADR-0010 > Yeniden değerlendirme tetikleyicisi madde 1)
 - **Tarih:** 2026-09-04
 - **Kapı tipi:** Çift yönlü (tek bir Edge Function'ın arkasında izole, sağlayıcı değişimi tek dosya)
 - **Karar veren:** Claude (Emre'nin gece boyu "izin isteme, sen karar ver" yetkisiyle)

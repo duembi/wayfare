@@ -461,18 +461,14 @@
 
 ## Faz 5, Sprint 5.4 — AI rota anlatısı, açık kalanlar
 
-- [ ] **[Sprint 5.4'ün kabul kriteri HENÜZ karşılanmadı] Gerçek bir
-      `ANTHROPIC_API_KEY` yok** (bkz. ADR-0010 > Doğrulama) — Emre bir
-      Anthropic Console hesabı/API anahtarı oluşturup (veya varsa mevcut
-      olanı kullanıp) `supabase secrets set ANTHROPIC_API_KEY=...` ile
-      eklemeli. `ai-route-narrate` fonksiyonu (`infra/supabase/functions/
-      ai-route-narrate/index.ts`) anahtar yokken CANLI doğrulanmış bir
-      şekilde zararsızca no-op yapıyor (taslak `draft` + yer tutucu
-      başlıkla kalıyor) — ama GERÇEK bir LLM çağrısı, ADR-0009'daki gerçek
-      FCM/OAuth2 çağrısı gibi, bu oturumda hiç test EDİLEMEDİ. Anahtar
-      eklendikten sonra gerçek bir taslağa karşı çalıştırılıp üretilen
-      Türkçe metnin kalitesi GÖZLE doğrulanmalı (bkz. ADR-0010 > Doğrulama
-      adım 2 — bu tür bir doğrulama otomatikleştirilemez).
+- [ ] **[2026-09-05 REVİZE — bkz. ADR-0012] Sağlayıcı Anthropic'ten Google
+      Gemini'ye taşındı** (Emre'nin elinde Anthropic değil Gemini anahtarı
+      olduğu ortaya çıktı). `ai-route-narrate` artık `GEMINI_API_KEY`
+      bekliyor — Emre bunu `supabase secrets set GEMINI_API_KEY=...` ile
+      eklemeli (bu oturumda paylaşılan anahtar HENÜZ eklenmedi, bkz. ADR-0012
+      > Doğrulama). Eklendikten sonra `ai-route-narrate` gerçek bir taslağa
+      karşı çalıştırılıp üretilen Türkçe metnin kalitesi GÖZLE
+      doğrulanmalı — bu tür bir doğrulama otomatikleştirilemez.
 - [x] ~~AI taslaklarını incelemek için bir moderatör ekranı (mobil/admin)
       YOK~~ — çözüldü. `0021_ai_draft_moderation.sql`: moderatörlere ÖZEL
       SELECT/UPDATE RLS politikaları (AI taslaklarının sahibi `wayfare_ai`
@@ -494,12 +490,12 @@
 
 ## Faz 5, Sprint 5.5 — içerik önerisi, bilerek yapılmayanlar
 
-- [ ] **[Sprint 5.5'in kabul kriteri HENÜZ karşılanmadı] Gerçek bir
-      `VOYAGE_API_KEY` yok** (bkz. ADR-0011 > Doğrulama) — AYNI durum,
-      AYNI çözüm ADR-0010'daki `ANTHROPIC_API_KEY` maddesiyle: Emre bir
-      Voyage AI hesabı/API anahtarı oluşturup `supabase secrets set
-      VOYAGE_API_KEY=...` ile eklemeli. `route-embed` fonksiyonu
-      anahtarsızken CANLI doğrulanmış şekilde no-op yapıyor.
+- [ ] **[2026-09-05 REVİZE — bkz. ADR-0013] Sağlayıcı Voyage AI'dan Google
+      Gemini'ye taşındı** (ADR-0012'nin AYNI sebebiyle). `route-embed` artık
+      `ai-route-narrate` ile PAYLAŞILAN `GEMINI_API_KEY`'i bekliyor, ayrıca
+      HENÜZ eklenmedi (bkz. ADR-0013 > Doğrulama). `routes.embedding` boyutu
+      da 1024'ten 768'e düştü (`0022_route_embeddings_gemini.sql`) — gerçek
+      veri hiç yazılmamıştı, yeniden üretim gerekmedi.
 - [ ] **[BİLEREK UYGULANMADI — ürün/hukuk kararı gerektiriyor] Konum bazlı
       akıllı bildirim (§7.6, Sprint 5.5'in planı) hiç yazılmadı.** Bunun
       için kullanıcı konumunun KALICI olarak saklanması gerekirdi — bu

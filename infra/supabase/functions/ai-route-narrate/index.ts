@@ -1,5 +1,6 @@
-// Faz 5, Sprint 5.4 — AI taslak rota anlatısı (ADR-0010'un uyguladığı
-// mimari). Bkz. docs/adr/0010-ai-rota-anlatisi-llm-secimi.md,
+// Faz 5, Sprint 5.4 — AI taslak rota anlatısı (ADR-0012'nin uyguladığı
+// mimari — ADR-0010'un Anthropic kararını Gemini'ye taşıyan revizyonu).
+// Bkz. docs/adr/0012-ai-rota-anlatisi-gemini-revizyon.md,
 // infra/supabase/migrations/0019_route_ai_pois.sql.
 //
 // poi-ingest/ai-route-draft'ın AYNI batch/offline deseni — mobil uygulama
@@ -16,10 +17,10 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
-// ADR-0010: Haiku ailesinin en ucuz/en yeni sürümü — kısa yapısal metin
-// üretimi için Opus/Sonnet gereksiz.
-const ANTHROPIC_MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-4-5';
+const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
+// ADR-0012: Flash-Lite ailesi — kısa yapısal metin üretimi için Pro/Flash
+// (muhakeme ağırlıklı, daha pahalı modeller) gereksiz.
+const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-lite-latest';
 
 interface DraftRoute {
   id: string;
@@ -55,30 +56,28 @@ TAM OLARAK şu JSON formatında yanıt ver, başka HİÇBİR metin ekleme:
 {"title": "<3-120 karakter arası, çekici bir başlık>", "description": "<2-4 cümlelik, duraklar arası geçişleri de anan bir açıklama>"}`;
 }
 
-async function callAnthropic(prompt: string): Promise<{ title: string; description: string } | null> {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
+async function callGemini(prompt: string): Promise<{ title: string; description: string } | null> {
+  const url =
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent` +
+    `?key=${GEMINI_API_KEY}`;
+
+  const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: ANTHROPIC_MODEL,
-      max_tokens: 1024,
-      messages: [{ role: 'user', content: prompt }],
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json' },
     }),
   });
 
   if (!response.ok) {
-    throw new Error(`Anthropic API HTTP ${response.status}: ${await response.text()}`);
+    throw new Error(`Gemini API HTTP ${response.status}: ${await response.text()}`);
   }
 
   const json = await response.json();
-  const text = (json.content as Array<{ type: string; text?: string }>)
-    .filter((block) => block.type === 'text')
-    .map((block) => block.text)
-    .join('');
+  const text = json.candidates?.[0]?.content?.parts
+    ?.map((part: { text?: string }) => part.text ?? '')
+    .join('') ?? '';
 
   try {
     const parsed = JSON.parse(text) as { title: string; description: string };
@@ -90,14 +89,14 @@ async function callAnthropic(prompt: string): Promise<{ title: string; descripti
 }
 
 Deno.serve(async (_req) => {
-  // ADR-0010'un uygulama kuralı 4: boş/hatalı bir LLM yanıtı ana akışı
-  // BLOKLAMAZ — anahtar hiç ayarlanmamışsa (bu depoda ŞU AN durum budur,
-  // bkz. ADR-0010 > Doğrulama) sessizce çık, taslak `draft` + yer tutucu
-  // başlıkla durmaya devam eder. `notify_push_webhook`'un Vault sırrı
-  // yoksa no-op olmasıyla AYNI felsefe.
-  if (!ANTHROPIC_API_KEY) {
+  // ADR-0010'un (ADR-0012'nin devam ettirdiği) uygulama kuralı 4:
+  // boş/hatalı bir LLM yanıtı ana akışı BLOKLAMAZ — anahtar hiç
+  // ayarlanmamışsa sessizce çık, taslak `draft` + yer tutucu başlıkla
+  // durmaya devam eder. `notify_push_webhook`'un Vault sırrı yoksa no-op
+  // olmasıyla AYNI felsefe.
+  if (!GEMINI_API_KEY) {
     return new Response(
-      JSON.stringify({ status: 'skipped', reason: 'ANTHROPIC_API_KEY not configured' }),
+      JSON.stringify({ status: 'skipped', reason: 'GEMINI_API_KEY not configured' }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
   }
@@ -131,7 +130,7 @@ Deno.serve(async (_req) => {
 
     let narration: { title: string; description: string } | null;
     try {
-      narration = await callAnthropic(buildPrompt(stops as unknown as PoiStop[], route.mode));
+      narration = await callGemini(buildPrompt(stops as unknown as PoiStop[], route.mode));
     } catch (err) {
       results.push({
         route_id: route.id,

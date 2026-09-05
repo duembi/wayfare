@@ -1,6 +1,7 @@
-// Faz 5, Sprint 5.5 — İçerik bazlı öneri: rota açıklamalarını embed et.
-// Bkz. docs/adr/0011-icerik-onerisi-embedding-secimi.md,
-// infra/supabase/migrations/0020_route_embeddings.sql.
+// Faz 5, Sprint 5.5 — İçerik bazlı öneri: rota açıklamalarını embed et
+// (ADR-0013'ün uyguladığı mimari — ADR-0011'in Voyage kararını Gemini'ye
+// taşıyan revizyonu). Bkz. docs/adr/0013-icerik-onerisi-gemini-embedding-
+// revizyon.md, infra/supabase/migrations/0022_route_embeddings_gemini.sql.
 //
 // poi-ingest/ai-route-narrate'in AYNI batch/offline deseni. Girdi
 // GEREKMEZ: `description is not null and embedding is null` olan HER
@@ -12,10 +13,12 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const VOYAGE_API_KEY = Deno.env.get('VOYAGE_API_KEY') ?? '';
-// ADR-0011: en ucuz/yeterli kalite tier'ı — büyük bir semantik arama
-// motoru değil, "benzer rotalar" önerisi için yeterli.
-const VOYAGE_MODEL = Deno.env.get('VOYAGE_MODEL') ?? 'voyage-3.5-lite';
+const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
+// ADR-0013: gemini-embedding-001'in MRL desteğiyle 768 boyut talep
+// ediliyor — büyük bir semantik arama motoru değil, "benzer rotalar"
+// önerisi için 1536/3072 GEREKSİZ.
+const GEMINI_EMBED_MODEL = Deno.env.get('GEMINI_EMBED_MODEL') ?? 'gemini-embedding-001';
+const EMBED_DIMENSIONS = 768;
 
 interface RouteRow {
   id: string;
@@ -25,34 +28,41 @@ interface RouteRow {
 
 interface EmbedResult {
   route_id: string;
-  status: 'embedded' | 'skipped_no_key' | 'voyage_error' | 'update_error';
+  status: 'embedded' | 'skipped_no_key' | 'gemini_error' | 'update_error';
   detail?: string;
 }
 
 async function embed(texts: string[]): Promise<number[][]> {
-  const response = await fetch('https://api.voyageai.com/v1/embeddings', {
+  const url =
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBED_MODEL}:batchEmbedContents` +
+    `?key=${GEMINI_API_KEY}`;
+
+  const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${VOYAGE_API_KEY}`,
-    },
-    body: JSON.stringify({ input: texts, model: VOYAGE_MODEL }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      requests: texts.map((text) => ({
+        model: `models/${GEMINI_EMBED_MODEL}`,
+        content: { parts: [{ text }] },
+        outputDimensionality: EMBED_DIMENSIONS,
+      })),
+    }),
   });
 
   if (!response.ok) {
-    throw new Error(`Voyage API HTTP ${response.status}: ${await response.text()}`);
+    throw new Error(`Gemini API HTTP ${response.status}: ${await response.text()}`);
   }
 
   const json = await response.json();
-  return (json.data as Array<{ embedding: number[] }>).map((d) => d.embedding);
+  return (json.embeddings as Array<{ values: number[] }>).map((e) => e.values);
 }
 
 Deno.serve(async (_req) => {
   // ai-route-narrate'in AYNI "boş/hatalı yapılandırma ana akışı
   // bloklamaz" felsefesi.
-  if (!VOYAGE_API_KEY) {
+  if (!GEMINI_API_KEY) {
     return new Response(
-      JSON.stringify({ status: 'skipped', reason: 'VOYAGE_API_KEY not configured' }),
+      JSON.stringify({ status: 'skipped', reason: 'GEMINI_API_KEY not configured' }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
   }
@@ -72,7 +82,7 @@ Deno.serve(async (_req) => {
   const results: EmbedResult[] = [];
   const rows = (routes ?? []) as RouteRow[];
 
-  // Voyage tek çağrıda birden fazla girdi kabul ediyor — tek tek istek
+  // Gemini'nin batchEmbedContents'i tek çağrıda birden fazla girdi kabul ediyor — tek tek istek
   // atmak yerine toplu gönderiyoruz (poi-ingest'in tek Overpass sorgusuyla
   // toplu çekmesiyle AYNI verimlilik mantığı).
   const BATCH_SIZE = 32;
@@ -85,7 +95,7 @@ Deno.serve(async (_req) => {
       vectors = await embed(texts);
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
-      for (const r of batch) results.push({ route_id: r.id, status: 'voyage_error', detail });
+      for (const r of batch) results.push({ route_id: r.id, status: 'gemini_error', detail });
       continue;
     }
 

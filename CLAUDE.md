@@ -378,6 +378,20 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               Faz 5'in TÜMÜ bitince kalan tek iş Faz 6/7 (ertelendi) —
               proje bu noktada "planlanan v1 kapsamı" olarak TAMAMLANMIŞ
               sayılabilir (bkz. 00_YONETICI_OZETI.md'nin zaman çizelgesi).
+              [2026-09-05] ADR-0010/0011'in "Emre'nin Anthropic/Voyage
+              anahtarı YOKSA" yeniden değerlendirme tetikleyicisi
+              GERÇEKLEŞTİ — Emre'nin elinde Anthropic/Voyage değil Google
+              Gemini anahtarı olduğu ortaya çıktı. ADR-0012 (anlatı) ve
+              ADR-0013 (embedding) yazıldı, ADR-0010/0011 "Geçersiz"
+              işaretlendi. `ai-route-narrate`/`route-embed` artık ikisi de
+              PAYLAŞILAN tek bir `GEMINI_API_KEY` bekliyor;
+              `routes.embedding` boyutu 1024'ten 768'e düştü
+              (`0022_route_embeddings_gemini.sql` — gerçek veri hiç
+              yazılmamıştı, yeniden üretim gerekmedi). Anahtar Emre
+              tarafından bu oturumda paylaşıldı ama `supabase secrets set`
+              ile eklenmesi HENÜZ bu oturumda yapılamadı (yerel `supabase`
+              CLI'nin bir erişim token'ı yok, bkz. docs/backlog.md) — Emre
+              kendi makinesinde `supabase login` sonrası eklemeli.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay

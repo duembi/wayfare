@@ -30,7 +30,7 @@ final class AiDraftRoute {
   final String title;
 
   /// `ai-route-narrate`'in ürettiği açıklama — HENÜZ üretilmemişse `null`
-  /// (ADR-0010'un kabul kriteri bir `ANTHROPIC_API_KEY` gerektiriyor).
+  /// (ADR-0012'nin kabul kriteri bir `GEMINI_API_KEY` gerektiriyor).
   final String? description;
 
   /// Ulaşım modu.

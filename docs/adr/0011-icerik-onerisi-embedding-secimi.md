@@ -8,7 +8,8 @@ informed: Emre (sabah)
 
 # ADR-0011: İçerik bazlı öneri için embedding sağlayıcısı — Voyage AI
 
-- **Durum:** Kabul edildi (2026-09-04)
+- **Durum:** Geçersiz (ADR-0013 ile değiştirildi, 2026-09-05 — ADR-0012'nin
+  aynı sebebiyle, Anthropic yerine Google Gemini'ye geçildi)
 - **Tarih:** 2026-09-04
 - **Kapı tipi:** Çift yönlü (tek bir Edge Function'ın arkasında izole)
 - **Karar veren:** Claude (Emre'nin gece boyu "izin isteme" yetkisiyle)
