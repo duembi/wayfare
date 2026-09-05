@@ -591,9 +591,15 @@ arası veri/durum sızıntısına yol açabiliyor (canlı doğrulandı:
   olmadan `poi_ingest_test.sql`/`poi_clustering_test.sql`/
   `discover_routes_test.sql` gerçek POI/rota kalıntılarıyla başarısız
   oluyor).
-- Kapsanmayan yolculuklar — takip/takipçi LİSTESİ ekranının kendisi (sadece
-  takip etme eylemi kapsandı), push bildirim TESLİMİ (uygulama-içi
-  `notifications` satırı kapsandı, FCM teslimatı DEĞİL).
+- Kapsanmayan yolculuk — push bildirim TESLİMİ (uygulama-içi
+  `notifications` satırı kapsandı — bkz. aşağıdaki "takipçi listesi"
+  eklentisi de dahil — FCM teslimatı DEĞİL, gerçek bir cihaza push
+  ulaşması bu katmanla test edilemez).
+
+Takipçi listesi ekranı SONRADAN eklendi (AYNI gün):
+`profile_follow_notifications_journey_test.dart`'a B'nin kendisini A'nın
+takipçi listesinde GERÇEKTEN gördüğü bir adım eklendi (backlog: "Faz 4,
+Sprint 4.1 — takipçi/takip edilen LİSTESİ ekranı yok" artık kapsanıyor).
 
 ## 2026-09-06 — `profile_follow_notifications_journey_test.dart` + 2 GERÇEK bug daha
 

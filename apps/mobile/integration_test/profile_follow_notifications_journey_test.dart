@@ -70,6 +70,16 @@ void main() {
       expect(find.text('Takibi bırak'), findsOneWidget);
       expect(find.text('1 takipçi'), findsOneWidget);
 
+      // Takipçi LİSTESİ ekranı — backlog: "Faz 4, Sprint 4.1 — takipçi/
+      // takip edilen LİSTESİ ekranı yok" — B kendisini A'nın takipçi
+      // listesinde GERÇEKTEN görmeli.
+      await tester.tap(find.text('1 takipçi'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.text('Henüz takipçi yok'), findsNothing);
+      expect(find.byType(ListTile), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
       // Nihai gerçek (takip): UI zaten "1 takipçi"/"Takibi bırak" ile
       // doğruladı — `follows` tablosunun `service_role`'e GRANT'i yok
       // (`0010_follows.sql`, kasıtlı — SADECE `authenticated`/`anon`),
