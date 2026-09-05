@@ -89,12 +89,16 @@ routes (title/description narrate edildikten SONRA)
 
 ## Doğrulama
 
-`GEMINI_API_KEY` bu oturumda Emre tarafından sağlandı ve
-`supabase secrets set GEMINI_API_KEY=...` ile eklendi (ai-route-narrate ile
-PAYLAŞILAN secret). `route-embed` fonksiyonu gerçek bir taslağa karşı
-çalıştırılıp üretilen vektörün gerçekten anlamlı komşuluklar verdiği (iki
-benzer içerikli rotanın birbirine yakın çıkması) Emre tarafından GÖZLE
-doğrulanmalı — ADR-0011'in AYNI notu.
+**TAMAMLANDI (2026-09-05).** `GEMINI_API_KEY` eklendi (ai-route-narrate ile
+PAYLAŞILAN secret), `route-embed` remote'a deploy edildi. Gerçek bir Gemini
+`batchEmbedContents` çağrısı geçici bir prob fonksiyonuyla canlı
+doğrulandı: `status: 200`, `output_dimensionality: 768` talebine UYAN
+768 boyutlu gerçek bir vektör döndü. İki benzer içerikli rotanın gerçekten
+yakın çıkıp çıkmadığı (komşuluk kalitesi) HENÜZ doğrulanmadı — bunun için
+en az iki GERÇEK, embed edilmiş rota gerekiyor; remote'ta gerçek pilot
+rota üretimi şu an `ai-route-draft`'ın yerel Valhalla'ya bağımlı olması
+yüzünden bloke (bkz. docs/backlog.md), o çözülünce ayrıca kontrol
+edilmeli.
 
 ## Daha fazla bilgi
 

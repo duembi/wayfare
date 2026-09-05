@@ -461,14 +461,20 @@
 
 ## Faz 5, Sprint 5.4 — AI rota anlatısı, açık kalanlar
 
-- [ ] **[2026-09-05 REVİZE — bkz. ADR-0012] Sağlayıcı Anthropic'ten Google
-      Gemini'ye taşındı** (Emre'nin elinde Anthropic değil Gemini anahtarı
-      olduğu ortaya çıktı). `ai-route-narrate` artık `GEMINI_API_KEY`
-      bekliyor — Emre bunu `supabase secrets set GEMINI_API_KEY=...` ile
-      eklemeli (bu oturumda paylaşılan anahtar HENÜZ eklenmedi, bkz. ADR-0012
-      > Doğrulama). Eklendikten sonra `ai-route-narrate` gerçek bir taslağa
-      karşı çalıştırılıp üretilen Türkçe metnin kalitesi GÖZLE
-      doğrulanmalı — bu tür bir doğrulama otomatikleştirilemez.
+- [x] ~~Sağlayıcı Anthropic'ten Google Gemini'ye taşındı, `GEMINI_API_KEY`
+      yok~~ — çözüldü (2026-09-05, bkz. ADR-0012). `GEMINI_API_KEY`
+      eklendi, `ai-route-narrate` remote'a deploy edildi, gerçek bir
+      Gemini çağrısı canlı doğrulandı (sentetik bir prob fonksiyonuyla —
+      kalıcı test verisi bırakmadan): anlamlı, Türkçe, §7.6 sınırına uyan
+      bir başlık/açıklama üretti.
+- [ ] **[BLOKE] Gerçek pilot rota üretimi remote'ta yapılamıyor** —
+      `ai-route-draft` Emre'nin yerel makinesinde Docker'da çalışan
+      Valhalla'ya (`host.docker.internal:8002`) bağlanıyor, bu remote
+      Supabase Edge Function'dan erişilemez. Gerçek uçtan uca pilot
+      (`poi-ingest` → kümeleme → `ai-route-draft` → `ai-route-narrate`)
+      remote'ta çalıştırılamadı — Valhalla'nın herkese açık (public) bir
+      adrese taşınması (veya Emre'nin yerel makinesinden manuel tetiklemesi)
+      gerekiyor.
 - [x] ~~AI taslaklarını incelemek için bir moderatör ekranı (mobil/admin)
       YOK~~ — çözüldü. `0021_ai_draft_moderation.sql`: moderatörlere ÖZEL
       SELECT/UPDATE RLS politikaları (AI taslaklarının sahibi `wayfare_ai`
@@ -490,12 +496,17 @@
 
 ## Faz 5, Sprint 5.5 — içerik önerisi, bilerek yapılmayanlar
 
-- [ ] **[2026-09-05 REVİZE — bkz. ADR-0013] Sağlayıcı Voyage AI'dan Google
-      Gemini'ye taşındı** (ADR-0012'nin AYNI sebebiyle). `route-embed` artık
-      `ai-route-narrate` ile PAYLAŞILAN `GEMINI_API_KEY`'i bekliyor, ayrıca
-      HENÜZ eklenmedi (bkz. ADR-0013 > Doğrulama). `routes.embedding` boyutu
-      da 1024'ten 768'e düştü (`0022_route_embeddings_gemini.sql`) — gerçek
-      veri hiç yazılmamıştı, yeniden üretim gerekmedi.
+- [x] ~~Sağlayıcı Voyage AI'dan Google Gemini'ye taşındı, `VOYAGE_API_KEY`
+      yok~~ — çözüldü (2026-09-05, bkz. ADR-0013). `route-embed` artık
+      PAYLAŞILAN `GEMINI_API_KEY`'i kullanıyor, remote'a deploy edildi,
+      gerçek bir Gemini embedding çağrısı canlı doğrulandı (768 boyutlu
+      gerçek vektör döndü). `routes.embedding` boyutu 1024'ten 768'e düştü
+      (`0022_route_embeddings_gemini.sql`).
+- [ ] **[Sprint 5.5'in "komşuluk kalitesi" HENÜZ doğrulanmadı]** İki benzer
+      içerikli GERÇEK rotanın embedding'le gerçekten birbirine yakın çıkıp
+      çıkmadığı test edilemedi — bunun için gerçek pilot rota verisi
+      gerekiyor, bkz. yukarıdaki "Gerçek pilot rota üretimi remote'ta
+      yapılamıyor" maddesi.
 - [ ] **[BİLEREK UYGULANMADI — ürün/hukuk kararı gerektiriyor] Konum bazlı
       akıllı bildirim (§7.6, Sprint 5.5'in planı) hiç yazılmadı.** Bunun
       için kullanıcı konumunun KALICI olarak saklanması gerekirdi — bu

@@ -104,12 +104,15 @@ ai-route-draft (Sprint 5.3, status='draft')
 
 ## Doğrulama
 
-`GEMINI_API_KEY` bu oturumda Emre tarafından sağlandı ve
-`supabase secrets set GEMINI_API_KEY=...` ile eklendi. `ai-route-narrate`
-fonksiyonu gerçek bir taslağa karşı çalıştırılıp üretilen başlık/açıklamanın
-anlamlı, Türkçe ve §7.6'nın sınırına uygun olduğu Emre tarafından GÖZLE
-doğrulanmalı (LLM çıktı kalitesi otomatikleştirilemez — ADR-0010'un AYNI
-notu).
+**TAMAMLANDI (2026-09-05).** `GEMINI_API_KEY` Emre tarafından sağlandı,
+`supabase secrets set` ile eklendi, `ai-route-narrate` remote'a deploy
+edildi. Gerçek bir Gemini `generateContent` çağrısı geçici bir prob
+fonksiyonuyla (sentetik 2 POI'li bir taslak, sonra kendi verisini SİLDİ —
+kalıcı test verisi bırakmadı) canlı doğrulandı: `status: 200`, üretilen
+başlık ("Ankara'nın Kalbinde Tarih ve Kahve Yolculuğu") ve açıklama
+GERÇEKTEN Türkçe, anlamlı, SADECE duraklar hakkında (koordinat/mesafe
+tahmin etmiyor) — §7.6'nın sınırına uyuyor. ADR-0010'un "Türkçe kalitesi
+DOĞRULANAMADI" notu artık geçersiz.
 
 ## Daha fazla bilgi
 
