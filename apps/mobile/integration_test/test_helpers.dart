@@ -21,6 +21,28 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const supabaseUrl = 'http://127.0.0.1:54321';
 const supabasePublishableKey = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 
+// `packages/adapters/test/src/supabase_social_adapter_test.dart`'ın AYNI
+// deseni: bir kullanıcıyı moderatöre yükseltmenin GERÇEK yolu SADECE
+// `service_role` (RLS'i bypass eden) — `authenticated`'ın kendi
+// `role` sütununu değiştirme yetkisi KASITLI olarak yok
+// (`0014_moderation.sql`). Yerel dev sabit demo anahtarı, sır DEĞİL.
+const _serviceRoleKey =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'
+    'eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIs'
+    'ImV4cCI6MTk4MzgxMjk5Nn0.'
+    'EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
+
+/// [userId]'yi GERÇEK Supabase'te moderatöre yükseltir — moderasyon/AI
+/// taslakları yolculuklarının ortak ön koşulu.
+Future<void> promoteToModerator(String userId) async {
+  final adminClient = SupabaseClient(supabaseUrl, _serviceRoleKey);
+  await adminClient
+      .from('profiles')
+      .update({'role': 'moderator'})
+      .eq('id', userId);
+  await adminClient.dispose();
+}
+
 /// Her test dosyası kendi izole kullanıcılarını üretir — paralel/ardışık
 /// testlerin birbirinin auth durumunu kirletmemesi için (aynı e-posta ile
 /// iki kez sign-up denemek `authFailureMessage`'a düşer).
@@ -146,6 +168,39 @@ Future<void> signUpAndReachHome(
     await tester.tap(find.text('İzin ver'));
     await tester.pumpAndSettle(const Duration(seconds: 2));
   }
+}
+
+/// Faz 5'in pilot bbox'ından (Ankara/Çankaya) GERÇEK bir AI taslak rota
+/// üretir — `poi-ingest` + `ai-route-draft` Edge Function'larını GERÇEK
+/// yerel Valhalla'ya karşı doğrudan çağırarak (aynı Supabase istemcisi
+/// üzerinden — `functions.invoke`, ayrı bir HTTP istemcisi gerekmez).
+/// AI taslakları moderasyon ekranının HİÇBİR mobil UI yolu olmadığı için
+/// (bilerek — bkz. `poi-ingest/index.ts`'in doc'u, geliştirici elle
+/// tetikler) bu SADECE bir test kurulum yardımcısı, gerçek bir kullanıcı
+/// eylemi DEĞİL.
+Future<void> seedAiDraftRoute() async {
+  await Supabase.instance.client.functions.invoke(
+    'poi-ingest',
+    body: {
+      'bbox': {
+        'south': 39.905,
+        'west': 32.805,
+        'north': 39.940,
+        'east': 32.840,
+      },
+    },
+  );
+  await Supabase.instance.client.functions.invoke(
+    'ai-route-draft',
+    body: {
+      'bbox': {
+        'south': 39.905,
+        'west': 32.805,
+        'north': 39.940,
+        'east': 32.840,
+      },
+    },
+  );
 }
 
 /// Harita ekranındayken (`signUpAndReachHome` sonrası) rota çizip GERÇEK

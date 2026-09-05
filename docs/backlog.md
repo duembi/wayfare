@@ -537,6 +537,22 @@ veya pgTAP'tı (backend, HTTP zinciri olmadan). Üç yolculuk:
    yayınlar, B (TAMAMEN farklı hesap) `discover_routes` RPC'siyle GERÇEKTEN
    bulur, yıldızlar, yorum yapar — hepsi Supabase'e karşı doğrudan
    doğrulanmış.
+4. `moderation_journey_test.dart` — A yayınlar, B rapor eder
+   (`reports`'a GERÇEK INSERT), B GERÇEKTEN moderatöre yükseltilir
+   (`promoteToModerator` — SADECE `service_role` ile mümkün, bkz. doc'u),
+   B kendi moderasyon kuyruğunu açıp raporu "işlem alındı" işaretler.
+5. `ai_drafts_journey_test.dart` — `seedAiDraftRoute` ile GERÇEK bir AI
+   taslağı üretilir (`poi-ingest`+`ai-route-draft`'ı DOĞRUDAN
+   `functions.invoke` ile çağırarak, gerçek yerel Valhalla'ya karşı), bir
+   moderatör AI taslakları ekranından GERÇEKTEN yayınlar.
+
+**Bilinen kısıt — TEK TEK çalıştır, dizin olarak DEĞİL:**
+`flutter test integration_test/` (tüm dosyaları TEK çağrıda) dosyalar
+arası veri/durum sızıntısına yol açabiliyor (canlı doğrulandı:
+`moderation_journey_test.dart` tek başına HER ZAMAN yeşil, ama
+`discovery_social_journey_test.dart`'tan HEMEN sonra dizin olarak
+çalıştırılınca başarısız oldu). Her dosyayı AYRI AYRI çalıştır:
+`flutter test integration_test/<dosya>.dart -d <device>`.
 
 **Bu süreçte üç GERÇEK bulgu ortaya çıktı:**
 
@@ -577,6 +593,6 @@ veya pgTAP'tı (backend, HTTP zinciri olmadan). Üç yolculuk:
   olmadan `poi_ingest_test.sql`/`poi_clustering_test.sql`/
   `discover_routes_test.sql` gerçek POI/rota kalıntılarıyla başarısız
   oluyor).
-- Kapsanmayan yolculuklar (moderasyon kuyruğu, AI taslakları moderasyonu,
-  bildirimler, profil düzenleme, takip/takipçi listesi) — bir sonraki
-  artışa bırakıldı, aynı `test_helpers.dart` altyapısı üzerine kurulabilir.
+- Kapsanmayan yolculuklar (bildirimler, profil düzenleme, takip/takipçi
+  listesi) — bir sonraki artışa bırakıldı, aynı `test_helpers.dart`
+  altyapısı üzerine kurulabilir.
