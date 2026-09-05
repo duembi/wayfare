@@ -114,6 +114,14 @@ GERÇEKTEN Türkçe, anlamlı, SADECE duraklar hakkında (koordinat/mesafe
 tahmin etmiyor) — §7.6'nın sınırına uyuyor. ADR-0010'un "Türkçe kalitesi
 DOĞRULANAMADI" notu artık geçersiz.
 
+**Gerçek pilot veriyle de AYRICA doğrulandı (2026-09-05, yerel ortamda):**
+Ankara/Çankaya bbox'ından `poi-ingest` (349 gerçek POI) → `ai-route-draft`
+(7 gerçek taslak) → `ai-route-narrate` zinciri uçtan uca çalıştırıldı,
+7 rotanın TAMAMI `status: 'narrated'` döndü. Üretilen başlıklar/açıklamalar
+GÖZLE incelendi — hepsi anlamlı, doğru Türkçe, gerçek POI isimlerini
+(Anıtkabir, Coffee Project, Mustafa Ayaz Müzesi, vb.) doğal bir anlatıya
+örüyor, koordinat/mesafe HİÇ tahmin etmiyor.
+
 ## Daha fazla bilgi
 
 - `docs/adr/0010-ai-rota-anlatisi-llm-secimi.md` — bu ADR'ın değiştirdiği,

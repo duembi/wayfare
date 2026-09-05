@@ -397,11 +397,17 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               kendini temizleyen bir prob fonksiyonuyla CANLI doğrulandı —
               200 durum kodu, anlamlı Türkçe başlık/açıklama, 768 boyutlu
               gerçek vektör (prob fonksiyonu test sonrası SİLİNDİ, kalıcı
-              veri bırakmadı). [BLOKE] Gerçek pilot rota üretimi
-              (`poi-ingest`→kümeleme→`ai-route-draft`) remote'ta HÂLÂ
-              yapılamıyor — `ai-route-draft` Emre'nin yerel Docker'daki
-              Valhalla'sına (`host.docker.internal:8002`) bağımlı, remote
-              Edge Function'dan erişilemez, bkz. docs/backlog.md.
+              veri bırakmadı). Gerçek pilot rota üretimi
+              (`poi-ingest`→`ai-route-draft`) remote'ta hâlâ mümkün değil
+              (`ai-route-draft` Emre'nin yerel Docker'daki Valhalla'sına
+              bağımlı), AMA AYNI gün yerel ortamda TAM zincir uçtan uca
+              çalıştırıldı: `poi-ingest` (Ankara/Çankaya bbox'ından 349
+              gerçek POI) → `ai-route-draft` (7 gerçek taslak) →
+              `ai-route-narrate` (7/7 "narrated", anlamlı Türkçe metin
+              GÖZLE doğrulandı) → `route-embed` (7/7 "embedded", komşuluk
+              kalitesi kosinüs mesafesiyle doğrulandı — iki kahve temalı
+              rota birbirini EN YAKIN komşu buldu). Faz 5 Sprint 5.4/5.5
+              artık TAMAMEN doğrulanmış durumda.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay

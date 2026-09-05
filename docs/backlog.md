@@ -467,14 +467,16 @@
       Gemini çağrısı canlı doğrulandı (sentetik bir prob fonksiyonuyla —
       kalıcı test verisi bırakmadan): anlamlı, Türkçe, §7.6 sınırına uyan
       bir başlık/açıklama üretti.
-- [ ] **[BLOKE] Gerçek pilot rota üretimi remote'ta yapılamıyor** —
-      `ai-route-draft` Emre'nin yerel makinesinde Docker'da çalışan
-      Valhalla'ya (`host.docker.internal:8002`) bağlanıyor, bu remote
-      Supabase Edge Function'dan erişilemez. Gerçek uçtan uca pilot
-      (`poi-ingest` → kümeleme → `ai-route-draft` → `ai-route-narrate`)
-      remote'ta çalıştırılamadı — Valhalla'nın herkese açık (public) bir
-      adrese taşınması (veya Emre'nin yerel makinesinden manuel tetiklemesi)
-      gerekiyor.
+- [x] ~~Gerçek pilot rota üretimi remote'ta yapılamıyor (Valhalla yerel)~~
+      — remote'ta hâlâ mümkün DEĞİL (Valhalla `host.docker.internal:8002`
+      üzerinden sadece yerelden erişilebilir), AMA 2026-09-05'te YEREL
+      ortamda uçtan uca çalıştırılıp doğrulandı: `poi-ingest` (349 gerçek
+      POI, Ankara/Çankaya) → `ai-route-draft` (7 gerçek taslak) →
+      `ai-route-narrate` (7/7 "narrated", GÖZLE doğrulanmış anlamlı Türkçe
+      metin) → `route-embed` (7/7 "embedded", komşuluk kalitesi kosinüs
+      mesafesiyle doğrulandı — bkz. ADR-0012/0013 > Doğrulama). Valhalla'nın
+      herkese açık bir adrese taşınması hâlâ backlog'da, ama Sprint 5.4/5.5
+      artık TAMAMEN doğrulanmış durumda.
 - [x] ~~AI taslaklarını incelemek için bir moderatör ekranı (mobil/admin)
       YOK~~ — çözüldü. `0021_ai_draft_moderation.sql`: moderatörlere ÖZEL
       SELECT/UPDATE RLS politikaları (AI taslaklarının sahibi `wayfare_ai`
@@ -502,11 +504,8 @@
       gerçek bir Gemini embedding çağrısı canlı doğrulandı (768 boyutlu
       gerçek vektör döndü). `routes.embedding` boyutu 1024'ten 768'e düştü
       (`0022_route_embeddings_gemini.sql`).
-- [ ] **[Sprint 5.5'in "komşuluk kalitesi" HENÜZ doğrulanmadı]** İki benzer
-      içerikli GERÇEK rotanın embedding'le gerçekten birbirine yakın çıkıp
-      çıkmadığı test edilemedi — bunun için gerçek pilot rota verisi
-      gerekiyor, bkz. yukarıdaki "Gerçek pilot rota üretimi remote'ta
-      yapılamıyor" maddesi.
+- [x] ~~Sprint 5.5'in "komşuluk kalitesi" doğrulanmadı~~ — çözüldü, bkz.
+      yukarıdaki madde.
 - [ ] **[BİLEREK UYGULANMADI — ürün/hukuk kararı gerektiriyor] Konum bazlı
       akıllı bildirim (§7.6, Sprint 5.5'in planı) hiç yazılmadı.** Bunun
       için kullanıcı konumunun KALICI olarak saklanması gerekirdi — bu

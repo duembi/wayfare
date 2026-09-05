@@ -93,12 +93,17 @@ routes (title/description narrate edildikten SONRA)
 PAYLAŞILAN secret), `route-embed` remote'a deploy edildi. Gerçek bir Gemini
 `batchEmbedContents` çağrısı geçici bir prob fonksiyonuyla canlı
 doğrulandı: `status: 200`, `output_dimensionality: 768` talebine UYAN
-768 boyutlu gerçek bir vektör döndü. İki benzer içerikli rotanın gerçekten
-yakın çıkıp çıkmadığı (komşuluk kalitesi) HENÜZ doğrulanmadı — bunun için
-en az iki GERÇEK, embed edilmiş rota gerekiyor; remote'ta gerçek pilot
-rota üretimi şu an `ai-route-draft`'ın yerel Valhalla'ya bağımlı olması
-yüzünden bloke (bkz. docs/backlog.md), o çözülünce ayrıca kontrol
-edilmeli.
+768 boyutlu gerçek bir vektör döndü.
+
+**Komşuluk kalitesi de AYRICA doğrulandı (2026-09-05, yerel ortamda gerçek
+pilot veriyle):** Ankara/Çankaya bbox'ından `poi-ingest` (349 gerçek POI) →
+`ai-route-draft` (7 gerçek taslak, Valhalla geometrisiyle) →
+`ai-route-narrate` → `route-embed` zinciri uçtan uca çalıştırıldı. Kosinüs
+mesafesi manuel sorgulandı: iki kahve temalı rota ("Nitelikli Kahve
+Durakları Keşfi", "Şehrin Kafe Kültürünü Keşif Rotası") birbirini EN YAKIN
+komşu olarak buluyor (mesafe 0.231, tüm çiftler arasında en düşük), tarih/
+doğa temalı rotalar da kendi aralarında daha yakın (0.282) — embedding
+GERÇEKTEN anlamsal içeriği yakalıyor, ADR-0011'in zayıf noktası kapandı.
 
 ## Daha fazla bilgi
 
