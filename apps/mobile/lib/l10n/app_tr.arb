@@ -90,6 +90,7 @@
   "routeDetailDeleteCommentTooltip": "Yorumu sil",
   "routeDetailMenuReport": "Rapor et",
   "routeDetailMenuBlock": "Kullanıcıyı engelle",
+  "routeDetailPublishButton": "Yayınla",
   "routeDetailAddPhotoTooltip": "Fotoğraf ekle",
   "routeDetailDeletePhotoTooltip": "Fotoğrafı sil",
   "routeDetailReportDialogTitle": "İçeriği rapor et",

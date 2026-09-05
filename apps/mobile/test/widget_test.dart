@@ -210,6 +210,11 @@ final class _FakeRoutesPort implements RoutesPort {
     required String routeId,
     required bool approve,
   }) async => const Ok(null);
+
+  @override
+  Future<Result<void, RoutesFailure>> publishRoute({
+    required String routeId,
+  }) async => const Ok(null);
 }
 
 /// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —
@@ -551,6 +556,7 @@ void main() {
             creatorUsername: 'someone_else',
             title: 'Test rotası',
             description: 'Açıklama metni',
+            status: RouteStatus.published,
             categories: const [RouteCategory.nature],
             mode: TravelMode.walk,
             lengthM: 1200,
@@ -632,6 +638,10 @@ void main() {
               creatorUsername: 'test_user',
               title: 'Test rotası',
               description: null,
+              // Yayınlanmış — bu test "Yayınla" butonunu DEĞİL, fotoğraf
+              // galerisinin "ekle" karesini test ediyor (ayrı bir test
+              // draft+kendi rotası kombinasyonunu kapsıyor, aşağıda).
+              status: RouteStatus.published,
               categories: const [RouteCategory.nature],
               mode: TravelMode.walk,
               lengthM: 1200,
@@ -653,6 +663,74 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.add_a_photo), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'kendi TASLAK rotasında "Yayınla" butonu görünür, dokununca yayınlanır '
+    've buton kaybolur — başkasının taslağında hiç görünmez',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('tr')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+
+      final summary = RouteSummary(
+        id: 'route-1',
+        title: 'Taslak rotam',
+        categories: const [RouteCategory.nature],
+        mode: TravelMode.walk,
+        lengthM: 1200,
+        estDurationS: 900,
+        elevationGainM: 30,
+        starCount: 0,
+        commentCount: 0,
+        completionCount: 0,
+        distanceM: 250,
+        previewGeoJson: '{}',
+        hotness: 0,
+        finalScore: 0,
+        createdAt: DateTime(2026),
+      );
+
+      await tester.pumpWidget(
+        await buildAuthenticatedApp(
+          discoveryResults: [summary],
+          routeDetails: {
+            'route-1': RouteDetail(
+              id: 'route-1',
+              creatorId: _fakeUser.id,
+              creatorUsername: 'test_user',
+              title: 'Taslak rotam',
+              description: null,
+              status: RouteStatus.draft,
+              categories: const [RouteCategory.nature],
+              mode: TravelMode.walk,
+              lengthM: 1200,
+              estDurationS: 900,
+              elevationGainM: 30,
+              starCount: 0,
+              commentCount: 0,
+              completionCount: 0,
+              createdAt: DateTime(2026),
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.explore));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Taslak rotam'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Yayınla'), findsOneWidget);
+      await tester.tap(find.text('Yayınla'));
+      await tester.pumpAndSettle();
+
+      // `_FakeRoutesPort.publishRoute` her zaman Ok döner — controller
+      // yerinde `detail.status`'u `published`'e günceller, buton bir
+      // daha görünmemeli.
+      expect(find.text('Yayınla'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -940,6 +1018,7 @@ void main() {
               description:
                   'Uzun bir açıklama metni, satır sarmayı zorlamak için '
                   'yeterince kelime içeriyor.',
+              status: RouteStatus.published,
               categories: const [RouteCategory.nature],
               mode: TravelMode.walk,
               lengthM: 1200,

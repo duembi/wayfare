@@ -48,6 +48,16 @@ final class RouteDetailScreen extends ConsumerWidget {
           SnackBar(content: Text(routesFailureMessage(l10n, mediaFailure))),
         );
       }
+      // Yayınlama hatası — SADECE `detail` zaten yüklüyken anlamlı (ilk
+      // yükleme hatası ayrı bir tam-ekran durumda gösteriliyor, aşağıda).
+      final detailFailure = next.detailFailure;
+      if (detailFailure != null &&
+          detailFailure != previous?.detailFailure &&
+          next.detail != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(routesFailureMessage(l10n, detailFailure))),
+        );
+      }
     });
 
     final detail = state.detail;
@@ -280,6 +290,21 @@ final class _DetailBodyState extends State<_DetailBody> {
           onDeletePhoto: widget.controller.deletePhoto,
         ),
         const SizedBox(height: WfSpacing.sm),
+        // `docs/01_MIMARI_VE_TEKNOLOJI.md`'nin "Yayınlamak açık bir eylem
+        // olmalı" kuralı — SADECE rota sahibi, SADECE hâlâ `draft`iken
+        // görür (RLS `routes_update_own` zaten aynı kısıtı sunucu
+        // tarafında da uyguluyor, bu sadece UI'ı gizliyor — `_PhotoGallery`
+        // `isOwner`'ın AYNI deseni).
+        if (widget.myUserId == detail.creatorId &&
+            detail.status == RouteStatus.draft) ...[
+          WfButton.primary(
+            label: l10n.routeDetailPublishButton,
+            onPressed: state.isPublishing
+                ? null
+                : () => widget.controller.publish(),
+          ),
+          const SizedBox(height: WfSpacing.sm),
+        ],
         Wrap(
           spacing: WfSpacing.lg,
           runSpacing: WfSpacing.sm,

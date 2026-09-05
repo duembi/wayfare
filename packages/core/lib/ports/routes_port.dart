@@ -129,4 +129,13 @@ abstract interface class RoutesPort {
     required String routeId,
     required bool approve,
   });
+
+  /// Kullanıcının KENDİ taslak rotasını yayınlar (`status: 'draft' →
+  /// 'published'`) — `docs/01_MIMARI_VE_TEKNOLOJI.md`'nin "Yayınlamak
+  /// açık bir eylem olmalı" kuralının (varsayılan gizli) mobil uygulamada
+  /// eksik olan tek parçası; backend (RLS `routes_update_own`, sütun
+  /// GRANT'i) zaten hazırdı, bu SADECE istemci tarafını tamamlıyor.
+  /// Rota başkasınınsa (RLS reddi) [RouteNotFound] döner —
+  /// [moderateAiDraft]'ın AYNI ayırt edilemez-red deseni.
+  Future<Result<void, RoutesFailure>> publishRoute({required String routeId});
 }

@@ -81,6 +81,7 @@
   "routeDetailDeleteCommentTooltip": "Delete comment",
   "routeDetailMenuReport": "Report",
   "routeDetailMenuBlock": "Block user",
+  "routeDetailPublishButton": "Publish",
   "routeDetailAddPhotoTooltip": "Add photo",
   "routeDetailDeletePhotoTooltip": "Delete photo",
   "routeDetailReportDialogTitle": "Report content",

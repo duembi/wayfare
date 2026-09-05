@@ -103,6 +103,10 @@ dev_dependencies:
   drift_dev: 2.34.0
   flutter_test:
     sdk: flutter
+  # A'dan Z'ye gerçek kullanıcı yolculukları — gerçek bir simulator/cihazda,
+  # gerçek yerel Supabase + Valhalla'ya karşı (bkz. integration_test/).
+  integration_test:
+    sdk: flutter
   mocktail: 1.0.5
 
 flutter:

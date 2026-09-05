@@ -66,7 +66,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
       final row = await _client
           .from('routes')
           .select(
-            'id, creator_id, title, description, categories, mode, '
+            'id, creator_id, title, description, status, categories, mode, '
             'length_m, est_duration_s, elevation_gain_m, star_count, '
             'comment_count, completion_count, created_at, '
             'profiles(username)',
@@ -250,6 +250,7 @@ final class SupabaseRoutesAdapter implements RoutesPort {
       creatorUsername: creatorProfile?['username'] as String?,
       title: row['title'] as String,
       description: row['description'] as String?,
+      status: _statusFromDb(row['status'] as String),
       categories: [
         for (final value in (row['categories'] as List<dynamic>).cast<String>())
           _categoryFromDb(value),
@@ -491,6 +492,35 @@ final class SupabaseRoutesAdapter implements RoutesPort {
       final updated = await _client
           .from('routes')
           .update({'status': approve ? 'published' : 'removed'})
+          .eq('id', routeId)
+          .select('id');
+
+      if (updated.isEmpty) {
+        return const Err(RouteNotFound());
+      }
+      return const Ok(null);
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<void, RoutesFailure>> publishRoute({
+    required String routeId,
+  }) async {
+    try {
+      // `routes_update_own`'un `with check`'i SADECE `creator_id =
+      // auth.uid()` arıyor (moderatör politikasının aksine status'u
+      // KISITLAMIYOR) — başkasının rotasıysa RLS bu UPDATE'i sessizce
+      // SIFIR satır etkiler (hata FIRLATMAZ), bu yüzden etkilenen satır
+      // sayısını KONTROL ediyoruz (moderateAiDraft'ın AYNI deseni).
+      final updated = await _client
+          .from('routes')
+          .update({'status': 'published'})
           .eq('id', routeId)
           .select('id');
 

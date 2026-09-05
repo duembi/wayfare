@@ -22,6 +22,7 @@ final class RouteDetailState {
     this.isLoadingMedia = false,
     this.isUploadingMedia = false,
     this.mediaFailure,
+    this.isPublishing = false,
   });
 
   /// Boş bir detay ekranı — henüz hiçbir şey yüklenmedi.
@@ -38,7 +39,8 @@ final class RouteDetailState {
       media = const [],
       isLoadingMedia = true,
       isUploadingMedia = false,
-      mediaFailure = null;
+      mediaFailure = null,
+      isPublishing = false;
 
   /// Rota detayı — yüklenene kadar `null`.
   final RouteDetail? detail;
@@ -80,6 +82,12 @@ final class RouteDetailState {
   /// Fotoğraf ekleme/silme işleminden kaynaklanan hata, varsa.
   final RoutesFailure? mediaFailure;
 
+  /// Bir yayınlama isteği sürüyor mu (bkz.
+  /// `RouteDetailController.publish`). Hata `detailFailure`'a yazılır —
+  /// ayrı bir alan gerekmiyor, `toggleStar`'ın aksine burada optimistic
+  /// bir geri alma YOK (yayınlama tek yönlü, geri alınamaz bir eylem).
+  final bool isPublishing;
+
   /// Alanları seçici olarak değiştiren bir kopya döner. `detailFailure`/
   /// `socialFailure`/`mediaFailure` `null` YAPMAK için `clearDetailFailure`/
   /// `clearSocialFailure`/`clearMediaFailure` bayraklarını kullan — bkz.
@@ -101,6 +109,7 @@ final class RouteDetailState {
     bool? isUploadingMedia,
     RoutesFailure? mediaFailure,
     bool clearMediaFailure = false,
+    bool? isPublishing,
   }) {
     return RouteDetailState(
       detail: detail ?? this.detail,
@@ -122,6 +131,7 @@ final class RouteDetailState {
       mediaFailure: clearMediaFailure
           ? null
           : (mediaFailure ?? this.mediaFailure),
+      isPublishing: isPublishing ?? this.isPublishing,
     );
   }
 }

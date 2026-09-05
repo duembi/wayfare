@@ -184,6 +184,47 @@ final class RouteDetailController extends Notifier<RouteDetailState> {
     );
   }
 
+  /// Kendi taslak rotasını yayınlar — `docs/01_MIMARI_VE_TEKNOLOJI.md`'nin
+  /// "Yayınlamak açık bir eylem olmalı" kuralının eksik kalan mobil
+  /// tarafı. `toggleStar`'ın AKSİNE optimistic değil (geri alınamaz bir
+  /// eylem, sunucu onayını beklemek daha güvenli) — başarılıysa `detail`
+  /// yerinde `status: published` ile güncellenir, ekran "Yayınla"
+  /// butonunu kaybeder.
+  Future<void> publish() async {
+    final current = state.detail;
+    if (current == null) return;
+
+    state = state.copyWith(isPublishing: true, clearDetailFailure: true);
+    final result = await ref
+        .read(routesPortProvider)
+        .publishRoute(routeId: routeId);
+
+    state = result.when(
+      ok: (_) => state.copyWith(
+        detail: RouteDetail(
+          id: current.id,
+          creatorId: current.creatorId,
+          creatorUsername: current.creatorUsername,
+          title: current.title,
+          description: current.description,
+          status: RouteStatus.published,
+          categories: current.categories,
+          mode: current.mode,
+          lengthM: current.lengthM,
+          estDurationS: current.estDurationS,
+          elevationGainM: current.elevationGainM,
+          starCount: current.starCount,
+          commentCount: current.commentCount,
+          completionCount: current.completionCount,
+          createdAt: current.createdAt,
+        ),
+        isPublishing: false,
+      ),
+      err: (failure) =>
+          state.copyWith(isPublishing: false, detailFailure: failure),
+    );
+  }
+
   /// Yeni bir yorum gönderir, başarılıysa listeye ekler.
   Future<void> submitComment(String body) async {
     state = state.copyWith(isSubmittingComment: true, clearSocialFailure: true);

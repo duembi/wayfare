@@ -408,6 +408,22 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               kalitesi kosinüs mesafesiyle doğrulandı — iki kahve temalı
               rota birbirini EN YAKIN komşu buldu). Faz 5 Sprint 5.4/5.5
               artık TAMAMEN doğrulanmış durumda.
+              [2026-09-05] Projenin İLK gerçek cihaz testi eklendi —
+              `apps/mobile/integration_test/` (3 yolculuk: auth+harita,
+              rota oluştur+yayınla, iki-kullanıcılı keşif+sosyal), gerçek
+              simulator + gerçek yerel Supabase + gerçek yerel Valhalla'ya
+              karşı, mock YOK (sadece OS konum izni override edildi —
+              simulator TCC'si güvenilmez bulundu). Bu süreçte İKİ gerçek
+              bug bulunup DÜZELTİLDİ: (1) iOS build'i 13.0→15.0 deployment
+              target uyuşmazlığı yüzünden HİÇ ÇALIŞMIYORDU (CI'nın iOS
+              job'ı hâlâ `if: false`, hiç yakalanmamıştı); (2) mobilde
+              kendi rotasını yayınlama eylemi HİÇ YOKTU (backend hazırdı,
+              sadece istemci eksikti) — `RoutesPort.publishRoute` +
+              `RouteDetailScreen`'e "Yayınla" butonu eklendi. Bir ÜÇÜNCÜ
+              bulgu (gerçek cihazda profil geçişinde 75px'lik bir
+              RenderFlex taşması) izole edilemedi, backlog'a not düşüldü.
+              Detay: docs/backlog.md > "2026-09-05 — A'dan Z'ye entegrasyon
+              testi".
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay

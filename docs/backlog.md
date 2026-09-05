@@ -518,3 +518,65 @@
       kullanıcı uygulamayı açıkken CANLI konumuna göre "yakınında yeni bir
       AI rotası var" bildirimi (push DEĞİL, uygulama-içi bir şerit) —
       bu bile ayrı bir ürün kararı gerektirir, backlog'da bırakıldı.
+
+## 2026-09-05 — A'dan Z'ye entegrasyon testi (integration_test) eklendi
+
+Gerçek bir simulator/cihazda (iPhone 17, iOS Simulator), GERÇEK yerel
+Supabase + GERÇEK yerel Valhalla'ya karşı — mock/fake YOK (sadece OS'un
+konum izni diyaloğu, bkz. `_AlwaysGrantedLocationPort`'un doc'u). Bkz.
+`apps/mobile/integration_test/`. Bu, projenin İLK gerçek cihaz testi —
+şimdiye kadarki her şey `flutter test` (widget testleri, fake port'larla)
+veya pgTAP'tı (backend, HTTP zinciri olmadan). Üç yolculuk:
+
+1. `auth_and_home_journey_test.dart` — kayıt ol → konum izni → harita
+   ekranı ana giriş noktaları; yanlış şifreyle giriş reddi.
+2. `route_creation_publish_journey_test.dart` — rota çiz (gerçek Valhalla
+   geometrisiyle) → gerçek Supabase'e senkron → profilde "Taslak" → GERÇEK
+   bir "Yayınla" eylemiyle `status: published`.
+3. `discovery_social_journey_test.dart` — İKİ ayrı gerçek kullanıcı: A
+   yayınlar, B (TAMAMEN farklı hesap) `discover_routes` RPC'siyle GERÇEKTEN
+   bulur, yıldızlar, yorum yapar — hepsi Supabase'e karşı doğrudan
+   doğrulanmış.
+
+**Bu süreçte üç GERÇEK bulgu ortaya çıktı:**
+
+1. **[DÜZELTİLDİ] iOS hiç build OLAMIYORDU.** `IPHONEOS_DEPLOYMENT_TARGET`
+   13.0'da kilitliydi ama Firebase/file_picker artık 15.0 istiyor — CI'daki
+   iOS build job'ı (`.github/workflows/ci.yml`) HÂLÂ `if: false` (Faz 0
+   taslağı, hiç aktif edilmedi), bu yüzden bu regresyon AYLARDIR hiç
+   yakalanmamıştı. 15.0'a yükseltilip düzeltildi (`ios/Runner.xcodeproj/
+   project.pbxproj`, 3 hedef).
+2. **[DÜZELTİLDİ] Mobilde kendi rotanı yayınlama eylemi HİÇ YOKTU.**
+   `docs/01_MIMARI_VE_TEKNOLOJI.md`'nin "Yayınlamak açık bir eylem olmalı"
+   kuralına rağmen, tek "Yayınla" düğmesi moderatörün AI taslağı onayıydı
+   — normal kullanıcı rotaları senkronize oluyor ama SONSUZA KADAR `draft`
+   kalıyordu, discovery/sosyal özellikler GERÇEKTE hiç test edilememişti.
+   Backend (RLS `routes_update_own`, sütun GRANT'i) zaten hazırdı — SADECE
+   istemci eksikti. `RoutesPort.publishRoute` + `RouteDetailController.
+   publish` + `RouteDetailScreen`'e "Yayınla" butonu eklendi (rota sahibi +
+   hâlâ draft'ken görünür). `RouteDetail`'e `status` alanı eklendi (önceden
+   taşımıyordu). pgTAP GEREKMEDİ — mevcut RLS zaten yeterliydi.
+3. **[AÇIK — takip gerekiyor] GERÇEK cihazda, profil ekranına geçişte bir
+   `RenderFlex` taşması (75px)** — widget testlerinin SABİT test
+   viewport'unda HİÇ görünmüyor, sadece gerçek bir iPhone ekran genişliğinde
+   ortaya çıkıyor. Hangi widget olduğu bu oturumda KESİN olarak izole
+   edilemedi (muhtemelen `Card`/`Material` içi bir yapı — profil rota
+   listesindeki "Taslak" rozetli satır kuvvetli aday, ama izole bir
+   widget testiyle DOĞRULANAMADI). Sadece görsel bir debug uyarısı, akışı
+   BOZMUYOR — entegrasyon testinde `tester.takeException()` ile bilerek
+   tüketiliyor. Gerçek bir cihazda GÖZLE doğrulanıp kaynağı bulunmalı.
+
+**Bilinen sınırlar / sonraki artış için:**
+
+- `integration_test/` CI'ya BAĞLANMADI (gerçek bir iOS simulator/Android
+  emulator gerektiriyor, GitHub Actions'ın `ubuntu-latest` runner'ında yok
+  — macOS runner'ı zaten `if: false`, bkz. yukarıdaki madde 1). Şimdilik
+  SADECE yerel, elle çalıştırılan bir doğrulama katmanı.
+- Bu testler GERÇEK veri yazıyor — çalıştırdıktan sonra pgTAP'ı tekrar
+  çalıştırmadan önce `supabase db reset` ŞART (canlı doğrulandı: sıfırlama
+  olmadan `poi_ingest_test.sql`/`poi_clustering_test.sql`/
+  `discover_routes_test.sql` gerçek POI/rota kalıntılarıyla başarısız
+  oluyor).
+- Kapsanmayan yolculuklar (moderasyon kuyruğu, AI taslakları moderasyonu,
+  bildirimler, profil düzenleme, takip/takipçi listesi) — bir sonraki
+  artışa bırakıldı, aynı `test_helpers.dart` altyapısı üzerine kurulabilir.

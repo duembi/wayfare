@@ -1,4 +1,5 @@
 import 'package:core/domain/route_category.dart';
+import 'package:core/domain/route_status.dart';
 import 'package:core/domain/travel_mode.dart';
 import 'package:meta/meta.dart';
 
@@ -19,6 +20,7 @@ final class RouteDetail {
     required this.creatorUsername,
     required this.title,
     required this.description,
+    required this.status,
     required this.categories,
     required this.mode,
     required this.lengthM,
@@ -45,6 +47,11 @@ final class RouteDetail {
 
   /// Açıklama — girilmediyse `null`.
   final String? description;
+
+  /// Yayın durumu — `draft` iken SADECE `creatorId` görebilir, ekranın
+  /// "Yayınla" eylemini göstermesi için gerekli (bkz. `publishRoute`,
+  /// `RoutesPort`).
+  final RouteStatus status;
 
   /// Kategoriler.
   final List<RouteCategory> categories;
