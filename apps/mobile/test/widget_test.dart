@@ -376,6 +376,16 @@ final class _FakeProfilePort implements ProfilePort {
     _profile = _profile.copyWith(avatarUrl: fakeUrl);
     return const Ok(fakeUrl);
   }
+
+  @override
+  Future<Result<void, ProfileFailure>> setModerator({
+    required String userId,
+    required bool isModerator,
+  }) async {
+    if (userId != _profile.id) return const Err(ProfileNotFound());
+    _profile = _profile.copyWith(isModerator: isModerator);
+    return const Ok(null);
+  }
 }
 
 void main() {

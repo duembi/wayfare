@@ -151,6 +151,8 @@
   },
   "profileFollowButton": "Follow",
   "profileUnfollowButton": "Unfollow",
+  "profileMakeModeratorButton": "Make moderator",
+  "profileRemoveModeratorButton": "Remove moderator",
   "feedTitle": "Feed",
   "feedEmptyHint": "You're not following anyone yet, or they haven't shared a route",
   "moderationTooltip": "Moderation queue",

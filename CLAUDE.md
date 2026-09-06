@@ -438,6 +438,23 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               TEORİK olarak var olabileceği not düşüldü (düzeltilmedi).
               Detay: docs/backlog.md > "2026-09-06 —
               profile_follow_notifications_journey_test.dart".
+              [2026-09-06, devam] Backlog taraması: "Takipçi/takip edilen
+              LİSTESİ ekranı yok" maddesi STALE bulundu (özellik `b31a553`
+              ile çoktan yapılmıştı) — kapalı işaretlendi. Sonra Emre'nin
+              "kod ile ilgili her şeyi kendin hallet" yetkisiyle
+              "Moderatör atama/kaldırma için bir admin aracı yok" maddesi
+              KAPATILDI — `0023_moderator_admin_tool.sql` +
+              `ProfilePort.setModerator` + `ProfileScreen`'e buton.
+              **GERÇEK bir güvenlik açığı pgTAP'la yakalanıp
+              düzeltildi**: ilk taslak `profiles_update_own`'ın (ZATEN var
+              olan, kendi satırını her zaman güncelleyebilen) politikayla
+              OR'landığını hesaba katmamıştı — sıradan bir kullanıcı
+              kendini moderatöre yükseltebiliyordu. `profiles_update_own`ın
+              `with check`'ine role'ün değişmemesi şartı eklenerek
+              kapatıldı. Gerçek cihazda uçtan uca doğrulandı
+              (`moderation_journey_test.dart`), tüm test katmanları
+              (129 pgTAP + 65 adapter + 94 core + 115 widget + 6 E2E
+              dosyası) yeşil.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay

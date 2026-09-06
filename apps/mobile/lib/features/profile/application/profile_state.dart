@@ -18,6 +18,7 @@ final class ProfileState {
     this.isFollowing = false,
     this.isTogglingFollow = false,
     this.socialFailure,
+    this.isTogglingModerator = false,
   });
 
   /// Boş bir profil ekranı — henüz hiçbir şey yüklenmedi.
@@ -32,7 +33,8 @@ final class ProfileState {
       routesFailure = null,
       isFollowing = false,
       isTogglingFollow = false,
-      socialFailure = null;
+      socialFailure = null,
+      isTogglingModerator = false;
 
   /// Profil bilgisi — yüklenene kadar `null`.
   final Profile? profile;
@@ -77,6 +79,12 @@ final class ProfileState {
   /// Takip işleminden kaynaklanan hata, varsa.
   final SocialFailure? socialFailure;
 
+  /// Backlog: "Moderatör atama/kaldırma için bir admin aracı yok" — bir
+  /// `setModerator` isteği sürüyor mu. Hata `profileFailure`'a yazılır
+  /// (ayrı bir alan gerekmiyor, `ProfilePort.setModerator`'ın dönüş tipi
+  /// zaten `ProfileFailure`).
+  final bool isTogglingModerator;
+
   /// Alanları seçici olarak değiştiren bir kopya döner.
   ProfileState copyWith({
     Profile? profile,
@@ -93,6 +101,7 @@ final class ProfileState {
     bool? isTogglingFollow,
     SocialFailure? socialFailure,
     bool clearSocialFailure = false,
+    bool? isTogglingModerator,
   }) {
     return ProfileState(
       profile: profile ?? this.profile,
@@ -112,6 +121,7 @@ final class ProfileState {
       socialFailure: clearSocialFailure
           ? null
           : (socialFailure ?? this.socialFailure),
+      isTogglingModerator: isTogglingModerator ?? this.isTogglingModerator,
     );
   }
 }

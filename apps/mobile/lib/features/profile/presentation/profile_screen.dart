@@ -33,6 +33,16 @@ final class ProfileScreen extends ConsumerWidget {
     final profile = state.profile;
     final controller = ref.read(profileControllerProvider(userId).notifier);
     final myUserId = ref.read(authPortProvider).currentUser?.id;
+    // Backlog: "Moderatör atama/kaldırma için bir admin aracı yok" —
+    // ÇAĞIRANIN kendi moderatör durumunu bilmek için kendi profilini de
+    // (family'nin AYNI provider'ı, `myUserId` anahtarıyla) izliyoruz.
+    // Kendi profilini görüntülerken bu ZATEN `state` ile AYNI örnek
+    // (Riverpod family anahtara göre tekilleştiriyor), ekstra bir istek
+    // GEREKMEZ.
+    final viewerIsModerator =
+        myUserId != null &&
+        (ref.watch(profileControllerProvider(myUserId)).profile?.isModerator ??
+            false);
 
     // Faz 4, Sprint 4.1 — `RouteDetailScreen`'in `socialFailure` dinleme
     // deseninin AYNISI (bkz. o ekranın kendi `ref.listen` bloğu):
@@ -43,6 +53,17 @@ final class ProfileScreen extends ConsumerWidget {
       if (failure != null && failure != previous?.socialFailure) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(socialFailureMessage(l10n, failure))),
+        );
+      }
+      // `toggleModerator`'ın hatası — SADECE profil zaten yüklüyken
+      // anlamlı (ilk yükleme hatası ayrı bir tam-ekran durumda
+      // gösteriliyor, aşağıda).
+      final profileFailure = next.profileFailure;
+      if (profileFailure != null &&
+          profileFailure != previous?.profileFailure &&
+          next.profile != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(profileFailureMessage(l10n, profileFailure))),
         );
       }
     });
@@ -90,12 +111,14 @@ final class ProfileScreen extends ConsumerWidget {
               state: state,
               l10n: l10n,
               isOwnProfile: profile.id == myUserId,
+              viewerIsModerator: viewerIsModerator,
               onEditPressed: () =>
                   _showEditDialog(context, l10n, controller, profile),
               onAvatarPressed: () =>
                   _pickAndUploadAvatar(context, l10n, controller),
               onLoadMoreRoutes: controller.loadMoreRoutes,
               onFollowPressed: controller.toggleFollow,
+              onToggleModeratorPressed: controller.toggleModerator,
             ),
     );
   }
@@ -195,10 +218,12 @@ final class _ProfileBody extends StatelessWidget {
     required this.state,
     required this.l10n,
     required this.isOwnProfile,
+    required this.viewerIsModerator,
     required this.onEditPressed,
     required this.onAvatarPressed,
     required this.onLoadMoreRoutes,
     required this.onFollowPressed,
+    required this.onToggleModeratorPressed,
   });
 
   final Profile profile;
@@ -227,6 +252,17 @@ final class _ProfileBody extends StatelessWidget {
   /// profilinde takip butonu ANLAMSIZ — kendini takip etmek zaten
   /// `follows_check` kısıtıyla engelleniyor).
   final VoidCallback onFollowPressed;
+
+  /// `true` ise (çağıran bir moderatörse VE bu BAŞKASININ profiliyse)
+  /// bir "moderatör yap/kaldır" düğmesi gösterilir — backlog: "Moderatör
+  /// atama/kaldırma için bir admin aracı yok". Gerçek yetki kontrolü
+  /// SUNUCU tarafında (`profiles_update_role_moderator` RLS'i) — bu
+  /// SADECE giriş noktasını gizliyor (`ModerationScreen` girişinin AYNI
+  /// felsefesi).
+  final bool viewerIsModerator;
+
+  /// Moderatör yap/kaldır düğmesine dokunulduğunda çağrılır.
+  final VoidCallback onToggleModeratorPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -340,6 +376,17 @@ final class _ProfileBody extends StatelessWidget {
                             ? null
                             : onFollowPressed,
                       ),
+                    if (viewerIsModerator) ...[
+                      const SizedBox(height: WfSpacing.sm),
+                      WfButton.secondary(
+                        label: profile.isModerator
+                            ? l10n.profileRemoveModeratorButton
+                            : l10n.profileMakeModeratorButton,
+                        onPressed: state.isTogglingModerator
+                            ? null
+                            : onToggleModeratorPressed,
+                      ),
+                    ],
                   ],
                 ],
               ),

@@ -160,6 +160,8 @@
   },
   "profileFollowButton": "Takip et",
   "profileUnfollowButton": "Takibi bırak",
+  "profileMakeModeratorButton": "Moderatör yap",
+  "profileRemoveModeratorButton": "Moderatörlükten çıkar",
   "feedTitle": "Akış",
   "feedEmptyHint": "Henüz kimseyi takip etmiyorsun ya da takip ettiklerin hiç rota paylaşmadı",
   "moderationTooltip": "Moderasyon kuyruğu",

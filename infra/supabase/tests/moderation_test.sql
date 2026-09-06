@@ -147,15 +147,23 @@ select ok(
   'mark_overdue_reports(), SLA süresi geçmiş bekleyen raporu is_overdue=true yapıyor'
 );
 
--- [KRİTİK — güvenlik regresyonu] alice KENDİ rolünü 'moderator'a
--- yükseltemiyor — `role` sütunu authenticated'ın UPDATE grant'ından
--- BİLEREK çıkarıldı (bkz. 0014_moderation.sql'in dosya başı notu).
+-- [KRİTİK — güvenlik regresyonu — 0023'ten sonra mekanizma DEĞİŞTİ, AMA
+-- SONUÇ AYNI] alice KENDİ rolünü 'moderator'a yükseltemiyor. ÖNCEDEN
+-- `role` sütunu authenticated'ın UPDATE grant'ından TAMAMEN çıkarılmıştı
+-- (grant seviyesinde bir exception). 0023_moderator_admin_tool.sql
+-- moderatörlerin BAŞKALARINI yükseltebilmesi için `role`'ü authenticated'a
+-- GRANT ETTİ — güvenlik artık RLS'te: `profiles_update_own`'ın `using`'i
+-- (auth.uid() = id) KENDİ satırı için HÂLÂ geçiyor (satır GÖRÜNÜR), ama
+-- `with check`'i role'ün DEĞİŞMEMİŞ kalmasını şart koştuğu için Postgres
+-- BİR EXCEPTION fırlatıyor (`using` geçip `with check` başarısız olunca
+-- RLS'in kendi standart davranışı — sessiz 0 satır SADECE `using`'in
+-- KENDİSİ hiç eşleşmediğinde olur, bkz. 0023'ün 1. testi).
 set local "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
 select throws_ok(
   $$ update profiles set role = 'moderator'
      where id = '11111111-1111-1111-1111-111111111111' $$,
-  'permission denied for table profiles',
-  'alice kendi rolünü moderator''a yükseltemiyor (grant seviyesinde reddediliyor)'
+  'new row violates row-level security policy for table "profiles"',
+  'alice kendi rolünü moderator''a yükseltemiyor (RLS with check reddi)'
 );
 
 select * from finish();

@@ -29,4 +29,19 @@ abstract interface class ProfilePort {
     required List<int> bytes,
     required String fileExtension,
   });
+
+  /// ÇAĞIRAN bir moderatörse, BAŞKA bir kullanıcıyı moderatöre yükseltir
+  /// ([isModerator] `true`) ya da geri alır (`false`) — backlog:
+  /// "Moderatör atama/kaldırma için bir admin aracı yok". RLS
+  /// `profiles_update_role_moderator` (`0023_moderator_admin_tool.sql`)
+  /// çağıranın GERÇEKTEN moderatör olduğunu VE hedefin kendisi
+  /// OLMADIĞINI sunucu tarafında zaten doğruluyor — çağıran moderatör
+  /// DEĞİLSE ya da [userId] kendisiyse RLS bu UPDATE'i sessizce SIFIR
+  /// satır etkiler (`RoutesPort.moderateAiDraft`'ın AYNI ayırt
+  /// edilemez-red deseni), bu yüzden etkilenen satır sayısı KONTROL
+  /// edilmeli.
+  Future<Result<void, ProfileFailure>> setModerator({
+    required String userId,
+    required bool isModerator,
+  });
 }

@@ -376,11 +376,26 @@
       kullanıyor (spec'in kendi kısıtı: "otomatik tarama minimal
       başlasın, gerçek ihtiyaç görülmeden büyütülmesin"). Gerçek bir
       profanity sözlüğü/ML sınıflandırıcısı ayrı, daha kapsamlı bir iş.
-- [ ] **Moderatör atama/kaldırma için bir admin aracı yok** — `profiles.
-      role`'ü SADECE `service_role` değiştirebiliyor (bkz. aşağıdaki
-      güvenlik notu), ama bunu yapacak bir UI/CLI YOK — şu an SADECE
-      doğrudan bir SQL/Supabase Studio işlemiyle mümkün. İlk moderatörün
-      nasıl atanacağı Emre'nin kendi kararı, koda bağlı değil.
+- [x] ~~Moderatör atama/kaldırma için bir admin aracı yok~~ — çözüldü
+      (2026-09-06, `0023_moderator_admin_tool.sql`). Bir moderatör artık
+      BAŞKA bir kullanıcının profilinden "Moderatör yap"/"Moderatörlükten
+      çıkar" ile GERÇEKTEN atayabiliyor/geri alabiliyor —
+      `ProfilePort.setModerator` + `ProfileScreen`'e viewer-moderatör
+      koşullu buton eklendi. İLK moderatörün atanması HÂLÂ `service_role`
+      gerektiriyor (kasıtlı — kimse kendi kendini ilk moderatör yapamaz).
+      **[GERÇEK GÜVENLİK AÇIĞI, pgTAP'la YAKALANIP DÜZELTİLDİ]** İlk
+      taslak, `role` sütununu `authenticated`'a GRANT edip SADECE yeni bir
+      RLS politikasıyla kısıtlamayı denedi — ama `profiles_update_own`
+      (`0002_profiles.sql`) AYNI komut için PERMISSIVE bir politika olarak
+      ZATEN vardı ve kendi satırını her zaman güncellemeye izin veriyordu;
+      politikalar OR'landığı için (AND değil) bu, sıradan bir kullanıcının
+      KENDİNİ moderatöre yükseltebilmesine yol açıyordu.
+      `moderator_admin_tool_test.sql` bunu GERÇEK bir testle yakaladı —
+      düzeltme: `profiles_update_own`'ın `with check`'ine role'ün
+      DEĞİŞMEMİŞ kalması şartı eklendi (rol değişikliği artık SADECE yeni
+      `profiles_update_role_moderator` politikasından geçebiliyor).
+      Gerçek cihazda da uçtan uca doğrulandı
+      (`moderation_journey_test.dart`'a eklenen adım).
 - [x] ~~[KRİTİK — güvenlik, ele alındı] `profiles.role` sütunu eklenince,
       `0002_profiles.sql`'in tablo-geneli `grant update` + `profiles_
       update_own` RLS'i BİRLEŞİNCE herhangi bir kullanıcı KENDİ rolünü

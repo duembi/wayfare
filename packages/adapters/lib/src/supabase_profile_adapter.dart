@@ -121,4 +121,35 @@ final class SupabaseProfileAdapter implements ProfilePort {
     'webp' => 'image/webp',
     _ => 'image/jpeg',
   };
+
+  @override
+  Future<Result<void, ProfileFailure>> setModerator({
+    required String userId,
+    required bool isModerator,
+  }) async {
+    try {
+      // `profiles_update_role_moderator`'ın `with check`'i çağıranın
+      // GERÇEKTEN moderatör olduğunu VE hedefin kendisi OLMADIĞINI
+      // sunucu tarafında zaten doğruluyor — koşullardan biri
+      // sağlanmazsa RLS bu UPDATE'i sessizce SIFIR satır etkiler (hata
+      // FIRLATMAZ), bu yüzden etkilenen satır sayısını KONTROL ediyoruz
+      // (`SupabaseRoutesAdapter.moderateAiDraft`'ın AYNI deseni).
+      final updated = await _client
+          .from('profiles')
+          .update({'role': isModerator ? 'moderator' : 'user'})
+          .eq('id', userId)
+          .select('id');
+
+      if (updated.isEmpty) {
+        return const Err(ProfileNotFound());
+      }
+      return const Ok(null);
+    } on PostgrestException catch (e) {
+      return Err(UnknownProfileFailure(e.message));
+    } on SocketException {
+      return const Err(ProfileNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownProfileFailure(e.toString()));
+    }
+  }
 }

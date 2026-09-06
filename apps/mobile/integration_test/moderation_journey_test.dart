@@ -28,6 +28,8 @@ void main() {
         password: testPassword,
       );
       final routeId = await createAndPublishRoute(tester, containerA);
+      final creatorAId = containerA.read(authPortProvider).currentUser?.id;
+      expect(creatorAId, isNotNull);
 
       // --- B: keşfet + rapor et ---
       final containerB = await pumpRealApp(tester);
@@ -91,6 +93,44 @@ void main() {
           .eq('target_id', routeId)
           .single();
       expect(reportRow['status'], 'actioned');
+
+      // --- Moderatör admin aracı (backlog: "Moderatör atama/kaldırma
+      // için bir admin aracı yok") — B (moderatör) A'nın profiline
+      // gidip A'yı GERÇEKTEN moderatöre yükseltir/geri alır. ---
+      // Moderasyon → Profil → Harita, iki ayrı geri dönüş.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Keşfet'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await tester.tap(find.text('Adsız rota').first);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await tester.tap(find.textContaining('@'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+
+      expect(find.text('Moderatör yap'), findsOneWidget);
+      await tester.tap(find.text('Moderatör yap'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.text('Moderatörlükten çıkar'), findsOneWidget);
+
+      final promotedRow = await Supabase.instance.client
+          .from('profiles')
+          .select('role')
+          .eq('id', creatorAId!)
+          .single();
+      expect(promotedRow['role'], 'moderator');
+
+      await tester.tap(find.text('Moderatörlükten çıkar'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.text('Moderatör yap'), findsOneWidget);
+
+      final demotedRow = await Supabase.instance.client
+          .from('profiles')
+          .select('role')
+          .eq('id', creatorAId)
+          .single();
+      expect(demotedRow['role'], 'user');
     },
   );
 }

@@ -16,6 +16,15 @@ const _anonKey =
     'eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.'
     'CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
 
+// `supabase_social_adapter_test.dart`'ın AYNI deseni — ilk moderatörün
+// atanması SADECE `service_role` (RLS'i bypass eden) ile mümkün, bkz.
+// `0014_moderation.sql`/`0023_moderator_admin_tool.sql`.
+const _serviceRoleKey =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'
+    'eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIs'
+    'ImV4cCI6MTk4MzgxMjk5Nn0.'
+    'EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
+
 void main() {
   late SupabaseClient aliceClient;
   late SupabaseClient bobClient;
@@ -50,6 +59,15 @@ void main() {
       'status': status,
       'geom': 'SRID=4326;LINESTRING Z(29.0 41.0 0, 29.001 41.01 0)',
     });
+  }
+
+  Future<void> promoteToModerator(String userId) async {
+    final adminClient = SupabaseClient(_url, _serviceRoleKey);
+    await adminClient
+        .from('profiles')
+        .update({'role': 'moderator'})
+        .eq('id', userId);
+    await adminClient.dispose();
   }
 
   setUp(() async {
@@ -184,6 +202,58 @@ void main() {
         isEmpty,
         reason: 'sayfa 1 ve sayfa 2 arasında tekrar OLMAMALI',
       );
+    },
+  );
+
+  test(
+    'setModerator: bir moderatör başka bir kullanıcıyı GERÇEKTEN '
+    'moderatöre yükseltip geri alabiliyor (backlog: "Moderatör atama/ '
+    'kaldırma için bir admin aracı yok")',
+    () async {
+      final aliceId = aliceClient.auth.currentUser!.id;
+      final bobId = bobClient.auth.currentUser!.id;
+      await promoteToModerator(aliceId);
+
+      final asAlice = SupabaseProfileAdapter(aliceClient);
+
+      final promoteResult = await asAlice.setModerator(
+        userId: bobId,
+        isModerator: true,
+      );
+      expect(promoteResult.isOk, isTrue);
+      final promoted = await asAlice.getProfile(userId: bobId);
+      expect(promoted.valueOrNull!.isModerator, isTrue);
+
+      final demoteResult = await asAlice.setModerator(
+        userId: bobId,
+        isModerator: false,
+      );
+      expect(demoteResult.isOk, isTrue);
+      final demoted = await asAlice.getProfile(userId: bobId);
+      expect(demoted.valueOrNull!.isModerator, isFalse);
+    },
+  );
+
+  test(
+    'setModerator: SIRADAN bir kullanıcı (moderatör DEĞİL) başkasını '
+    'moderatöre yükseltemez — RLS sessizce ProfileNotFound döner',
+    () async {
+      final bobId = bobClient.auth.currentUser!.id;
+      final asAlice = SupabaseProfileAdapter(
+        aliceClient,
+      ); // Alice moderatör DEĞİL.
+
+      final result = await asAlice.setModerator(
+        userId: bobId,
+        isModerator: true,
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.failureOrNull, isA<ProfileNotFound>());
+      final bobProfile = await SupabaseProfileAdapter(
+        bobClient,
+      ).getProfile(userId: bobId);
+      expect(bobProfile.valueOrNull!.isModerator, isFalse);
     },
   );
 }

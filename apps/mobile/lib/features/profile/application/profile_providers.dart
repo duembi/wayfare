@@ -218,4 +218,32 @@ final class ProfileController extends Notifier<ProfileState> {
       },
     );
   }
+
+  /// Backlog: "Moderatör atama/kaldırma için bir admin aracı yok" —
+  /// ÇAĞIRAN bir moderatörse, GÖRÜNTÜLENEN profili ([userId])
+  /// moderatöre yükseltir/geri alır. `toggleFollow`'un AKSİNE optimistic
+  /// DEĞİL (yetki reddi RLS'te sessizce SIFIR satır olarak dönüyor —
+  /// `ProfilePort.setModerator`'ın doc'u — önce başarıyı doğrulayıp
+  /// SONRA state'i güncellemek daha güvenli).
+  Future<void> toggleModerator() async {
+    final current = state.profile;
+    if (current == null || state.isTogglingModerator) return;
+
+    state = state.copyWith(
+      isTogglingModerator: true,
+      clearProfileFailure: true,
+    );
+    final result = await ref
+        .read(profilePortProvider)
+        .setModerator(userId: userId, isModerator: !current.isModerator);
+
+    state = result.when(
+      ok: (_) => state.copyWith(
+        profile: current.copyWith(isModerator: !current.isModerator),
+        isTogglingModerator: false,
+      ),
+      err: (failure) =>
+          state.copyWith(isTogglingModerator: false, profileFailure: failure),
+    );
+  }
 }

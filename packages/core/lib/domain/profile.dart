@@ -59,6 +59,7 @@ final class Profile {
     String? avatarUrl,
     int? followerCount,
     int? followingCount,
+    bool? isModerator,
   }) => Profile(
     id: id,
     username: username,
@@ -66,6 +67,6 @@ final class Profile {
     avatarUrl: avatarUrl ?? this.avatarUrl,
     followerCount: followerCount ?? this.followerCount,
     followingCount: followingCount ?? this.followingCount,
-    isModerator: isModerator,
+    isModerator: isModerator ?? this.isModerator,
   );
 }
