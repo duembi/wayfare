@@ -340,12 +340,13 @@
       sınırlama — geriye dönük temizlik (ör. bir trigger'la engelleme
       anında karşılıklı follows satırlarını silmek) ayrı bir iş, gerçek
       bir şikayet/veri olmadan eklenmemeli.
-- [ ] **Takipçi/takip edilen LİSTESİ ekranı yok** — `ProfileScreen`
-      sadece SAYIYI (`follower_count`/`following_count`) ve bir takip
-      düğmesi gösteriyor, "kimler takip ediyor" listesi (Instagram'daki
-      gibi tıklanabilir bir liste ekranı) Sprint 4.1'in kapsamı dışında
-      bilerek bırakıldı — `follows_select_all` RLS'i zaten herkese açık
-      olduğundan altyapı hazır, sadece UI eksik.
+- [x] ~~Takipçi/takip edilen LİSTESİ ekranı yok~~ — SONRADAN çözüldü
+      (`b31a553`, bu maddenin YAZILMASINDAN sonraki bir commit) —
+      `FollowListScreen` + `follows_select_all` RLS'i üzerinden gerçek
+      liste, 2026-09-06'da `profile_follow_notifications_journey_test.
+      dart` ile gerçek cihazda da uçtan uca doğrulandı. Bu madde
+      SİLİNMEDİ, sadece kapatıldı işaretlendi — backlog'un stale kalmış
+      bir girdisiydi, düzeltildi.
 
 ## Faz 4, Sprint 4.3 — rota medyası, bilerek kapsam dışı bırakılanlar
 
