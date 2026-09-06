@@ -421,6 +421,55 @@ final class SupabaseRoutesAdapter implements RoutesPort {
   }
 
   @override
+  Future<Result<void, RoutesFailure>> deleteRoute({
+    required String routeId,
+  }) async {
+    try {
+      // Sıra ÖNEMLİ (`deleteRouteMedia`'nın AYNI dersi): önce Storage'daki
+      // GERÇEK dosyalar, sonra rota satırı (`route_media` DB satırları
+      // `on delete cascade` ile otomatik gider, ama Storage nesneleri
+      // CASCADE'İN KAPSAMI DIŞINDA). `route_media_select_visible` RLS'i
+      // sahibin kendi (taslak dahil) medyasını görmesine zaten izin
+      // veriyor.
+      final mediaRows = await _client
+          .from('route_media')
+          .select('storage_path')
+          .eq('route_id', routeId);
+
+      final paths = [
+        for (final row in mediaRows) row['storage_path'] as String,
+      ];
+      if (paths.isNotEmpty) {
+        await _client.storage.from('route-media').remove(paths);
+      }
+
+      // `routes` > `for delete using (creator_id = auth.uid())`
+      // (`0003_routes.sql`) — başkasının rotasıysa RLS bu DELETE'i
+      // sessizce SIFIR satır etkiler (hata FIRLATMAZ), bu yüzden
+      // etkilenen satır sayısını KONTROL ediyoruz
+      // (`moderateAiDraft`/`publishRoute`'un AYNI deseni).
+      final deleted = await _client
+          .from('routes')
+          .delete()
+          .eq('id', routeId)
+          .select('id');
+
+      if (deleted.isEmpty) {
+        return const Err(RouteNotFound());
+      }
+      return const Ok(null);
+    } on StorageException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on PostgrestException catch (e) {
+      return Err(UnknownRoutesFailure(e.message));
+    } on SocketException {
+      return const Err(RoutesNetworkUnavailable());
+    } on Object catch (e) {
+      return Err(UnknownRoutesFailure(e.toString()));
+    }
+  }
+
+  @override
   Future<Result<List<AiDraftRoute>, RoutesFailure>> listAiDrafts() async {
     try {
       // `routes_select_ai_draft_moderator` (0021_ai_draft_moderation.sql)

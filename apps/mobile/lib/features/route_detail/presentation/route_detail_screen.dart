@@ -94,6 +94,17 @@ final class RouteDetailScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          // Sprint 4.3'ün asıl kabul kriteri — bkz. `RoutesPort.
+          // deleteRoute`'un doc'u. SADECE rota sahibi görür (RLS zaten
+          // aynı kısıtı sunucu tarafında uyguluyor, bu SADECE giriş
+          // noktasını gizliyor).
+          if (detail != null && detail.creatorId == myUserId)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.routeDetailDeleteTooltip,
+              onPressed: () =>
+                  _confirmDelete(context, l10n, controller, detail.id),
+            ),
         ],
       ),
       body: state.isLoadingDetail && detail == null
@@ -198,6 +209,49 @@ final class RouteDetailScreen extends ConsumerWidget {
                     ),
                   ),
                 );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmDelete(
+    BuildContext context,
+    AppLocalizations l10n,
+    RouteDetailController controller,
+    String routeId,
+  ) {
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.routeDetailDeleteConfirmTitle),
+          content: Text(l10n.routeDetailDeleteConfirmBody),
+          actions: [
+            WfButton.text(
+              label: l10n.commonCancel,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            WfButton.primary(
+              label: l10n.routeDetailDeleteConfirmButton,
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                final result = await controller.deleteRoute();
+                if (!context.mounted) return;
+                if (result.isOk) {
+                  // Rota artık yok — geriye (profil/keşif listesine) dön.
+                  context.pop();
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        routesFailureMessage(l10n, result.failureOrNull!),
+                      ),
+                    ),
+                  );
+                }
               },
             ),
           ],

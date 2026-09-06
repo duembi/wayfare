@@ -279,4 +279,13 @@ final class RouteDetailController extends Notifier<RouteDetailState> {
   Future<Result<void, SocialFailure>> blockCreator(String creatorId) {
     return ref.read(socialPortProvider).blockUser(userId: creatorId);
   }
+
+  /// Kendi rotasını KALICI olarak siler — Sprint 4.3'ün asıl kabul
+  /// kriteriydi (bkz. `RoutesPort.deleteRoute`'un doc'u). Ekranın kendisi
+  /// (`route_detail_screen.dart`) başarılı sonuçta geri navigasyonu
+  /// yapıyor — `state`'e yazmıyoruz, controller bu noktada zaten
+  /// dispose olmak üzere.
+  Future<Result<void, RoutesFailure>> deleteRoute() {
+    return ref.read(routesPortProvider).deleteRoute(routeId: routeId);
+  }
 }

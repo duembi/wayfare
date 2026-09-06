@@ -112,6 +112,21 @@ abstract interface class RoutesPort {
     required String mediaId,
   });
 
+  /// Bir rotayı KALICI olarak siler — Sprint 4.3'ün ASIL kabul kriteriydi
+  /// ("rota silinince route_media satırları da (cascade ile) siliniyor —
+  /// storage'daki dosyaların da silindiği ayrıca doğrulanır", bkz.
+  /// `02_PROJE_BASLATMA_PROMPTU.md` > Sprint 4.3) ama şimdiye kadar
+  /// uygulamada rota SİLME eylemi HİÇ yoktu — sadece `route_media`'nın
+  /// TEK BAŞINA silinmesi (`deleteRouteMedia`) vardı. `route_media`
+  /// satırları `routes` FK'sinde `on delete cascade` (bkz.
+  /// `0013_route_media.sql`) — DB satırları otomatik silinir, ama
+  /// Storage'daki GERÇEK dosyalar cascade'in KAPSAMI DIŞINDA
+  /// (`deleteRouteMedia`'nın AYNI dersi), bu yüzden implementasyon önce
+  /// TÜM fotoğrafları Storage'dan silip SONRA rota satırını silmeli.
+  /// SADECE rota sahibi çağırabilir (RLS `routes` > `for delete`,
+  /// `0003_routes.sql`) — başkasının rotasıysa [RouteNotFound] döner.
+  Future<Result<void, RoutesFailure>> deleteRoute({required String routeId});
+
   /// Faz 5, Sprint 5.4'ün tamamlanışı — moderatörün inceleyeceği, henüz
   /// yayınlanmamış AI taslaklarını döner. Yetki kontrolü TAMAMEN RLS'te
   /// (`routes_select_ai_draft_moderator`, `0021_ai_draft_moderation.sql`)

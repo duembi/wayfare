@@ -93,6 +93,25 @@ void main() {
           .eq('id', draftId)
           .single();
       expect(publishedRow['status'], 'published');
+
+      // --- Sil (Sprint 4.3'ün asıl kabul kriteri) — kendi rotasını
+      // GERÇEKTEN kalıcı olarak siler. ---
+      await tester.tap(find.byTooltip('Rotayı sil'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rotayı sil'), findsWidgets);
+      await tester.tap(find.text('Sil').last);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+
+      final deletedRow = await Supabase.instance.client
+          .from('routes')
+          .select('id')
+          .eq('id', draftId)
+          .maybeSingle();
+      expect(
+        deletedRow,
+        isNull,
+        reason: "Sil'e dokununca satır GERÇEKTEN silinmeliydi",
+      );
     },
   );
 }

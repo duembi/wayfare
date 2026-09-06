@@ -455,6 +455,15 @@ FAZ:          2, 3 ve 4 TAMAMEN KAPALI (cihaz-bağımsız kapsam) — Faz 4'ün
               (`moderation_journey_test.dart`), tüm test katmanları
               (129 pgTAP + 65 adapter + 94 core + 115 widget + 6 E2E
               dosyası) yeşil.
+              [2026-09-06, devam] Backlog taramasında ikinci bir gerçek
+              eksiklik bulundu: "route_media cascade Storage'ı atlıyor"
+              maddesi yanlış çerçevelenmişti — asıl eksik uygulamada rota
+              SİLME eyleminin HİÇ OLMAMASIYDI (Sprint 4.3'ün kendi kabul
+              kriteri bunu açıkça istiyordu). `RoutesPort.deleteRoute`
+              eklendi (önce Storage'daki fotoğraflar, sonra rota satırı),
+              `RouteDetailScreen`'e sahibin gördüğü bir "Sil" ikonu.
+              Gerçek adapter testi + gerçek cihaz E2E adımıyla
+              doğrulandı.
 SPRINT:       2.1 (Keşif ve filtre) VE 2.2 (sosyal sinyal) tamamlandı —
               `discover_routes` RPC'si, keşif ekranı, `route_stars`/
               `route_comments`/`reports`/`user_blocks` + RLS, rota detay

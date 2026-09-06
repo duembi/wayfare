@@ -250,4 +250,98 @@ void main() {
       await client.from('routes').delete().eq('id', routeId);
     },
   );
+
+  test(
+    'deleteRoute: fotoğraflı bir rotayı GERÇEKTEN siler — hem Storage '
+    "nesnesini hem DB satırlarını (Sprint 4.3'ün asıl kabul kriteri: "
+    "rota silinince route_media de siliniyor, storage'daki dosyalar da)",
+    () async {
+      final routeId = await signUpAndCreateRoute(
+        title: 'Silinecek rota',
+        mode: 'walk',
+        categories: ['nature'],
+      );
+      final addResult = await adapter.addRouteMedia(
+        routeId: routeId,
+        bytes: List<int>.filled(16, 0),
+        fileExtension: 'jpg',
+      );
+      expect(addResult.isOk, isTrue);
+      final storagePath =
+          (await client
+                  .from('route_media')
+                  .select('storage_path')
+                  .eq('route_id', routeId)
+                  .single())['storage_path']
+              as String;
+
+      final deleteResult = await adapter.deleteRoute(routeId: routeId);
+      expect(deleteResult.isOk, isTrue);
+
+      final routeRow = await client
+          .from('routes')
+          .select('id')
+          .eq('id', routeId)
+          .maybeSingle();
+      expect(routeRow, isNull, reason: 'routes satırı GERÇEKTEN silinmeli');
+
+      final mediaRows = await client
+          .from('route_media')
+          .select('id')
+          .eq('route_id', routeId);
+      expect(
+        mediaRows,
+        isEmpty,
+        reason: 'route_media satırları cascade ile silinmeli',
+      );
+
+      final storageList = await client.storage
+          .from('route-media')
+          .list(path: routeId);
+      expect(
+        storageList.map((f) => '$routeId/${f.name}'),
+        isNot(contains(storagePath)),
+        reason:
+            "Storage'daki GERÇEK dosya da silinmeli (cascade'in "
+            'KAPSAMADIĞı kısım)',
+      );
+    },
+  );
+
+  test(
+    'deleteRoute: BAŞKASININ rotasını silemez — RouteNotFound döner, '
+    'rota silinmeden kalır',
+    () async {
+      final routeId = await signUpAndCreateRoute(
+        title: "Bob'un rotası",
+        mode: 'walk',
+        categories: ['nature'],
+      );
+      final otherClient = SupabaseClient(
+        _url,
+        _anonKey,
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      await SupabaseAuthAdapter(
+        otherClient,
+      ).signUpWithEmail(email: uniqueEmail(), password: 'StrongPass123!');
+      final asOther = SupabaseRoutesAdapter(otherClient);
+
+      final result = await asOther.deleteRoute(routeId: routeId);
+      expect(result.isErr, isTrue);
+      expect(result.failureOrNull, isA<RouteNotFound>());
+
+      final stillThere = await client
+          .from('routes')
+          .select('id')
+          .eq('id', routeId)
+          .maybeSingle();
+      expect(stillThere, isNotNull);
+
+      await otherClient.dispose();
+      await client.from('routes').delete().eq('id', routeId);
+    },
+  );
 }

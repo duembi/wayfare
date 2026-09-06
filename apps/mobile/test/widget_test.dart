@@ -215,6 +215,11 @@ final class _FakeRoutesPort implements RoutesPort {
   Future<Result<void, RoutesFailure>> publishRoute({
     required String routeId,
   }) async => const Ok(null);
+
+  @override
+  Future<Result<void, RoutesFailure>> deleteRoute({
+    required String routeId,
+  }) async => const Ok(null);
 }
 
 /// Sabit/değiştirilebilir yıldız+yorum durumu döndüren sahte port —
